@@ -1,7 +1,7 @@
 # Paths and settings shared by every Phase 1 job on Alpine.
 # Copy to slurm/config.local.sh and edit there; that file is gitignored and wins.
 
-# Alpine allocation to charge (for example amc-general; check with `sacctmgr show assoc user=$USER`)
+# Alpine allocation to charge. Leave empty to use your default account.
 ALPINE_ACCOUNT=${ALPINE_ACCOUNT:-}
 
 # Code checkout, reference, panel and work directory.

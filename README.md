@@ -56,10 +56,9 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 2. Put the panel file on Alpine. The best source is `gene_panel.json` from the Xenium output bundle of the validation slides, since it includes any add on genes. The 10x panel metadata CSV or a one gene per line text file also work.
 3. Create `slurm/config.local.sh` with at least:
    ```bash
-   ALPINE_ACCOUNT=amc-general   # your allocation
    PANEL=/projects/$USER/xenium/gene_panel.json
    ```
-   Every other path in `slurm/config.sh` can be overridden the same way.
+   Every other path in `slurm/config.sh` can be overridden the same way, including `ALPINE_ACCOUNT` if a job should not go to your default account.
 4. Build the environment once from a compile node:
    ```bash
    acompile --time=02:00:00
@@ -69,9 +68,9 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
    ```
 5. Check the GPU setup with the 45 minute smoke test (stand in genes, 8% of cells, 3 epochs):
    ```bash
-   sbatch --account=$ALPINE_ACCOUNT slurm/smoke_gpu.sbatch
+   sbatch slurm/smoke_gpu.sbatch
    ```
-6. Submit the full chain:
+6. Submit the full chain (each job writes `<job name>_<id>.out` and `.err` to the submit directory and emails on end or failure):
    ```bash
    bash slurm/submit_phase1.sh
    ```
@@ -80,7 +79,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
    SCHEME=lo_ctap bash slurm/submit_phase1.sh
    ```
 
-Each fold trains on about 250,000 cells. The fold jobs ask for one A100, 80 GB of memory and 16 hours; expect a few hours each. Training stops early on the validation loss. Change epochs or posterior samples with `TRAIN_ARGS`, for example `TRAIN_ARGS="--max-epochs 200 --n-samples 50"`.
+Each fold trains on about 250,000 cells. The fold jobs ask for one A100, 4 tasks, 64 GB of memory and 16 hours; expect a few hours each. Training stops early on the validation loss. Change epochs or posterior samples with `TRAIN_ARGS`, for example `TRAIN_ARGS="--max-epochs 200 --n-samples 50"`.
 
 ## Local smoke test
 

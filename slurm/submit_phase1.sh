@@ -6,9 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source slurm/config.sh
-: "${ALPINE_ACCOUNT:?set ALPINE_ACCOUNT in slurm/config.local.sh}"
-mkdir -p logs "$WORK"
-common=(--account "$ALPINE_ACCOUNT" --export=ALL,SCHEME="$SCHEME")
+mkdir -p "$WORK"
+common=(--export=ALL,SCHEME="$SCHEME")
+[ -n "$ALPINE_ACCOUNT" ] && common+=(--account "$ALPINE_ACCOUNT")
 
 dep=()
 if [ ! -f "$WORK/ref_panel.h5ad" ] || [ "${FORCE_PREPARE:-0}" = 1 ]; then

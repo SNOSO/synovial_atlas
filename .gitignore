@@ -7,5 +7,6 @@ __pycache__/
 *.rds
 *.mtx
 work/
-logs/
 slurm/config.local.sh
+*.out
+*.err

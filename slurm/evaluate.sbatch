@@ -1,12 +1,15 @@
 #!/bin/bash
-#SBATCH --job-name=p1_evaluate
+#SBATCH --job-name=synatlas_p1_evaluate
 #SBATCH --partition=amilan
 #SBATCH --qos=normal
+#SBATCH --time=6:00:00
 #SBATCH --nodes=1
-#SBATCH --ntasks=8
+#SBATCH --ntasks=4
 #SBATCH --mem=64G
-#SBATCH --time=06:00:00
-#SBATCH --output=logs/%x_%j.out
+#SBATCH --output=synatlas_p1_evaluate_%j.out
+#SBATCH --error=synatlas_p1_evaluate_%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # Score every fold against the baselines; writes $WORK/$SCHEME/eval/summary.md and figures.
 set -euo pipefail
 source slurm/config.sh

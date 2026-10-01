@@ -1,12 +1,15 @@
 #!/bin/bash
-#SBATCH --job-name=p1_prepare
+#SBATCH --job-name=synatlas_p1_prepare
 #SBATCH --partition=amilan
 #SBATCH --qos=normal
+#SBATCH --time=2:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=4
-#SBATCH --mem=48G
-#SBATCH --time=02:00:00
-#SBATCH --output=logs/%x_%j.out
+#SBATCH --mem=64G
+#SBATCH --output=synatlas_p1_prepare_%j.out
+#SBATCH --error=synatlas_p1_prepare_%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # Restrict the reference to the Xenium panel and write the donor splits.
 set -euo pipefail
 source slurm/config.sh

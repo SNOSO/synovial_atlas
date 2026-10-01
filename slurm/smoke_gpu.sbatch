@@ -1,13 +1,16 @@
 #!/bin/bash
-#SBATCH --job-name=p1_smoke
+#SBATCH --job-name=synatlas_p1_smoke
 #SBATCH --partition=atesting_a100
 #SBATCH --qos=testing
-#SBATCH --gres=gpu:1
+#SBATCH --time=0:45:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=4
+#SBATCH --gres=gpu:1
 #SBATCH --mem=32G
-#SBATCH --time=00:45:00
-#SBATCH --output=logs/%x_%j.out
+#SBATCH --output=synatlas_p1_smoke_%j.out
+#SBATCH --error=synatlas_p1_smoke_%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # Quick check that the environment sees the GPU and the whole pipeline runs:
 # 8% of cells, 2,000 stand in genes, 3 epochs, all folds, then evaluation.
 set -euo pipefail

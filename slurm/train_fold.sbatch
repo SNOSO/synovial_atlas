@@ -1,13 +1,16 @@
 #!/bin/bash
-#SBATCH --job-name=p1_totalvi
+#SBATCH --job-name=synatlas_p1_totalvi
 #SBATCH --partition=aa100
 #SBATCH --qos=normal
-#SBATCH --gres=gpu:1
-#SBATCH --nodes=1
-#SBATCH --ntasks=8
-#SBATCH --mem=80G
 #SBATCH --time=16:00:00
-#SBATCH --output=logs/%x_%A_%a.out
+#SBATCH --nodes=1
+#SBATCH --ntasks=4
+#SBATCH --gres=gpu:1
+#SBATCH --mem=64G
+#SBATCH --output=synatlas_p1_totalvi_%A_%a.out
+#SBATCH --error=synatlas_p1_totalvi_%A_%a.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # One fold per array task: train totalVI on the training donors, map and impute the held out donors.
 set -euo pipefail
 source slurm/config.sh
