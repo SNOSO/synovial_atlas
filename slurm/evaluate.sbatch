@@ -12,6 +12,6 @@
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # Score every fold against the baselines; writes $WORK/$SCHEME/eval/summary.md and figures.
 set -euo pipefail
-source slurm/config.sh
+source "${REPO:-/projects/$USER/synovial_atlas}/slurm/config.sh"
 activate_env
 python phase1/evaluate.py --work "$WORK" --scheme "$SCHEME" $EVAL_ARGS

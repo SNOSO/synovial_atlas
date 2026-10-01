@@ -13,7 +13,7 @@
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # One fold per array task: train totalVI on the training donors, map and impute the held out donors.
 set -euo pipefail
-source slurm/config.sh
+source "${REPO:-/projects/$USER/synovial_atlas}/slurm/config.sh"
 activate_env
 nvidia-smi --query-gpu=name,memory.total --format=csv
 python phase1/train_fold.py --work "$WORK" --scheme "$SCHEME" --fold "$SLURM_ARRAY_TASK_ID" \

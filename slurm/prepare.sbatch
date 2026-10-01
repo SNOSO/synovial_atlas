@@ -12,6 +12,6 @@
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # Restrict the reference to the Xenium panel and write the donor splits.
 set -euo pipefail
-source slurm/config.sh
+source "${REPO:-/projects/$USER/synovial_atlas}/slurm/config.sh"
 activate_env
 python phase1/prepare.py --ref "$REF" --panel "$PANEL" --out "$WORK" $PREPARE_ARGS

@@ -14,7 +14,7 @@
 # Quick check that the environment sees the GPU and the whole pipeline runs:
 # 8% of cells, 2,000 stand in genes, 3 epochs, all folds, then evaluation.
 set -euo pipefail
-source slurm/config.sh
+source "${REPO:-/projects/$USER/synovial_atlas}/slurm/config.sh"
 activate_env
 SMOKE="$WORK/smoke"
 python phase1/prepare.py --ref "$REF" --standin-top 2000 --subsample 0.08 --out "$SMOKE"
