@@ -6,6 +6,7 @@ __pycache__/
 *.h5ad
 *.rds
 *.mtx
+gene_panel.json
 work/
 slurm/config.local.sh
 *.out

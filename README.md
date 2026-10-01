@@ -52,11 +52,11 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 ## Running on Alpine
 
-1. Copy the code and data to Alpine, for example `/projects/$USER/synovial_atlas` and `/projects/$USER/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad`.
+1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).
 2. Put the panel file on Alpine. The best source is `gene_panel.json` from the Xenium output bundle of the validation slides, since it includes any add on genes. The 10x panel metadata CSV or a one gene per line text file also work.
 3. Create `slurm/config.local.sh` with at least:
    ```bash
-   PANEL=/projects/$USER/xenium/gene_panel.json
+   PANEL=/projects/$USER/synovial_atlas/gene_panel.json   # the default; set it only if the file is elsewhere
    ```
    Every other path in `slurm/config.sh` can be overridden the same way, including `ALPINE_ACCOUNT` if a job should not go to your default account.
 4. The jobs use the conda environment `RAINDROP` (set `CONDA_ENV` in `config.local.sh` to change it). Check it has what the pipeline needs, from a compile node:

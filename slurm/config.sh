@@ -14,11 +14,12 @@ fi
 # Alpine allocation to charge. Leave empty to use your default account.
 ALPINE_ACCOUNT=${ALPINE_ACCOUNT:-}
 
-# Code checkout, reference, panel and work directory.
+# Code checkout, reference, panel and work directory. The data files sit in the repo
+# folder next to the code (*.h5ad and gene_panel.json are gitignored).
 # /projects/$USER is backed up but small; /scratch/alpine/$USER is large but purged after 90 days.
 REPO=${REPO:-/projects/$USER/synovial_atlas}
-REF=${REF:-/projects/$USER/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad}
-PANEL=${PANEL:-/projects/$USER/xenium/gene_panel.json}
+REF=${REF:-$REPO/amp_ra_synovium_citeseq_2023-03-12.h5ad}
+PANEL=${PANEL:-$REPO/gene_panel.json}
 WORK=${WORK:-/scratch/alpine/$USER/synatlas/phase1}
 
 # Partitions and QoS (Alpine pairs each partition with its own QoS names; see
