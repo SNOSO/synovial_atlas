@@ -1,5 +1,15 @@
 # Paths and settings shared by every Phase 1 job on Alpine.
-# Copy to slurm/config.local.sh and edit there; that file is gitignored and wins.
+# To change a setting, put only that line in slurm/config.local.sh (gitignored), e.g.
+#   PANEL=/projects/$USER/xenium/gene_panel.json
+# Do not copy this whole file there.
+
+# Local overrides load first, so the defaults below only fill what they leave unset
+# and the activate_env defined here always wins over anything in the local file.
+_cfg_dir=$(dirname "${BASH_SOURCE[0]}")
+if [ -f "$_cfg_dir/config.local.sh" ] && [ -z "${_SYNATLAS_LOCAL:-}" ]; then
+    _SYNATLAS_LOCAL=1
+    source "$_cfg_dir/config.local.sh"
+fi
 
 # Alpine allocation to charge. Leave empty to use your default account.
 ALPINE_ACCOUNT=${ALPINE_ACCOUNT:-}
@@ -29,9 +39,6 @@ SCHEME=${SCHEME:-donor_k5}
 PREPARE_ARGS=${PREPARE_ARGS:-}
 TRAIN_ARGS=${TRAIN_ARGS:-}
 EVAL_ARGS=${EVAL_ARGS:-}
-
-here=$(dirname "${BASH_SOURCE[0]}")
-[ -f "$here/config.local.sh" ] && source "$here/config.local.sh"
 
 activate_env() {
     module purge
