@@ -59,13 +59,14 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
    PANEL=/projects/$USER/xenium/gene_panel.json
    ```
    Every other path in `slurm/config.sh` can be overridden the same way, including `ALPINE_ACCOUNT` if a job should not go to your default account.
-4. Build the environment once from a compile node:
+4. The jobs use the conda environment `RAINDROP` (set `CONDA_ENV` in `config.local.sh` to change it). Check it has what the pipeline needs, from a compile node:
    ```bash
    acompile --time=02:00:00
    ```
    ```bash
    bash slurm/setup_env.sh
    ```
+   If packages are missing, `INSTALL=1 bash slurm/setup_env.sh` pip installs them into that environment. scvi-tools brings its own torch and lightning versions, so confirm RAINDROP's other work still runs afterwards.
 5. Check the GPU setup with the 45 minute smoke test (stand in genes, 8% of cells, 3 epochs):
    ```bash
    sbatch slurm/smoke_gpu.sbatch

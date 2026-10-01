@@ -18,8 +18,9 @@ CPU_QOS=${CPU_QOS:-cpu-normal}
 GPU_PARTITION=${GPU_PARTITION:-aa100}      # one job per fold
 GPU_QOS=${GPU_QOS:-gpu-normal}
 
-# Conda environment (built by slurm/setup_env.sh)
-ENV_PREFIX=${ENV_PREFIX:-/projects/$USER/software/envs/synatlas}
+# Conda environment: a name (RAINDROP) or a full path, and the module that provides conda
+CONDA_ENV=${CONDA_ENV:-RAINDROP}
+CONDA_MODULE=${CONDA_MODULE:-miniforge}
 
 # Split scheme: donor_k5 (5 fold, donors grouped, stratified by CTAP) or lo_ctap
 SCHEME=${SCHEME:-donor_k5}
@@ -34,8 +35,17 @@ here=$(dirname "${BASH_SOURCE[0]}")
 
 activate_env() {
     module purge
-    module load miniforge
-    conda activate "$ENV_PREFIX"
+    module load "$CONDA_MODULE"
+    conda activate "$CONDA_ENV"
     cd "$REPO"
     echo "host $(hostname)  python $(which python)  job ${SLURM_JOB_ID:-none} task ${SLURM_ARRAY_TASK_ID:-none}"
+    python - <<'PY' || { echo "environment $CONDA_ENV is missing packages; see slurm/setup_env.sh"; exit 1; }
+import importlib, sys
+missing = [m for m in ("numpy", "scipy", "pandas", "h5py", "sklearn", "matplotlib", "anndata", "scvi", "torch")
+           if importlib.util.find_spec(m) is None]
+if missing:
+    sys.exit(f"missing: {' '.join(missing)}")
+import scvi, torch
+print(f"scvi {scvi.__version__}  torch {torch.__version__}  cuda available {torch.cuda.is_available()}")
+PY
 }
