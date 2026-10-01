@@ -11,6 +11,10 @@ REF=${REF:-/projects/$USER/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad}
 PANEL=${PANEL:-/projects/$USER/xenium/gene_panel.json}
 WORK=${WORK:-/scratch/alpine/$USER/synatlas/phase1}
 
+# Partitions. Run `sinfo -s` on Alpine to see which ones your account can use.
+CPU_PARTITION=${CPU_PARTITION:-amilan}   # prepare and evaluate
+GPU_PARTITION=${GPU_PARTITION:-aa100}    # one job per fold
+
 # Conda environment (built by slurm/setup_env.sh)
 ENV_PREFIX=${ENV_PREFIX:-/projects/$USER/software/envs/synatlas}
 
