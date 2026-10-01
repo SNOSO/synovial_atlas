@@ -11,7 +11,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 | Step | Script | Where it runs |
 |---|---|---|
 | Restrict the reference to the panel, define donor splits | `phase1/prepare.py` | CPU, about 10 minutes |
-| Train totalVI on training donors, map held out donors, impute protein | `phase1/train_fold.py` | GPU, one job per fold |
+| Train totalVI on training donors, map held out donors, impute protein | `phase1/train_fold.py` | GPU (aa100), one job per fold |
 | Score every fold against the baselines | `phase1/evaluate.py` | CPU |
 
 ### Design

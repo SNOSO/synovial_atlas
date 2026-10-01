@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=synatlas_p1_evaluate
-#SBATCH --partition=amilan
-#SBATCH --qos=normal
+#SBATCH --partition=acpu
+#SBATCH --qos=cpu-normal
 #SBATCH --time=6:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=4

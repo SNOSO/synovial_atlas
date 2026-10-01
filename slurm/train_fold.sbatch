@@ -1,11 +1,11 @@
 #!/bin/bash
 #SBATCH --job-name=synatlas_p1_totalvi
 #SBATCH --partition=aa100
-#SBATCH --qos=normal
+#SBATCH --qos=gpu-normal
 #SBATCH --time=16:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=4
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:a100-40gb:1
 #SBATCH --mem=64G
 #SBATCH --output=synatlas_p1_totalvi_%A_%a.out
 #SBATCH --error=synatlas_p1_totalvi_%A_%a.err
