@@ -19,7 +19,11 @@ ALPINE_ACCOUNT=${ALPINE_ACCOUNT:-}
 # /projects/$USER is backed up but small; /scratch/alpine/$USER is large but purged after 90 days.
 REPO=${REPO:-/projects/$USER/synovial_atlas}
 REF=${REF:-$REPO/amp_ra_synovium_citeseq_2023-03-12.h5ad}
-PANEL=${PANEL:-$REPO/gene_panel.json}
+# Panel: your run's gene_panel.json if present, otherwise the standard 10x 5K list
+if [ -z "${PANEL:-}" ]; then
+    PANEL=$REPO/gene_panel.json
+    [ -f "$PANEL" ] || PANEL=$REPO/XeniumPrimeHuman5Kpan_tissue_pathways_metadata.csv
+fi
 WORK=${WORK:-/scratch/alpine/$USER/synatlas/phase1}
 
 # Partitions and QoS (Alpine pairs each partition with its own QoS names; see

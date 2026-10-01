@@ -41,6 +41,35 @@ def read_panel(path):
     return list(dict.fromkeys(genes))
 
 
+# Current HGNC symbols used by Xenium panels -> the older symbols in the AMP reference
+# (Cell Ranger GRCh38 2020-A). Used only when the current symbol is absent.
+OLD_SYMBOL = {
+    "CCN1": "CYR61", "CCN2": "CTGF", "CCN3": "NOV", "CCN4": "WISP1", "CCN5": "WISP2",
+    "MRTFA": "MKL1", "MRTFB": "MKL2", "SEPTIN5": "SEPT5", "SEPTIN6": "SEPT6", "SEPTIN9": "SEPT9",
+    "NIBAN1": "FAM129A", "CBLIF": "GIF", "ECRG4": "C2orf40", "RO60": "TROVE2", "TAFA4": "FAM19A4",
+    "TAFA5": "FAM19A5", "TASOR": "FAM208A", "TASOR2": "FAM208B", "LRATD2": "FAM84B",
+    "PACC1": "TMEM206", "PRXL2A": "FAM213A", "POGLUT2": "KDELC1", "ITPRID2": "SSFA2",
+    "MTRES1": "C6orf203", "EZHIP": "CXorf67", "SHFL": "C19orf66", "EEF1AKNMT": "METTL13",
+    "ATPSCKMT": "FAM173B", "PWWP3A": "MUM1", "TSBP1": "C6orf10", "NOTCH2NLA": "NOTCH2NL",
+}
+
+
+def match_panel(panel, var_names):
+    """Map panel symbols onto reference genes. Returns (reference names, panel names
+    they came from, panel names not found)."""
+    have = set(var_names)
+    ref, src, missing = [], [], []
+    for g in panel:
+        hit = g if g in have else OLD_SYMBOL.get(g) if OLD_SYMBOL.get(g) in have else None
+        if hit is None or hit in ref:
+            if hit is None:
+                missing.append(g)
+            continue
+        ref.append(hit)
+        src.append(g)
+    return ref, src, missing
+
+
 def read_obs_var(path):
     import anndata as ad
     a = ad.read_h5ad(path, backed="r")

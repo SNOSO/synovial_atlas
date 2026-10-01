@@ -7,6 +7,7 @@ __pycache__/
 *.rds
 *.mtx
 gene_panel.json
+XeniumPrime*.csv
 work/
 slurm/config.local.sh
 *.out

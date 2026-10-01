@@ -87,3 +87,10 @@ def test_read_panel_formats(tmp_path):
     assert io.read_panel(str(tmp_path / "p.csv")) == ["PTPRC", "CD3E"]
     (tmp_path / "p.txt").write_text("PTPRC\nCD3E\nPTPRC\n")
     assert io.read_panel(str(tmp_path / "p.txt")) == ["PTPRC", "CD3E"]
+
+
+def test_match_panel_old_symbols():
+    ref, src, missing = io.match_panel(["CCN2", "PTPRC", "SEPTIN9", "NOTAGENE"], ["CTGF", "PTPRC", "SEPT9"])
+    assert ref == ["CTGF", "PTPRC", "SEPT9"]
+    assert src == ["CCN2", "PTPRC", "SEPTIN9"]
+    assert missing == ["NOTAGENE"]

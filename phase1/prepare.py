@@ -64,11 +64,13 @@ def main():
     report = {}
     if args.panel:
         panel = io.read_panel(args.panel)
-        found = [g for g in panel if g in var_names]
-        missing = [g for g in panel if g not in var_names]
+        found, src, missing = io.match_panel(panel, var_names)
         col_idx = var_names.get_indexer(found)
+        renamed = {p: r for p, r in zip(src, found) if p != r}
         report.update(panel_file=os.path.abspath(args.panel), n_panel=len(panel),
-                      n_found=len(found), missing=missing, standin=False)
+                      n_found=len(found), matched_by_old_symbol=renamed, missing=missing,
+                      standin=False)
+        print(f"{len(renamed)} matched by old symbol; missing {len(missing)}: {missing}")
     else:
         col_idx = np.sort(most_detected(args.ref, args.standin_top))
         found = var_names[col_idx].tolist()
