@@ -1,0 +1,138 @@
+"""Evaluation metrics: within cell type Spearman and calibration of per cell error.
+
+Spearman is computed per protein inside a group of cells (a cell type, or a cell type
+within a CTAP), so it measures whether a method orders cells correctly beyond what
+cell identity alone gives. A prediction that is constant within the group (the cell
+type mean) has undefined Spearman and is reported as NaN.
+"""
+import numpy as np
+import pandas as pd
+from scipy.stats import rankdata
+
+
+def _rank_cols(M):
+    return rankdata(M, axis=0)
+
+
+def spearman_cols(truth, pred):
+    """Spearman per column between two (cells x proteins) arrays. NaN where either is
+    constant. Rows that are NaN in a column (a state unseen in training, a gene absent
+    from the panel) are dropped for that column only."""
+    bad = np.isnan(truth) | np.isnan(pred)
+    if bad.any():
+        r = np.full(truth.shape[1], np.nan)
+        for j in range(truth.shape[1]):
+            ok = ~bad[:, j]
+            if ok.sum() >= 3:
+                r[j] = spearman_cols(truth[ok, j:j + 1], pred[ok, j:j + 1])[0]
+        return r
+    rt, rp = _rank_cols(truth), _rank_cols(pred)
+    rt = rt - rt.mean(0)
+    rp = rp - rp.mean(0)
+    den = np.sqrt((rt ** 2).sum(0) * (rp ** 2).sum(0))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        r = (rt * rp).sum(0) / den
+    r[den == 0] = np.nan
+    return r
+
+
+def grouped_spearman(truth, preds, groups, proteins, min_cells=50):
+    """Long table of Spearman per (group, method, protein).
+
+    truth: (n, p) array. preds: dict method -> (n, p) array. groups: DataFrame of
+    grouping columns aligned with the rows.
+    """
+    rows = []
+    keys = list(groups.columns)
+    for gval, idx in groups.groupby(keys, observed=True).indices.items():
+        if len(idx) < min_cells:
+            continue
+        gval = gval if isinstance(gval, tuple) else (gval,)
+        for m, P in preds.items():
+            r = spearman_cols(truth[idx], P[idx])
+            for j, prot in enumerate(proteins):
+                rows.append((*gval, m, prot, len(idx), r[j]))
+    return pd.DataFrame(rows, columns=keys + ["method", "protein", "n_cells", "spearman"])
+
+
+def donor_bootstrap(truth, preds, cell_type, donor, proteins, methods, n_boot=200, seed=0, min_cells=50):
+    """Percentile CI of within cell type Spearman by resampling held out donors.
+
+    Returns (cell_type, method, protein, lo, hi) and, for each method pair against the
+    first method, the CI of the difference."""
+    rng = np.random.default_rng(seed)
+    cell_type = np.asarray(cell_type)
+    donor = np.asarray(donor)
+    out = []
+    for ct in np.unique(cell_type):
+        sel = np.flatnonzero(cell_type == ct)
+        d_sel = donor[sel]
+        uniq = np.unique(d_sel)
+        by_d = {d: sel[d_sel == d] for d in uniq}
+        draws = {m: [] for m in methods}
+        for _ in range(n_boot):
+            pick = rng.choice(uniq, size=len(uniq), replace=True)
+            idx = np.concatenate([by_d[d] for d in pick])
+            if len(idx) < min_cells:
+                continue
+            for m in methods:
+                draws[m].append(spearman_cols(truth[idx], preds[m][idx]))
+        if not draws[methods[0]]:
+            continue
+        D = {m: np.vstack(v) for m, v in draws.items()}
+        for m in methods:
+            lo, hi = np.nanpercentile(D[m], [2.5, 97.5], axis=0)
+            for j, p in enumerate(proteins):
+                out.append((ct, m, p, lo[j], hi[j], "value"))
+            if m != methods[0]:
+                diff = D[methods[0]] - D[m]
+                lo, hi = np.nanpercentile(diff, [2.5, 97.5], axis=0)
+                for j, p in enumerate(proteins):
+                    out.append((ct, f"{methods[0]}-minus-{m}", p, lo[j], hi[j], "difference"))
+    return pd.DataFrame(out, columns=["cell_type", "method", "protein", "ci_lo", "ci_hi", "kind"])
+
+
+def rank_normalize_within(M, groups):
+    """Percentile ranks (0 to 1) per column inside each group, so errors are comparable
+    across proteins and cell types."""
+    out = np.full(M.shape, np.nan, dtype=np.float32)
+    for idx in pd.Series(np.arange(len(groups))).groupby(np.asarray(groups)).indices.values():
+        if len(idx) < 2:
+            continue
+        r = _rank_cols(M[idx])
+        out[idx] = (r - 1) / (len(idx) - 1)
+    return out
+
+
+def per_cell_error(truth, pred, groups):
+    """Mean squared difference of within group percentile ranks across proteins."""
+    return np.nanmean((rank_normalize_within(truth, groups) - rank_normalize_within(pred, groups)) ** 2, axis=1)
+
+
+def calibration_table(error, confidence, n_bins=10):
+    """Mean error per confidence decile (decile 1 = least confident)."""
+    q = pd.qcut(pd.Series(confidence).rank(method="first"), n_bins, labels=False) + 1
+    t = pd.DataFrame({"decile": q, "error": error, "confidence": confidence})
+    return t.groupby("decile").agg(mean_error=("error", "mean"), mean_conf=("confidence", "mean"),
+                                   n=("error", "size")).reset_index()
+
+
+def error_retention(error, confidence, fractions=np.linspace(0, 0.5, 51)):
+    """Mean error of the cells kept after masking the least confident fraction, with
+    the oracle (mask the worst cells first) for reference."""
+    order = np.argsort(confidence)
+    worst = np.argsort(-error)
+    n = len(error)
+    rows = []
+    for f in fractions:
+        k = int(round(f * n))
+        rows.append((f, error[order[k:]].mean(), error[worst[k:]].mean()))
+    return pd.DataFrame(rows, columns=["masked_fraction", "mean_error_kept", "oracle_mean_error_kept"])
+
+
+def share_of_error(error, confidence, bottom=(0.1, 0.2)):
+    """Share of total error carried by the least confident fraction of cells."""
+    order = np.argsort(confidence)
+    tot = error.sum()
+    return {f"share_err_bottom{int(b*100)}": error[order[:int(round(b * len(error)))]].sum() / tot
+            for b in bottom}

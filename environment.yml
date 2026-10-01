@@ -1,0 +1,19 @@
+# Conda environment for the synovial atlas pipeline.
+# On Alpine, build it from a compile node (see slurm/setup_env.sh).
+name: synatlas
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - numpy
+  - scipy
+  - pandas
+  - h5py
+  - scikit-learn
+  - matplotlib
+  - pytest
+  - pip:
+      - anndata>=0.11
+      - scanpy>=1.10
+      - scvi-tools==1.5.1   # pulls a CUDA enabled torch wheel on Linux

@@ -1,0 +1,89 @@
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+from scipy.stats import spearmanr
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas import io, metrics, splits  # noqa: E402
+
+
+def toy_obs():
+    rows = [  # sample, subject_id, CTAP, tissue_type, n cells
+        ("BRI-627", "300-0251V0", "F", "Biopsy", 5), ("BRI-629", "300-0251F2", None, "Biopsy", 3),
+        ("BRI-631", "300-0462V0", "M", "Biopsy", 4), ("BRI-633R", "300-0462F1", None, "Biopsy", 2),
+        ("BRI-635", "300-0464V0", "F", "Biopsy", 4), ("BRI-637R", "300-0464F1", None, "Biopsy", 2),
+        ("BRI-399", "301-0267", None, "Arthroplasty", 3),
+    ] + [(f"BRI-{700 + i}", f"300-{1000 + i}", ["F", "M", "T + B"][i % 3], "Biopsy", 3) for i in range(12)]
+    recs = [dict(sample=s, subject_id=sub, CTAP=c, tissue_type=t) for s, sub, c, t, n in rows for _ in range(n)]
+    return pd.DataFrame(recs)
+
+
+def test_repeats_grouped_and_stratified():
+    s = splits.sample_table(toy_obs())
+    by = s.set_index("sample")
+    for rep, orig in splits.KNOWN_REPEATS:
+        assert by.loc[rep, "donor"] == by.loc[orig, "donor"]
+        assert by.loc[rep, "stratum"] == by.loc[orig, "stratum"]
+    assert by.loc["BRI-399", "stratum"] == "OA"
+
+
+def test_donor_kfold_no_leak():
+    s = splits.donor_kfold(splits.sample_table(toy_obs()), n_folds=3, seed=1)
+    assert (s.groupby("donor").fold.nunique() == 1).all()
+    assert set(s.fold) == {0, 1, 2}
+    obs = toy_obs()
+    for k in range(3):
+        tr, te = splits.train_test_masks(obs["sample"], s, k)
+        assert not (tr & te).any() and (tr | te).all()
+        d = s.set_index("sample").donor
+        assert not set(obs.loc[tr, "sample"].map(d)) & set(obs.loc[te, "sample"].map(d))
+
+
+def test_exclude_oa():
+    s = splits.donor_kfold(splits.sample_table(toy_obs()), n_folds=3, exclude_oa=True)
+    assert s.set_index("sample").loc["BRI-399", "fold"] == -1
+    tr, te = splits.train_test_masks(toy_obs()["sample"], s, 0)
+    oa = toy_obs()["sample"].eq("BRI-399").to_numpy()
+    assert not tr[oa].any() and not te[oa].any()
+
+
+def test_spearman_matches_scipy_and_handles_nan():
+    rng = np.random.default_rng(0)
+    t = rng.normal(size=(200, 3))
+    p = t + rng.normal(size=(200, 3))
+    p[:, 2] = 1.0  # constant prediction
+    r = metrics.spearman_cols(t, p)
+    for j in range(2):
+        assert r[j] == pytest.approx(spearmanr(t[:, j], p[:, j])[0])
+    assert np.isnan(r[2])
+    p2 = t + rng.normal(size=(200, 3))
+    p2[5, 0] = np.nan
+    r2 = metrics.spearman_cols(t, p2)
+    ok = np.arange(200) != 5
+    assert r2[0] == pytest.approx(spearmanr(t[ok, 0], p2[ok, 0])[0])
+    assert np.isfinite(r2[1])
+
+
+def test_share_of_error_informative_confidence():
+    err = np.linspace(1, 0, 1000)
+    conf = np.linspace(0, 1, 1000)  # least confident cells carry the most error
+    sh = metrics.share_of_error(err, conf)
+    assert sh["share_err_bottom10"] > 0.15
+
+
+def test_read_panel_formats(tmp_path):
+    j = {"payload": {"targets": [
+        {"type": {"descriptor": "gene", "data": {"id": "ENSG1", "name": "PTPRC"}}},
+        {"type": {"descriptor": "gene", "data": {"id": "ENSG2", "name": "CD3E"}}},
+        {"type": {"descriptor": "negative_control_probe", "data": {"name": "NegControlProbe_1"}}},
+    ]}}
+    (tmp_path / "gene_panel.json").write_text(json.dumps(j))
+    assert io.read_panel(str(tmp_path / "gene_panel.json")) == ["PTPRC", "CD3E"]
+    pd.DataFrame({"Gene": ["PTPRC", "BLANK_0001", "CD3E"]}).to_csv(tmp_path / "p.csv", index=False)
+    assert io.read_panel(str(tmp_path / "p.csv")) == ["PTPRC", "CD3E"]
+    (tmp_path / "p.txt").write_text("PTPRC\nCD3E\nPTPRC\n")
+    assert io.read_panel(str(tmp_path / "p.txt")) == ["PTPRC", "CD3E"]

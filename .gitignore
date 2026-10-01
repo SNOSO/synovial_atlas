@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# data and outputs never go in git
+*.h5ad
+*.rds
+*.mtx
+work/
+logs/
+slurm/config.local.sh
