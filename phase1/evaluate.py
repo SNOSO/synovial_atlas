@@ -3,8 +3,14 @@
     python phase1/evaluate.py --work work/ --scheme donor_k5
 
 Reads work/<scheme>/fold*/predictions.h5ad (every held out cell is predicted once)
-and writes work/<scheme>/eval/:
+and writes results/phase1/ (results/phase1_<scheme>/ for other schemes):
+    README.md                     what was run: data, panel, splits, model settings, versions
+    spearman_overall.csv          all held out cells pooled, per method and protein
+    spearman_by_lineage.csv       cells pooled within immune and within stromal
     spearman_by_type.csv          per cell type, method, protein (cells pooled over folds)
+    spearman_within_cluster.csv   per cluster_number (the cluster mean is constant here)
+    summary_by_lineage.csv        medians of within cell type Spearman, immune vs stromal
+    summary_by_ctap.csv           the same per CTAP
     spearman_by_type_ctap.csv     the same within each CTAP stratum
     spearman_by_type_donor.csv    per held out donor, then the median across donors
     spearman_within_state.csv     median over states inside each cell type
@@ -48,10 +54,11 @@ def load(work, scheme):
     if not files:
         raise SystemExit(f"no predictions under {work}/{scheme}")
     parts = [ad.read_h5ad(f) for f in files]
+    folds = [dict(p.uns) | {"n_test_cells": p.n_obs, "n_test_donors": p.obs.donor.nunique()} for p in parts]
     a = ad.concat(parts, merge="first", uns_merge="first")
     assert a.obs_names.is_unique, "a cell was predicted in more than one fold"
     print(f"{len(files)} folds, {a.n_obs:,} held out cells, {a.obs.donor.nunique()} donors")
-    return a
+    return a, folds
 
 
 def expressed_mask(truth, cell_type, proteins):
@@ -76,11 +83,15 @@ def main():
     ap.add_argument("--scheme", default="donor_k5")
     ap.add_argument("--n-boot", type=int, default=200)
     ap.add_argument("--min-cells", type=int, default=50)
+    ap.add_argument("--out", help="default: results/phase1 in the repo (results/phase1_<scheme> "
+                                  "for schemes other than donor_k5)")
     args = ap.parse_args()
-    out = os.path.join(args.work, args.scheme, "eval")
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = args.out or os.path.join(repo, "results",
+                                   "phase1" if args.scheme == "donor_k5" else f"phase1_{args.scheme}")
     os.makedirs(out, exist_ok=True)
 
-    a = load(args.work, args.scheme)
+    a, folds = load(args.work, args.scheme)
     prots = list(a.var_names)
     truth = np.asarray(a.X, dtype=np.float64)
     preds = {m: a.obsm[m].to_numpy(dtype=np.float64) for m in METHODS}
@@ -93,6 +104,13 @@ def main():
 
     def add_expr(df):
         return df.merge(expr.reset_index(), on=["cell_type", "protein"], how="left")
+
+    # 0. overall (all held out cells pooled) and within lineage; identity inflates these
+    obs["all"] = "all"
+    overall = M.grouped_spearman(truth, preds, obs[["all"]], prots, args.min_cells).drop(columns="all")
+    overall.to_csv(os.path.join(out, "spearman_overall.csv"), index=False)
+    by_lin = M.grouped_spearman(truth, preds, obs[["lineage"]], prots, args.min_cells)
+    by_lin.to_csv(os.path.join(out, "spearman_by_lineage.csv"), index=False)
 
     # 1. within cell type, cells pooled across held out donors
     by_type = add_expr(M.grouped_spearman(truth, preds, obs[["cell_type"]], prots, args.min_cells))
@@ -115,10 +133,23 @@ def main():
 
     # 4. within state: the state mean is constant here by construction, so this asks
     # whether the method resolves variation that annotation cannot
-    ws = M.grouped_spearman(truth, {m: preds[m] for m in ["totalvi", "knn_mean", "rna"]},
-                            obs[["cell_type", "cluster_number"]].astype(str), prots, args.min_cells)
-    ws = add_expr(ws.groupby(["cell_type", "method", "protein"]).spearman.median().reset_index())
-    ws.to_csv(os.path.join(out, "spearman_within_state.csv"), index=False)
+    wc = add_expr(M.grouped_spearman(truth, {m: preds[m] for m in ["totalvi", "knn_mean", "rna"]},
+                                     obs[["cell_type", "cluster_number"]].astype(str), prots,
+                                     args.min_cells))
+    wc.to_csv(os.path.join(out, "spearman_within_cluster.csv"), index=False)
+    ws = wc.groupby(["cell_type", "method", "protein", "expressed_in_type"]).spearman.median().reset_index()
+    ws.to_csv(os.path.join(out, "spearman_within_cluster_median.csv"), index=False)
+
+    # lineage and CTAP summaries of the within cell type metric
+    e = by_type[by_type.expressed_in_type]
+    sum_lin = (e.groupby(["lineage", "method"]).spearman.agg(["median", "mean", "count"])
+                .reset_index())
+    sum_lin.to_csv(os.path.join(out, "summary_by_lineage.csv"), index=False)
+    ec = by_ctap[by_ctap.expressed_in_type].assign(
+        lineage=lambda d: np.where(d.cell_type.isin(IMMUNE), "immune", "stromal"))
+    sum_ctap = (ec.groupby(["stratum", "lineage", "method"]).spearman.agg(["median", "count"])
+                  .reset_index())
+    sum_ctap.to_csv(os.path.join(out, "summary_by_ctap.csv"), index=False)
 
     # 5. donor bootstrap CIs
     boot = M.donor_bootstrap(truth, preds, obs["cell_type"].to_numpy(), obs["donor"].astype(str).to_numpy(),
@@ -182,6 +213,7 @@ def main():
 
     figures(out, wide, by_ctap, cal, ret)
     write_summary(out, a, gate, passed, share, ws, mis, prots)
+    write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall)
     print(f"gate vs annotated state mean: {'PASSED' if passed['state_mean'] else 'NOT PASSED'}; "
           f"vs transferred state mean: {'PASSED' if passed['state_mean_pred'] else 'NOT PASSED'}; "
           f"see {out}/summary.md")
@@ -345,6 +377,83 @@ def write_summary(out, a, gate, passed, share, ws, mis, prots):
         lines.append("> These results use a stand in gene set, not the Xenium panel.")
     with open(os.path.join(out, "summary.md"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
+
+
+def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall):
+    """README.md describing exactly what produced the files in this folder."""
+    import datetime
+    import subprocess
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        commit = subprocess.run(["git", "-C", repo, "rev-parse", "--short", "HEAD"],
+                                capture_output=True, text=True).stdout.strip() or "unknown"
+    except OSError:
+        commit = "unknown"
+    pr_path = os.path.join(args.work, "panel_report.json")
+    pr = json.load(open(pr_path)) if os.path.exists(pr_path) else {}
+    sp_path = os.path.join(args.work, f"splits_{args.scheme}.csv")
+    sp = pd.read_csv(sp_path) if os.path.exists(sp_path) else None
+    targs = json.loads(folds[0].get("args", "{}"))
+    v = folds[0].get("versions", {})
+    word = lambda ok: "PASSED" if ok else "NOT PASSED"  # noqa: E731
+    L = [f"# Phase 1 benchmark ({args.scheme})", "",
+         f"Generated {datetime.date.today().isoformat()} by `phase1/evaluate.py` at commit `{commit}`.", "",
+         "## What was run", "",
+         f"* **Reference:** AMP phase 2 synovial CITE-seq, {a.n_obs:,} held out cells scored, "
+         f"{len(prots)} antibodies (η² ≥ 0.2).",
+         f"* **Genes:** RNA restricted to the Xenium panel `{os.path.basename(pr.get('panel_file') or 'stand in')}`: "
+         f"{pr.get('n_found', '?')} of {pr.get('n_panel', '?')} panel genes found in the reference "
+         f"({len(pr.get('matched_by_old_symbol', {}))} through an older symbol; missing: "
+         f"{', '.join(pr.get('missing', [])) or 'none'}).",
+         ]
+    if sp is not None:
+        roles = sp.groupby("role").agg(samples=("sample", "size"), donors=("donor", "nunique"))
+        role_txt = "; ".join(f"{r}: {int(x.samples)} samples from {int(x.donors)} donors"
+                             for r, x in roles.iterrows())
+        L.append(f"* **Splits:** {sp.loc[sp.fold >= 0, 'fold'].nunique()} folds of whole donors, "
+                 f"stratified by CTAP; repeat biopsies grouped with their originals "
+                 f"(BRI-629 with BRI-627, BRI-633R with BRI-631, BRI-637R with BRI-635). {role_txt}.")
+        oa = sp.loc[sp.stratum.eq("OA"), "sample"].tolist()
+        if oa:
+            L.append(f"* **OA samples** (never in a test fold; role `{sp.loc[sp.stratum.eq('OA'), 'role'].iat[0]}`): "
+                     f"{', '.join(oa)}.")
+    L += [f"* **Model:** totalVI (scvi-tools {v.get('scvi', '?')}, torch {v.get('torch', '?')}) on raw protein "
+          f"counts, batch key `{targs.get('batch_key')}`, {targs.get('n_latent')} latent dimensions, up to "
+          f"{targs.get('max_epochs')} epochs with early stopping. Held out donors mapped with scArches "
+          f"(protein hidden, one query batch per pool), protein predicted from RNA only as the mean of "
+          f"{targs.get('n_samples')} posterior samples.",
+          "* **Baselines:** RNA of the encoding gene (log normalized, NaN when the gene is not on the panel); "
+          "mean CLR protein per `cluster_number` from training donors, using the annotated cluster "
+          "(`state_mean`) and the cluster transferred from the RNA latent (`state_mean_pred`). "
+          "Also reported: `knn_mean`, the mean protein of the 30 nearest reference cells.",
+          "* **Metric:** Spearman per protein against measured CLR protein: overall, within lineage, "
+          "within each `cell_type`, within each `cluster_number`, and within cell type by CTAP.",
+          "", "| fold | test donors | test cells | train donors | train cells | epochs (ref, query) |",
+          "|---|---|---|---|---|---|"]
+    for f in folds:
+        ep = f.get("epochs", {})
+        L.append(f"| {f.get('fold')} | {f['n_test_donors']} | {f['n_test_cells']:,} | {f.get('n_train_donors', '?')} | "
+                 f"{f.get('n_train_cells', 0):,} | {ep.get('reference', '?')}, {ep.get('query', '?')} |")
+    lin = sum_lin.pivot_table(index="method", columns="lineage", values="median")
+    ov = overall.groupby("method").spearman.median()
+    L += ["", "## Headline", "",
+          f"Gate, totalVI beats the cluster mean within T and B cells: against the annotated cluster mean "
+          f"**{word(passed['state_mean'])}**, against the transferred cluster mean **{word(passed['state_mean_pred'])}**.",
+          "", "Median Spearman across proteins (within cell type, proteins expressed in the type), "
+          "and overall with all cells pooled:", "",
+          "| method | immune | stromal | overall |", "|---|---|---|---|"]
+    for m in ["totalvi", "state_mean", "state_mean_pred", "knn_mean", "rna"]:
+        if m in lin.index:
+            L.append(f"| {m} | {lin.loc[m].get('immune', np.nan):.3f} | {lin.loc[m].get('stromal', np.nan):.3f} | "
+                     f"{ov.get(m, np.nan):.3f} |")
+    L += ["", "Overall Spearman is inflated by cell identity; the within cell type numbers are the headline. "
+          "Full tables and the calibration analysis are in `summary.md` and the CSVs below.", "",
+          "## Files", ""]
+    L += [f"* `{fn}`" for fn in sorted(os.listdir(out)) if fn != "README.md"]
+    if a.uns.get("standin_panel"):
+        L += ["", "> These results use a stand in gene set, not the Xenium panel."]
+    with open(os.path.join(out, "README.md"), "w") as fh:
+        fh.write("\n".join(L) + "\n")
 
 
 if __name__ == "__main__":

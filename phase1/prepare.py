@@ -1,12 +1,13 @@
 """Phase 1, step 1: restrict the reference to the Xenium panel and define donor splits.
 
     python phase1/prepare.py --ref /path/amp_ra_synovium_citeseq_2023-03-12.h5ad \
-        --panel /path/gene_panel.json --out work/
+        --panel xenium_genes.txt --out work/
 
 Writes, under --out:
     ref_panel.h5ad         raw counts for panel genes; obsm protein_counts and protein_clr
                            for the usable antibodies; obs with donor and stratum
-    splits_donor_k5.csv    one row per sample with its test fold (stratified by CTAP)
+    splits_donor_k5.csv    one row per sample with its test fold (stratified by CTAP) and
+                           role (test_fold, or train_only_OA: OA donors never enter a test fold)
     splits_lo_ctap.csv     leave one CTAP out folds
     panel_report.json      panel genes found and missing, encoding genes in the panel
 
@@ -53,6 +54,8 @@ def main():
     ap.add_argument("--min-eta2", type=float, default=0.2)
     ap.add_argument("--extra-proteins", nargs="*", default=[],
                     help="antibodies to keep below the eta^2 cut, e.g. 'CD56/NCAM'")
+    ap.add_argument("--oa", choices=["train", "exclude", "test"], default="train",
+                    help="OA donors: train only (default), excluded, or dealt into test folds")
     ap.add_argument("--subsample", type=float, default=1.0,
                     help="keep this fraction of cells per sample (smoke tests)")
     args = ap.parse_args()
@@ -90,11 +93,15 @@ def main():
 
     # donor table and splits are defined on the full reference, before any subsampling
     samples = splits.sample_table(obs)
-    kf = splits.donor_kfold(samples, n_folds=args.n_folds, seed=args.seed)
-    lo = splits.leave_one_ctap_out(samples)
+    kf = splits.donor_kfold(samples, n_folds=args.n_folds, seed=args.seed, oa=args.oa)
+    lo = splits.leave_one_ctap_out(samples, oa=args.oa)
     kf.to_csv(os.path.join(args.out, f"splits_donor_k{args.n_folds}.csv"), index=False)
     lo.to_csv(os.path.join(args.out, "splits_lo_ctap.csv"), index=False)
     print(kf.groupby(["fold", "stratum"]).donor.nunique().unstack(fill_value=0))
+    print(kf.groupby("role").agg(samples=("sample", "size"), donors=("donor", "nunique"),
+                                  cells=("n_cells", "sum")))
+    report["oa"] = args.oa
+    report["oa_samples"] = kf.loc[kf.stratum.eq("OA"), "sample"].tolist()
 
     print("reading panel columns of X ...")
     X = io.read_csr_columns(args.ref, col_idx)

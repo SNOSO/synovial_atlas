@@ -3,8 +3,9 @@ protein for the held out donors from RNA alone.
 
     python phase1/train_fold.py --work work/ --scheme donor_k5 --fold 0
 
-The held out donors are mapped onto the reference with scArches (query protein set
-to zero, so totalVI treats it as missing), which is the same route the Xenium cells
+totalVI uses raw protein counts with sequencing_pool as the batch. The held out donors
+are mapped onto the reference with scArches (query protein set to zero, so totalVI
+treats it as missing, and one query batch per pool), the same route the Xenium cells
 take in phase 2. Writes work/<scheme>/fold<k>/:
     predictions.h5ad   X = measured CLR protein (truth); obsm holds one DataFrame per
                        method; obs holds mapping confidence and predicted labels
@@ -63,14 +64,14 @@ def main():
     ap.add_argument("--work", required=True)
     ap.add_argument("--scheme", default="donor_k5", help="donor_k5 or lo_ctap (matches splits_<scheme>.csv)")
     ap.add_argument("--fold", type=int, required=True)
-    ap.add_argument("--batch-key", default="sample")
+    ap.add_argument("--batch-key", default="sequencing_pool")
     ap.add_argument("--max-epochs", type=int, default=100)
     ap.add_argument("--query-epochs", type=int, default=100)
     ap.add_argument("--batch-size", type=int, default=256)
     ap.add_argument("--n-latent", type=int, default=20)
     ap.add_argument("--n-samples", type=int, default=25, help="posterior samples for protein mean and SD")
-    ap.add_argument("--n-transform-batches", type=int, default=5,
-                    help="predict protein as if measured in the N largest training samples")
+    ap.add_argument("--n-transform-batches", type=int, default=0,
+                    help="predict protein as if measured in the N largest training batches (0 = all)")
     ap.add_argument("--k", type=int, default=30, help="neighbors for label transfer and confidence")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--accelerator", default="auto")
@@ -94,8 +95,11 @@ def main():
     log(f"train {ref.n_obs:,} cells / {ref.obs.donor.nunique()} donors; "
         f"test {query.n_obs:,} cells / {query.obs.donor.nunique()} donors; {a.n_vars} genes")
     proteins = list(a.obsm["protein_counts"].columns)
-    for x in (ref, query):
-        x.obs[args.batch_key] = x.obs[args.batch_key].astype(str)
+    ref.obs[args.batch_key] = ref.obs[args.batch_key].astype(str)
+    # Held out donors share sequencing pools with training donors. Giving them their own
+    # query batch per pool lets scArches learn query specific batch weights for cells
+    # whose protein is unobserved, instead of reusing a pool that was seen with protein.
+    query.obs[args.batch_key] = "query_" + query.obs[args.batch_key].astype(str)
 
     # reference model, with the architecture scArches needs for query mapping
     scvi.model.TOTALVI.setup_anndata(ref, protein_expression_obsm_key="protein_counts",
@@ -121,7 +125,9 @@ def main():
     pd.concat({"reference": hist, "query": qhist}).to_csv(os.path.join(out_dir, "history.csv"))
     log("query mapped")
 
-    tb = ref.obs[args.batch_key].value_counts().index[:args.n_transform_batches].tolist()
+    tb = ref.obs[args.batch_key].value_counts().index.tolist()
+    if args.n_transform_batches > 0:
+        tb = tb[:args.n_transform_batches]
     _, samp = vq.get_normalized_expression(query, n_samples=args.n_samples, return_mean=False,
                                            transform_batch=tb, gene_list=[a.var_names[0]],
                                            return_numpy=True)
@@ -183,6 +189,12 @@ def main():
     out.uns["scheme"] = args.scheme
     out.uns["transform_batches"] = tb
     out.uns["standin_panel"] = bool(a.uns.get("standin_panel", False))
+    out.uns["versions"] = {"scvi": str(scvi.__version__), "torch": str(torch.__version__),
+                           "anndata": str(ad.__version__), "cuda": str(torch.cuda.is_available())}
+    out.uns["n_train_cells"] = int(ref.n_obs)
+    out.uns["n_train_donors"] = int(ref.obs.donor.nunique())
+    out.uns["epochs"] = {"reference": len(model.history["elbo_train"]),
+                         "query": len(vq.history["elbo_train"])}
     out.uns["args"] = json.dumps(vars(args))
     out.write_h5ad(os.path.join(out_dir, "predictions.h5ad"))
     log(f"wrote {out_dir}/predictions.h5ad")

@@ -32,22 +32,35 @@ def test_repeats_grouped_and_stratified():
 
 
 def test_donor_kfold_no_leak():
-    s = splits.donor_kfold(splits.sample_table(toy_obs()), n_folds=3, seed=1)
+    obs = toy_obs()
+    s = splits.donor_kfold(splits.sample_table(obs), n_folds=3, seed=1, oa="test")
     assert (s.groupby("donor").fold.nunique() == 1).all()
     assert set(s.fold) == {0, 1, 2}
-    obs = toy_obs()
+    d = s.set_index("sample").donor
     for k in range(3):
         tr, te = splits.train_test_masks(obs["sample"], s, k)
         assert not (tr & te).any() and (tr | te).all()
-        d = s.set_index("sample").donor
         assert not set(obs.loc[tr, "sample"].map(d)) & set(obs.loc[te, "sample"].map(d))
 
 
+def test_oa_train_only_by_default():
+    obs = toy_obs()
+    s = splits.donor_kfold(splits.sample_table(obs), n_folds=3)
+    row = s.set_index("sample").loc["BRI-399"]
+    assert row.fold == splits.TRAIN_ONLY and row.role == "train_only_OA"
+    oa = obs["sample"].eq("BRI-399").to_numpy()
+    for k in range(3):
+        tr, te = splits.train_test_masks(obs["sample"], s, k)
+        assert tr[oa].all() and not te[oa].any()
+    assert set(s.loc[s.fold >= 0, "role"]) == {"test_fold"}
+
+
 def test_exclude_oa():
-    s = splits.donor_kfold(splits.sample_table(toy_obs()), n_folds=3, exclude_oa=True)
-    assert s.set_index("sample").loc["BRI-399", "fold"] == -1
-    tr, te = splits.train_test_masks(toy_obs()["sample"], s, 0)
-    oa = toy_obs()["sample"].eq("BRI-399").to_numpy()
+    obs = toy_obs()
+    s = splits.donor_kfold(splits.sample_table(obs), n_folds=3, oa="exclude")
+    assert s.set_index("sample").loc["BRI-399", "role"] == "excluded_OA"
+    tr, te = splits.train_test_masks(obs["sample"], s, 0)
+    oa = obs["sample"].eq("BRI-399").to_numpy()
     assert not tr[oa].any() and not te[oa].any()
 
 

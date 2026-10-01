@@ -16,11 +16,11 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 ### Design
 
-**Splits.** Whole donors are held out. Repeat biopsies are grouped with their originals by subject ID without the visit suffix (`300-0251F2` goes with `300-0251V0`), and the three known pairs are asserted at run time. Donors are dealt into 5 folds stratified by the CTAP of the original biopsy; the 9 OA donors form their own stratum. `splits_lo_ctap.csv` gives the leave one CTAP out shift test.
+**Splits.** Whole donors are held out. Repeat biopsies are grouped with their originals by subject ID without the visit suffix (`300-0251F2` goes with `300-0251V0`), and the three known pairs (BRI-629 with BRI-627, BRI-633R with BRI-631, BRI-637R with BRI-635) are asserted at run time. The 70 RA donors are dealt into 5 folds of 14, stratified by the CTAP of the original biopsy. The 9 OA donors never enter a test fold: they are in every training set and recorded with role `train_only_OA` in the split table (`--oa exclude` drops them, `--oa test` tests them). `splits_lo_ctap.csv` gives the leave one CTAP out shift test.
 
-**Genes and proteins.** RNA is restricted to the panel genes found in the reference (`panel_report.json` lists any panel genes missing from it). totalVI trains on the 45 antibodies with η² ≥ 0.2; `--extra-proteins 'CD56/NCAM'` adds others.
+**Genes and proteins.** RNA is restricted to the genes in `xenium_genes.txt` (one symbol per line, repo root) that the reference has. Panel symbols renamed since the reference was built (CCN2 for CTGF, SEPTIN9 for SEPT9, and so on) are matched through the older name; `panel_report.json` lists what matched and what is missing. totalVI trains on the 45 antibodies with η² ≥ 0.2; `--extra-proteins 'CD56/NCAM'` adds others.
 
-**Model.** totalVI is trained on the training donors with the architecture scArches needs (layer norm, no batch norm), with sample as the batch. Held out donors are mapped as a query with protein set to zero, so totalVI treats it as missing. This is the same route the Xenium cells take in phase 2. Protein is the posterior mean over 25 samples, in log1p scale, expressed as if measured in the 5 largest training samples. The posterior SD is kept as one confidence measure.
+**Model.** totalVI is trained on raw protein counts from the training donors with the architecture scArches needs (layer norm, no batch norm), with `sequencing_pool` as the batch. Held out donors are mapped as a query with protein set to zero, so totalVI treats it as missing. Because held out donors share pools with training donors, each gets a query batch per pool (`query_<pool>`), so the query weights learn to work without protein instead of reusing a pool the reference saw with protein. This is the same route the Xenium cells take in phase 2. Protein is the posterior mean over 25 samples, in log1p scale, averaged over all training pools. The posterior SD is kept as one confidence measure.
 
 **Methods compared** (all fit on training donors only):
 
@@ -35,7 +35,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 **Two state mean baselines.** If the published states were clustered on a joint mRNA and protein embedding, the annotated state mean has seen protein and is an upper bound, not a fair baseline. `state_mean_pred` is what can actually be done on Xenium. The gate is reported against both.
 
-**Metric.** Spearman per protein within each cell type, with held out cells pooled across folds. Summaries keep, per cell type, only proteins expressed in it (mean CLR in the type at or above the protein's overall mean). Also reported: per CTAP stratum, per held out donor, within state (variation the annotation cannot explain), and 95% donor bootstrap intervals on totalVI minus each baseline.
+**Metric.** Spearman per protein: overall (all held out cells), within lineage (immune, stromal), within each `cell_type`, within each `cluster_number`, and within cell type per CTAP. Held out cells are pooled across folds. Summaries keep, per cell type, only proteins expressed in it (mean CLR in the type at or above the protein's overall mean). Also reported: per CTAP stratum, per held out donor, within state (variation the annotation cannot explain), and 95% donor bootstrap intervals on totalVI minus each baseline.
 
 **Gate.** The median gain of totalVI over the state mean, across proteins expressed in the type, is positive in both T and B cells.
 
@@ -43,7 +43,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 ### Outputs
 
-`$WORK/<scheme>/eval/` holds `summary.md` (gate, per type table, within state table, calibration), long CSVs for every table, and figures:
+`results/phase1/` (or `results/phase1_lo_ctap/`) holds a generated `README.md` recording what was run (panel, splits, OA samples, model settings, versions, commit), `summary.md` (gate, per type table, within cluster table, calibration), CSVs for every table (`spearman_overall`, `_by_lineage`, `_by_type`, `_by_type_ctap`, `_within_cluster`, `summary_by_lineage`, `summary_by_ctap`, calibration), and figures:
 
 * `fig_totalvi_vs_state_mean.png`, `fig_totalvi_vs_rna.png`: per protein Spearman, one panel per cell type
 * `fig_methods_T.png`, `fig_methods_B.png`: methods side by side for T and B cell proteins
@@ -53,10 +53,10 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 ## Running on Alpine
 
 1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).
-2. Put the panel file on Alpine. The best source is `gene_panel.json` from the Xenium output bundle of the validation slides, since it includes any add on genes. The 10x panel metadata CSV or a one gene per line text file also work.
+2. Add `xenium_genes.txt` (one gene symbol per line) to the repo root. A Xenium `gene_panel.json` or the 10x panel CSV also work if `PANEL` points at them.
 3. Create `slurm/config.local.sh` with at least:
    ```bash
-   PANEL=/projects/$USER/synovial_atlas/gene_panel.json   # the default; set it only if the file is elsewhere
+   PANEL=/projects/$USER/synovial_atlas/xenium_genes.txt   # the default; set it only if the file is elsewhere
    ```
    Every other path in `slurm/config.sh` can be overridden the same way, including `ALPINE_ACCOUNT` if a job should not go to your default account.
 4. The jobs use the conda environment `RAINDROP` (set `CONDA_ENV` in `config.local.sh` to change it). Check it has what the pipeline needs, from a compile node:
