@@ -71,6 +71,12 @@ ENCODING_GENE = {
 # imaging are expected to disagree. Interpret these separately on ST.
 MOSTLY_INTRACELLULAR = {"CD68", "CD107a/LAMP1"}
 
+# Reference antibodies whose targets are also on the COMET SeqIF panel measured on the
+# PsA Xenium slides: the proteins phase 2 can validate. CD56 is in the weak eta^2 tier
+# (NK cells are 3% of cells) but still separates NK cells, so it is trained on anyway.
+COMET_OVERLAP = ["CD3", "CD4", "CD8a", "CD14", "CD20", "CD45(2D1)", "CD56/NCAM", "CD68",
+                 "HLA-DR", "CD31"]
+
 # Signal tiers from the protein QC (eta^2 of the 77 states, see protein_qc_by_lineage.csv).
 STRONG_ETA2 = 0.5
 USABLE_ETA2 = 0.2

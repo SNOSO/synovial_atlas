@@ -14,4 +14,4 @@
 set -euo pipefail
 source "${REPO:-/projects/$USER/synovial_atlas}/slurm/config.sh"
 activate_env
-python phase1/prepare.py --ref "$REF" --panel "$PANEL" --out "$WORK" $PREPARE_ARGS
+python phase1/prepare.py --ref "$REF" --panel $PANEL --out "$WORK" $PREPARE_ARGS

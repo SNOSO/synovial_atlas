@@ -18,7 +18,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 **Splits.** Whole donors are held out. Repeat biopsies are grouped with their originals by subject ID without the visit suffix (`300-0251F2` goes with `300-0251V0`), and the three known pairs (BRI-629 with BRI-627, BRI-633R with BRI-631, BRI-637R with BRI-635) are asserted at run time. The 70 RA donors are dealt into 5 folds of 14, stratified by the CTAP of the original biopsy. The 9 OA donors never enter a test fold: they are in every training set and recorded with role `train_only_OA` in the split table (`--oa exclude` drops them, `--oa test` tests them). `splits_lo_ctap.csv` gives the leave one CTAP out shift test.
 
-**Genes and proteins.** RNA is restricted to the genes in `xenium_genes.txt` (one symbol per line, repo root) that the reference has. Panel symbols renamed since the reference was built (CCN2 for CTGF, SEPTIN9 for SEPT9, and so on) are matched through the older name; `panel_report.json` lists what matched and what is missing. totalVI trains on the 45 antibodies with η² ≥ 0.2; `--extra-proteins 'CD56/NCAM'` adds others.
+**Genes and proteins.** RNA is restricted to the genes on the PsA slides' Xenium panel (both runs' `gene_panel.json`, genes common to both) that the reference has. Panel symbols renamed since the reference was built (CCN2 for CTGF, SEPTIN9 for SEPT9, and so on) are matched through the older name; `panel_report.json` lists what matched and what is missing. totalVI trains on the 45 antibodies with η² ≥ 0.2; `--extra-proteins 'CD56/NCAM'` adds others.
 
 **Model.** totalVI is trained on raw protein counts from the training donors with the architecture scArches needs (layer norm, no batch norm), with `sequencing_pool` as the batch. Held out donors are mapped as a query with protein set to zero, so totalVI treats it as missing. Because held out donors share pools with training donors, each gets a query batch per pool (`query_<pool>`), so the query weights learn to work without protein instead of reusing a pool the reference saw with protein. This is the same route the Xenium cells take in phase 2. Protein is the posterior mean over 25 samples, in log1p scale, averaged over all training pools. The posterior SD is kept as one confidence measure.
 
@@ -53,10 +53,10 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 ## Running on Alpine
 
 1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).
-2. Add `xenium_genes.txt` (one gene symbol per line) to the repo root. A Xenium `gene_panel.json` or the 10x panel CSV also work if `PANEL` points at them.
+2. The panel defaults to the `gene_panel.json` of both PsA slides under `/projects/$USER/processed_detection_based/zhang_jonsson/Xenium/` (5K plus 16 custom genes); `prepare.py` checks the two agree and uses the genes they share. Set `PANEL` to override.
 3. Create `slurm/config.local.sh` with at least:
    ```bash
-   PANEL=/projects/$USER/synovial_atlas/xenium_genes.txt   # the default; set it only if the file is elsewhere
+   REF=/projects/$USER/synovial_atlas/amp_ra_synovium_citeseq_2023-03-12.h5ad   # the default
    ```
    Every other path in `slurm/config.sh` can be overridden the same way, including `ALPINE_ACCOUNT` if a job should not go to your default account.
 4. The jobs use the conda environment `RAINDROP` (set `CONDA_ENV` in `config.local.sh` to change it). Check it has what the pipeline needs, from a compile node:

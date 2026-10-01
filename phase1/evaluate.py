@@ -34,7 +34,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas import metrics as M  # noqa: E402
-from synatlas.proteins import MOSTLY_INTRACELLULAR, short_name  # noqa: E402
+from synatlas.proteins import COMET_OVERLAP, ENCODING_GENE, MOSTLY_INTRACELLULAR, short_name  # noqa: E402
 
 METHODS = ["totalvi", "state_mean", "state_mean_pred", "knn_mean", "rna", "type_mean"]
 # state_mean uses the published annotation (an upper bound if the states were clustered
@@ -116,6 +116,8 @@ def main():
     by_type = add_expr(M.grouped_spearman(truth, preds, obs[["cell_type"]], prots, args.min_cells))
     by_type["lineage"] = np.where(by_type["cell_type"].isin(IMMUNE), "immune", "stromal")
     by_type["mostly_intracellular"] = by_type["protein"].isin({short_name(p) for p in MOSTLY_INTRACELLULAR})
+    comet = {short_name(p) for p in COMET_OVERLAP}
+    by_type["comet_overlap"] = by_type["protein"].isin(comet)
     by_type.to_csv(os.path.join(out, "spearman_by_type.csv"), index=False)
 
     # 2. stratified by CTAP
@@ -211,9 +213,20 @@ def main():
     passed = {b: all(ct in g.index and g.loc[ct, f"median_gain_vs_{b}"] > 0 for ct in GATE_TYPES)
               for b in ["state_mean", "state_mean_pred"]}
 
+    # the 10 proteins phase 2 can validate against COMET SeqIF, in the cell types that express them
+    enc = a.uns.get("encoding_gene", {})
+    cw = wide[wide.protein.isin(comet) & wide.expressed_in_type].copy()
+    cw["encoding_gene"] = cw.protein.map(lambda p: enc.get(p) or ENCODING_GENE.get(
+        a.uns.get("protein_full_name", {}).get(p, p), ""))
+    cw["rna_on_panel"] = cw["rna"].notna()
+    cols = ["protein", "cell_type", "encoding_gene", "rna_on_panel", "totalvi", "state_mean",
+            "state_mean_pred", "knn_mean", "rna"]
+    cw = cw[[c for c in cols if c in cw.columns]].sort_values(["protein", "cell_type"])
+    cw.to_csv(os.path.join(out, "summary_comet_overlap.csv"), index=False)
+
     figures(out, wide, by_ctap, cal, ret)
     write_summary(out, a, gate, passed, share, ws, mis, prots)
-    write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall)
+    write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw)
     print(f"gate vs annotated state mean: {'PASSED' if passed['state_mean'] else 'NOT PASSED'}; "
           f"vs transferred state mean: {'PASSED' if passed['state_mean_pred'] else 'NOT PASSED'}; "
           f"see {out}/summary.md")
@@ -379,7 +392,7 @@ def write_summary(out, a, gate, passed, share, ws, mis, prots):
         fh.write("\n".join(lines) + "\n")
 
 
-def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall):
+def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw):
     """README.md describing exactly what produced the files in this folder."""
     import datetime
     import subprocess
@@ -401,7 +414,8 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall):
          "## What was run", "",
          f"* **Reference:** AMP phase 2 synovial CITE-seq, {a.n_obs:,} held out cells scored, "
          f"{len(prots)} antibodies (η² ≥ 0.2).",
-         f"* **Genes:** RNA restricted to the Xenium panel `{os.path.basename(pr.get('panel_file') or 'stand in')}`: "
+         f"* **Genes:** RNA restricted to the Xenium panel "
+         f"({', '.join('`' + os.path.basename(os.path.dirname(p)) + '/' + os.path.basename(p) + '`' for p in pr.get('panel_files', [])) or 'stand in'}): "
          f"{pr.get('n_found', '?')} of {pr.get('n_panel', '?')} panel genes found in the reference "
          f"({len(pr.get('matched_by_old_symbol', {}))} through an older symbol; missing: "
          f"{', '.join(pr.get('missing', [])) or 'none'}).",
@@ -446,6 +460,16 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall):
         if m in lin.index:
             L.append(f"| {m} | {lin.loc[m].get('immune', np.nan):.3f} | {lin.loc[m].get('stromal', np.nan):.3f} | "
                      f"{ov.get(m, np.nan):.3f} |")
+    if len(cw):
+        L += ["", "## COMET SeqIF overlap proteins", "",
+              "The proteins phase 2 can validate on the PsA slides, within each cell type that expresses "
+              "them. `rna` is blank when the encoding gene is not on the Xenium panel.", "",
+              "| protein | cell type | gene on panel | totalvi | state_mean | state_mean_pred | rna |",
+              "|---|---|---|---|---|---|---|"]
+        f3 = lambda x: "" if pd.isna(x) else f"{x:.3f}"  # noqa: E731
+        for _, r in cw.iterrows():
+            L.append(f"| {r.protein} | {r.cell_type} | {'yes' if r.rna_on_panel else 'no'} | {f3(r.totalvi)} | "
+                     f"{f3(r.state_mean)} | {f3(r.state_mean_pred)} | {f3(r.rna)} |")
     L += ["", "Overall Spearman is inflated by cell identity; the within cell type numbers are the headline. "
           "Full tables and the calibration analysis are in `summary.md` and the CSVs below.", "",
           "## Files", ""]

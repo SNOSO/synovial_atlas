@@ -38,6 +38,8 @@ def read_panel(path):
             genes = [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
     bad = ("NegControl", "BLANK", "Unassigned", "Deprecated", "Intergenic")
     genes = [g for g in genes if g and not g.startswith(bad)]
+    if not genes:
+        raise ValueError(f"no gene targets read from {path}")
     return list(dict.fromkeys(genes))
 
 

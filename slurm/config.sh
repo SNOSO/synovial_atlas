@@ -19,9 +19,11 @@ ALPINE_ACCOUNT=${ALPINE_ACCOUNT:-}
 # /projects/$USER is backed up but small; /scratch/alpine/$USER is large but purged after 90 days.
 REPO=${REPO:-/projects/$USER/synovial_atlas}
 REF=${REF:-$REPO/amp_ra_synovium_citeseq_2023-03-12.h5ad}
-# Panel: xenium_genes.txt in the repo (one gene per line). A gene_panel.json or the 10x
-# panel CSV also work if PANEL points at them.
-PANEL=${PANEL:-$REPO/xenium_genes.txt}
+# Panel: the gene_panel.json of each PsA query slide (Xenium Prime 5K plus 16 custom
+# genes); prepare.py uses the genes common to all files listed. A one gene per line
+# text file or the 10x panel CSV also work.
+XENIUM_DIR=${XENIUM_DIR:-/projects/$USER/processed_detection_based/zhang_jonsson/Xenium}
+PANEL=${PANEL:-"$XENIUM_DIR/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json $XENIUM_DIR/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json"}
 WORK=${WORK:-/scratch/alpine/$USER/synatlas/phase1}
 
 # Partitions and QoS (Alpine pairs each partition with its own QoS names; see

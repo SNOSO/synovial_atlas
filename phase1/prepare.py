@@ -1,7 +1,7 @@
 """Phase 1, step 1: restrict the reference to the Xenium panel and define donor splits.
 
     python phase1/prepare.py --ref /path/amp_ra_synovium_citeseq_2023-03-12.h5ad \
-        --panel xenium_genes.txt --out work/
+        --panel slideA/gene_panel.json slideB/gene_panel.json --out work/
 
 Writes, under --out:
     ref_panel.h5ad         raw counts for panel genes; obsm protein_counts and protein_clr
@@ -26,7 +26,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas import io, splits  # noqa: E402
-from synatlas.proteins import ENCODING_GENE, MOSTLY_INTRACELLULAR, short_name, usable_proteins  # noqa: E402
+from synatlas.proteins import (COMET_OVERLAP, ENCODING_GENE, MOSTLY_INTRACELLULAR,  # noqa: E402
+                               short_name, usable_proteins)  # noqa: E402
 
 OBS_KEEP = ["sample", "cell_type", "cluster_number", "cluster_name", "subject_id", "CTAP",
             "tissue_type", "sequencing_pool", "pipeline_date"]
@@ -46,14 +47,17 @@ def most_detected(path, n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ref", required=True)
-    ap.add_argument("--panel", help="Xenium gene_panel.json, 10x panel CSV, or one gene per line")
+    ap.add_argument("--panel", nargs="+",
+                    help="Xenium gene_panel.json, 10x panel CSV, or one gene per line; with several "
+                         "files (one per slide) the genes common to all of them are used")
     ap.add_argument("--standin-top", type=int, help="smoke test only: use the N most detected genes")
     ap.add_argument("--out", required=True)
     ap.add_argument("--n-folds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--min-eta2", type=float, default=0.2)
     ap.add_argument("--extra-proteins", nargs="*", default=[],
-                    help="antibodies to keep below the eta^2 cut, e.g. 'CD56/NCAM'")
+                    help="more antibodies to keep below the eta^2 cut; the COMET overlap "
+                         "proteins (including CD56/NCAM) are always kept")
     ap.add_argument("--oa", choices=["train", "exclude", "test"], default="train",
                     help="OA donors: train only (default), excluded, or dealt into test folds")
     ap.add_argument("--subsample", type=float, default=1.0,
@@ -66,11 +70,18 @@ def main():
     obs, var_names = io.read_obs_var(args.ref)
     report = {}
     if args.panel:
-        panel = io.read_panel(args.panel)
+        panels = {p: io.read_panel(p) for p in args.panel}
+        common = set.intersection(*(set(g) for g in panels.values()))
+        panel = [g for g in next(iter(panels.values())) if g in common]
+        not_shared = {os.path.abspath(p): sorted(set(g) - common) for p, g in panels.items()}
+        for p, g in panels.items():
+            print(f"{p}: {len(g)} genes, {len(not_shared[os.path.abspath(p)])} not on every panel")
         found, src, missing = io.match_panel(panel, var_names)
         col_idx = var_names.get_indexer(found)
         renamed = {p: r for p, r in zip(src, found) if p != r}
-        report.update(panel_file=os.path.abspath(args.panel), n_panel=len(panel),
+        report.update(panel_file=", ".join(os.path.abspath(p) for p in args.panel),
+                      panel_files=[os.path.abspath(p) for p in args.panel],
+                      genes_not_on_every_panel=not_shared, n_panel=len(panel),
                       n_found=len(found), matched_by_old_symbol=renamed, missing=missing,
                       standin=False)
         print(f"{len(renamed)} matched by old symbol; missing {len(missing)}: {missing}")
@@ -84,12 +95,13 @@ def main():
     with h5py.File(args.ref, "r") as f:
         import anndata as ad
         pqc = ad.io.read_elem(f["uns/protein_qc"])
-    prots = usable_proteins(pqc, args.min_eta2, args.extra_proteins)
+    prots = usable_proteins(pqc, args.min_eta2, list(COMET_OVERLAP) + args.extra_proteins)
     print(f"usable proteins: {len(prots)}")
     enc = {p: ENCODING_GENE[p] for p in prots}
     report["proteins"] = [{"protein": p, "short_name": short_name(p), "gene": g, "gene_in_panel": g in found if g else False,
                            "eta2": float(pqc.set_index("protein").loc[p, "eta2_77clusters"]),
-                           "mostly_intracellular": p in MOSTLY_INTRACELLULAR} for p, g in enc.items()]
+                           "mostly_intracellular": p in MOSTLY_INTRACELLULAR,
+                           "comet_overlap": p in COMET_OVERLAP} for p, g in enc.items()]
 
     # donor table and splits are defined on the full reference, before any subsampling
     samples = splits.sample_table(obs)
