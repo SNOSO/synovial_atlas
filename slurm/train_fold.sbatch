@@ -2,7 +2,7 @@
 #SBATCH --job-name=synatlas_p1_totalvi
 #SBATCH --partition=aa100
 #SBATCH --qos=gpu-normal
-#SBATCH --time=16:00:00
+#SBATCH --time=6:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4

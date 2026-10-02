@@ -80,7 +80,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
    SCHEME=lo_ctap bash slurm/submit_phase1.sh
    ```
 
-Each fold trains on about 250,000 cells. The fold jobs ask for one A100, 4 tasks, 64 GB of memory and 16 hours; expect a few hours each. Training stops early on the validation loss. Change epochs or posterior samples with `TRAIN_ARGS`, for example `TRAIN_ARGS="--max-epochs 200 --n-samples 50"`.
+Each fold trains on about 250,000 cells. The fold jobs ask for one A100, 4 CPUs, 64 GB of memory and 6 hours; on an A100 an epoch over a full fold takes about 15 seconds, so a fold should finish in well under an hour. Training stops early on the validation loss. Change epochs or posterior samples with `TRAIN_ARGS`, for example `TRAIN_ARGS="--max-epochs 200 --n-samples 50"`.
 
 ## Local smoke test
 
