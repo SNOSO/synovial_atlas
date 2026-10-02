@@ -28,7 +28,12 @@ if [ -z "${XENIUM_DIR:-}" ]; then
         [ -d "$d" ] && XENIUM_DIR=$d && break
     done
 fi
-PANEL=${PANEL:-"$XENIUM_DIR/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json $XENIUM_DIR/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json"}
+if [ -z "${PANEL:-}" ]; then
+    for run in output-XETG00230__0086328__100153F1S__20260523__202324 \
+               output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324; do
+        [ -f "$XENIUM_DIR/$run/gene_panel.json" ] && PANEL="${PANEL:+$PANEL }$XENIUM_DIR/$run/gene_panel.json"
+    done
+fi
 WORK=${WORK:-/scratch/alpine/$USER/synatlas/phase1}
 
 # Partitions and QoS (Alpine pairs each partition with its own QoS names; see
@@ -57,6 +62,11 @@ activate_env() {
     cd "$REPO"
     echo "host $(hostname)  python $(which python)  job ${SLURM_JOB_ID:-none} task ${SLURM_ARRAY_TASK_ID:-none}"
     echo "code $REPO  commit $(git -C "$REPO" log --oneline -1 2>/dev/null || echo 'NOT A GIT CLONE')"
+    if [ -z "${PANEL:-}" ]; then
+        echo "ERROR: no gene_panel.json found under ${XENIUM_DIR:-the Xenium folder}; set PANEL in slurm/config.local.sh"
+        exit 1
+    fi
+    echo "panel $PANEL"
     if ! grep -q COMET_OVERLAP "$REPO/synatlas/proteins.py" 2>/dev/null; then
         echo "ERROR: $REPO has outdated Python files; run 'git pull' there (or re-clone) and resubmit"
         exit 1
