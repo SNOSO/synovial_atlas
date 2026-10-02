@@ -61,16 +61,12 @@ activate_env() {
     conda activate "$CONDA_ENV"
     cd "$REPO"
     echo "host $(hostname)  python $(which python)  job ${SLURM_JOB_ID:-none} task ${SLURM_ARRAY_TASK_ID:-none}"
-    echo "code $REPO  commit $(git -C "$REPO" log --oneline -1 2>/dev/null || echo 'NOT A GIT CLONE')"
+    echo "code $REPO  $(git -C "$REPO" log --oneline -1 2>/dev/null)"
     if [ -z "${PANEL:-}" ]; then
         echo "ERROR: no gene_panel.json found under ${XENIUM_DIR:-the Xenium folder}; set PANEL in slurm/config.local.sh"
         exit 1
     fi
     echo "panel $PANEL"
-    if ! grep -q COMET_OVERLAP "$REPO/synatlas/proteins.py" 2>/dev/null; then
-        echo "ERROR: $REPO has outdated Python files; run 'git pull' there (or re-clone) and resubmit"
-        exit 1
-    fi
     python - <<'PY' || { echo "environment $CONDA_ENV is missing packages; see slurm/setup_env.sh"; exit 1; }
 import importlib.util, sys
 missing = [m for m in ("numpy", "scipy", "pandas", "h5py", "sklearn", "matplotlib", "anndata", "scvi", "torch")
