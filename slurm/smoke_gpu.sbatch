@@ -4,7 +4,8 @@
 #SBATCH --qos=gpu-testing
 #SBATCH --time=0:45:00
 #SBATCH --nodes=1
-#SBATCH --ntasks=4
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
 #SBATCH --gres=gpu:a100_3g.20gb:1
 #SBATCH --mem=32G
 #SBATCH --output=synatlas_p1_smoke_%j.out
