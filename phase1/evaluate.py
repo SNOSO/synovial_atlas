@@ -224,12 +224,54 @@ def main():
     cw = cw[[c for c in cols if c in cw.columns]].sort_values(["protein", "cell_type"])
     cw.to_csv(os.path.join(out, "summary_comet_overlap.csv"), index=False)
 
+    # gain over each cluster mean baseline with its paired donor bootstrap interval
+    gains = []
+    for b in ["state_mean", "state_mean_pred"]:
+        d = diffs[diffs.method == f"totalvi-minus-{b}"][["cell_type", "protein", "ci_lo", "ci_hi"]]
+        g = wide[wide.expressed_in_type][["cell_type", "protein", "totalvi", b]].rename(columns={b: "baseline"})
+        g = g.assign(baseline_name=b, gain=g.totalvi - g.baseline).merge(d, on=["cell_type", "protein"], how="left")
+        g["verdict"] = np.select([g.ci_lo > 0, g.ci_hi < 0], ["gain", "loss"], "unclear")
+        gains.append(g)
+    gains = pd.concat(gains)
+    gains.to_csv(os.path.join(out, "gain_ci.csv"), index=False)
+    gain_figure(out, gains)
+
     figures(out, wide, by_ctap, cal, ret)
     write_summary(out, a, gate, passed, share, ws, mis, prots)
-    write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw)
+    write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw, gains)
     print(f"gate vs annotated state mean: {'PASSED' if passed['state_mean'] else 'NOT PASSED'}; "
           f"vs transferred state mean: {'PASSED' if passed['state_mean_pred'] else 'NOT PASSED'}; "
           f"see {out}/summary.md")
+
+
+def gain_figure(out, gains):
+    """Gain of totalVI over the cluster mean per protein, with 95% donor bootstrap intervals."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    col = {"state_mean": COLORS["state_mean"], "state_mean_pred": COLORS["state_mean_pred"]}
+    lab = {"state_mean": "vs annotated cluster mean", "state_mean_pred": "vs transferred cluster mean"}
+    for ct in GATE_TYPES:
+        g = gains[gains.cell_type == ct]
+        if g.empty:
+            continue
+        order = (g[g.baseline_name == "state_mean"].sort_values("gain").protein.tolist())
+        y = {p: i for i, p in enumerate(order)}
+        fig, ax = plt.subplots(figsize=(6.4, 0.32 * len(order) + 1.4))
+        setup_axes(ax)
+        ax.axvline(0, color=INK2, lw=1)
+        for k, (bname, off) in enumerate([("state_mean", 0.15), ("state_mean_pred", -0.15)]):
+            h = g[g.baseline_name == bname]
+            yy = h.protein.map(y).to_numpy() + off
+            ax.errorbar(h.gain, yy, xerr=[h.gain - h.ci_lo, h.ci_hi - h.gain], fmt="o", ms=5,
+                        color=col[bname], ecolor=col[bname], elinewidth=1.5, capsize=0, label=lab[bname])
+        ax.set_yticks(range(len(order)), [p.split("/")[0] for p in order], fontsize=8)
+        ax.set_xlabel("Spearman gain of totalVI (95% donor bootstrap interval)")
+        ax.set_title(f"{ct}: gain over the cluster mean", loc="left", fontsize=10)
+        ax.legend(frameon=False, fontsize=8, loc="lower right")
+        fig.tight_layout()
+        fig.savefig(os.path.join(out, f"fig_gain_ci_{ct.split()[0]}.png"), dpi=160)
+        plt.close(fig)
 
 
 def figures(out, wide, by_ctap, cal, ret):
@@ -392,7 +434,7 @@ def write_summary(out, a, gate, passed, share, ws, mis, prots):
         fh.write("\n".join(lines) + "\n")
 
 
-def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw):
+def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw, gains):
     """README.md describing exactly what produced the files in this folder."""
     import datetime
     import subprocess
@@ -460,6 +502,17 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw)
         if m in lin.index:
             L.append(f"| {m} | {lin.loc[m].get('immune', np.nan):.3f} | {lin.loc[m].get('stromal', np.nan):.3f} | "
                      f"{ov.get(m, np.nan):.3f} |")
+    gt = gains[gains.cell_type.isin(GATE_TYPES) & (gains.baseline_name == "state_mean")]
+    if len(gt):
+        L += ["", "## Gain over the annotated cluster mean, T and B cells", "",
+              "Paired bootstrap over held out donors (both methods scored on the same resampled donors); "
+              "`gain` means the 95% interval of the difference is above zero, `loss` below, `unclear` "
+              "crosses zero. `gain_ci.csv` has the same for the transferred cluster mean.", "",
+              "| cell type | protein | totalvi | cluster mean | gain | 95% interval | verdict |",
+              "|---|---|---|---|---|---|---|"]
+        for _, r in gt.sort_values(["cell_type", "gain"], ascending=[True, False]).iterrows():
+            L.append(f"| {r.cell_type} | {r.protein} | {r.totalvi:.3f} | {r.baseline:.3f} | {r.gain:+.3f} | "
+                     f"{r.ci_lo:+.3f} to {r.ci_hi:+.3f} | {r.verdict} |")
     if len(cw):
         L += ["", "## COMET SeqIF overlap proteins", "",
               "The proteins phase 2 can validate on the PsA slides, within each cell type that expresses "

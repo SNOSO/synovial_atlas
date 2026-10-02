@@ -48,6 +48,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 * `fig_totalvi_vs_state_mean.png`, `fig_totalvi_vs_rna.png`: per protein Spearman, one panel per cell type
 * `fig_methods_T.png`, `fig_methods_B.png`: methods side by side for T and B cell proteins
 * `fig_gain_by_ctap.png`: median gain over the state mean by cell type and CTAP
+* `fig_gain_ci_T.png`, `fig_gain_ci_B.png` and `gain_ci.csv`: gain of totalVI over the cluster mean per protein with 95% paired donor bootstrap intervals
 * `fig_calibration.png`: error by confidence decile and error after masking
 
 ## Running on Alpine
