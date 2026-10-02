@@ -22,7 +22,12 @@ REF=${REF:-$REPO/amp_ra_synovium_citeseq_2023-03-12.h5ad}
 # Panel: the gene_panel.json of each PsA query slide (Xenium Prime 5K plus 16 custom
 # genes); prepare.py uses the genes common to all files listed. A one gene per line
 # text file or the 10x panel CSV also work.
-XENIUM_DIR=${XENIUM_DIR:-/projects/$USER/processed_detection_based/zhang_jonsson/Xenium}
+if [ -z "${XENIUM_DIR:-}" ]; then
+    for d in /projects/$USER/processed_detection_based/zhang_jonsson/Xenium \
+             /scratch/alpine/$USER/processed_detection_based/zhang_jonsson/Xenium; do
+        [ -d "$d" ] && XENIUM_DIR=$d && break
+    done
+fi
 PANEL=${PANEL:-"$XENIUM_DIR/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json $XENIUM_DIR/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json"}
 WORK=${WORK:-/scratch/alpine/$USER/synatlas/phase1}
 

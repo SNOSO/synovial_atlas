@@ -53,7 +53,7 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 ## Running on Alpine
 
 1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).
-2. The panel defaults to the `gene_panel.json` of both PsA slides under `/projects/$USER/processed_detection_based/zhang_jonsson/Xenium/` (5K plus 16 custom genes); `prepare.py` checks the two agree and uses the genes they share. Set `PANEL` to override.
+2. The panel defaults to the `gene_panel.json` of both PsA slides under `processed_detection_based/zhang_jonsson/Xenium/` in `/projects/$USER` or `/scratch/alpine/$USER` (whichever exists, projects first) (5K plus 16 custom genes); `prepare.py` checks the two agree and uses the genes they share. Set `PANEL` to override.
 3. Create `slurm/config.local.sh` with at least:
    ```bash
    REF=/projects/$USER/synovial_atlas/amp_ra_synovium_citeseq_2023-03-12.h5ad   # the default
