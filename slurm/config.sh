@@ -25,7 +25,7 @@ REF=${REF:-$REPO/amp_ra_synovium_citeseq_2023-03-12.h5ad}
 if [ -z "${XENIUM_DIR:-}" ]; then
     for d in /projects/$USER/processed_detection_based/zhang_jonsson/Xenium \
              /scratch/alpine/$USER/processed_detection_based/zhang_jonsson/Xenium; do
-        [ -d "$d" ] && XENIUM_DIR=$d && break
+        ls "$d"/*/gene_panel.json >/dev/null 2>&1 && XENIUM_DIR=$d && break
     done
 fi
 if [ -z "${PANEL:-}" ]; then
