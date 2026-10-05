@@ -43,9 +43,20 @@ CPU_QOS=${CPU_QOS:-cpu-normal}
 GPU_PARTITION=${GPU_PARTITION:-aa100}      # one job per fold
 GPU_QOS=${GPU_QOS:-gpu-normal}
 
-# Conda environment: a name (RAINDROP) or a full path, and the module that provides conda
+# Conda environment: a name (RAINDROP) or a full path. Conda itself comes from your own
+# install at CONDA_BASE; the module is only a fallback when that install is not found.
 CONDA_ENV=${CONDA_ENV:-RAINDROP}
+CONDA_BASE=${CONDA_BASE:-/projects/$USER/software/anaconda}
 CONDA_MODULE=${CONDA_MODULE:-miniforge}
+
+load_conda() {
+    if [ -f "$CONDA_BASE/etc/profile.d/conda.sh" ]; then
+        source "$CONDA_BASE/etc/profile.d/conda.sh"
+    else
+        module purge
+        module load "$CONDA_MODULE"
+    fi
+}
 
 # Split scheme: donor_k5 (5 fold, donors grouped, stratified by CTAP) or lo_ctap
 SCHEME=${SCHEME:-donor_k5}
@@ -56,8 +67,7 @@ TRAIN_ARGS=${TRAIN_ARGS:-}
 EVAL_ARGS=${EVAL_ARGS:-}
 
 activate_env() {
-    module purge
-    module load "$CONDA_MODULE"
+    load_conda
     conda activate "$CONDA_ENV"
     cd "$REPO"
     echo "host $(hostname)  python $(which python)  job ${SLURM_JOB_ID:-none} task ${SLURM_ARRAY_TASK_ID:-none}"

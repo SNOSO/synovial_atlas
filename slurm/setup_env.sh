@@ -8,8 +8,7 @@
 # afterwards, or build a separate environment from environment.yml instead.
 set -euo pipefail
 source "${REPO:-/projects/$USER/synovial_atlas}/slurm/config.sh"
-module purge
-module load "$CONDA_MODULE"
+load_conda
 conda activate "$CONDA_ENV"
 echo "python $(which python)"
 missing=$(python - <<'PY'
