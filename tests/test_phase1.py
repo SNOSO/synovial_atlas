@@ -107,3 +107,25 @@ def test_match_panel_old_symbols():
     assert ref == ["CTGF", "PTPRC", "SEPT9"]
     assert src == ["CCN2", "PTPRC", "SEPTIN9"]
     assert missing == ["NOTAGENE"]
+
+
+def test_paired_bootstrap_and_lineage_choice():
+    rng = np.random.default_rng(0)
+    n = 600
+    truth = rng.normal(size=(n, 2))
+    good = truth + 0.3 * rng.normal(size=(n, 2))
+    bad = truth + 3.0 * rng.normal(size=(n, 2))
+    preds = {"good": good, "bad": bad}
+    ct = np.repeat(["T cell", "Fibroblast"], n // 2)
+    lin = np.where(ct == "T cell", "immune", "stromal")
+    donor = np.tile(np.arange(20), n // 20).astype(str)
+    b = metrics.donor_bootstrap(truth, preds, ct, donor, ["p0", "p1"], ["good", "bad"], n_boot=50,
+                                pairs=[("good", "bad")])
+    d = b[b.method == "good-minus-bad"]
+    assert len(d) == 4 and (d.ci_lo > 0).all()
+    expressed = {("T cell", "p0"), ("T cell", "p1"), ("Fibroblast", "p0")}
+    point, draws = metrics.lineage_bootstrap(truth, preds, ct, lin, donor, ["p0", "p1"], expressed,
+                                             ["good", "bad"], n_boot=30)
+    assert point["good"].loc["immune", "p0"] > point["bad"].loc["immune", "p0"]
+    assert np.isnan(point["good"].loc["stromal", "p1"])  # not expressed there
+    assert draws["good"].shape == (30, 2, 2)

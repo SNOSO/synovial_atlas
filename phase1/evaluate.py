@@ -37,6 +37,9 @@ from synatlas import metrics as M  # noqa: E402
 from synatlas.proteins import COMET_OVERLAP, ENCODING_GENE, MOSTLY_INTRACELLULAR, short_name  # noqa: E402
 
 METHODS = ["totalvi", "state_mean", "state_mean_pred", "knn_mean", "rna", "type_mean"]
+# the two imputation methods compared on equal terms: totalVI's posterior mean, and the
+# mean protein of the k nearest reference cells in totalVI's latent space
+CANDIDATES = ["totalvi", "knn_mean"]
 # state_mean uses the published annotation (an upper bound if the states were clustered
 # with protein); state_mean_pred uses labels transferred through the RNA only latent
 BASELINES = ["state_mean", "state_mean_pred", "rna"]
@@ -153,32 +156,36 @@ def main():
                   .reset_index())
     sum_ctap.to_csv(os.path.join(out, "summary_by_ctap.csv"), index=False)
 
-    # 5. donor bootstrap CIs
+    # 5. donor bootstrap CIs: each candidate against each baseline and against each other,
+    # always scored on the same resampled donors
+    pairs = [(c, b) for c in CANDIDATES for b in BASELINES] + [("totalvi", "knn_mean")]
     boot = M.donor_bootstrap(truth, preds, obs["cell_type"].to_numpy(), obs["donor"].astype(str).to_numpy(),
-                             prots, ["totalvi", "state_mean", "state_mean_pred", "rna", "knn_mean"], n_boot=args.n_boot,
-                             min_cells=args.min_cells)
+                             prots, CANDIDATES + BASELINES, n_boot=args.n_boot, min_cells=args.min_cells,
+                             pairs=pairs)
     boot.to_csv(os.path.join(out, "bootstrap_ci.csv"), index=False)
 
-    # 6. calibration of per cell error
-    err = M.per_cell_error(truth, preds["totalvi"], obs["cell_type"].to_numpy())
-    sd = a.obsm["totalvi_sd"].to_numpy()
-    sd_scaled = np.nanmean(sd / (np.nanstd(preds["totalvi"], axis=0) + 1e-6), axis=1)
-    confidences = {"label_agreement": obs["agree_state"].to_numpy(),
-                   "neighbor_distance": -obs["knn_dist_pct"].to_numpy(),
-                   "posterior_sd": -sd_scaled}
+    # 6. calibration of per cell error, for each candidate with its own uncertainty
+    def scaled_sd(key, m):
+        sd = a.obsm[key].to_numpy()
+        return np.nanmean(sd / (np.nanstd(preds[m], axis=0) + 1e-6), axis=1)
+    shared_conf = {"label_agreement": obs["agree_state"].to_numpy(),
+                   "neighbor_distance": -obs["knn_dist_pct"].to_numpy()}
+    own_conf = {"totalvi": {"posterior_sd": -scaled_sd("totalvi_sd", "totalvi")}}
+    if "knn_sd" in a.obsm:
+        own_conf["knn_mean"] = {"neighbor_sd": -scaled_sd("knn_sd", "knn_mean")}
     cal_rows, ret_rows, share_rows = [], [], []
-    for cname, c in confidences.items():
-        for lin in ["all", "immune", "stromal"]:
-            sel = np.ones(len(err), bool) if lin == "all" else (obs["lineage"] == lin).to_numpy()
-            ok = sel & np.isfinite(err) & np.isfinite(c)
-            t = M.calibration_table(err[ok], c[ok]).assign(confidence_measure=cname, lineage=lin)
-            cal_rows.append(t)
-            r = M.error_retention(err[ok], c[ok]).assign(confidence_measure=cname, lineage=lin)
-            ret_rows.append(r)
-            sh = M.share_of_error(err[ok], c[ok])
-            sh.update(confidence_measure=cname, lineage=lin,
-                      spearman_conf_vs_error=pd.Series(c[ok]).corr(pd.Series(err[ok]), method="spearman"))
-            share_rows.append(sh)
+    for m in CANDIDATES:
+        err = M.per_cell_error(truth, preds[m], obs["cell_type"].to_numpy())
+        for cname, c in {**shared_conf, **own_conf.get(m, {})}.items():
+            for lin in ["all", "immune", "stromal"]:
+                sel = np.ones(len(err), bool) if lin == "all" else (obs["lineage"] == lin).to_numpy()
+                ok = sel & np.isfinite(err) & np.isfinite(c)
+                tag = dict(method=m, confidence_measure=cname, lineage=lin)
+                cal_rows.append(M.calibration_table(err[ok], c[ok]).assign(**tag))
+                ret_rows.append(M.error_retention(err[ok], c[ok]).assign(**tag))
+                sh = M.share_of_error(err[ok], c[ok])
+                sh.update(tag, spearman_conf_vs_error=pd.Series(c[ok]).corr(pd.Series(err[ok]), method="spearman"))
+                share_rows.append(sh)
     cal = pd.concat(cal_rows)
     ret = pd.concat(ret_rows)
     share = pd.DataFrame(share_rows)
@@ -187,31 +194,32 @@ def main():
     share.to_csv(os.path.join(out, "calibration_share.csv"), index=False)
     mis = (obs["pred_cell_type"].astype(str) != obs["cell_type"]).to_numpy()
 
-    # 7. the gate: totalVI beats the cell state mean within T and B cells
+    # 7. the gate, for each candidate: it beats the cell state mean within T and B cells
     wide = by_type.pivot_table(index=["cell_type", "protein", "expressed_in_type"], columns="method",
                                values="spearman").reset_index()
     wide.to_csv(os.path.join(out, "spearman_by_type_wide.csv"), index=False)
     diffs = boot[boot.kind.eq("difference")].copy()
     gate_rows = []
-    for ct in sorted(wide.cell_type.unique()):
-        w = wide[(wide.cell_type == ct) & wide.expressed_in_type]
-        row = {"cell_type": ct, "n_proteins": len(w)}
-        for m in ["totalvi", "state_mean", "state_mean_pred", "knn_mean", "rna"]:
-            row[f"median_{m}"] = w[m].median()
-        for b in BASELINES:
-            d = (w["totalvi"] - w[b])
-            row[f"median_gain_vs_{b}"] = d.median()
-            row[f"n_win_vs_{b}"] = int((d > 0).sum())
-            dd = diffs[(diffs.cell_type == ct) & (diffs.method == f"totalvi-minus-{b}")
-                       & diffs.protein.isin(w.protein)]
-            row[f"n_sig_win_vs_{b}"] = int((dd.ci_lo > 0).sum())
-            row[f"n_sig_loss_vs_{b}"] = int((dd.ci_hi < 0).sum())
-        gate_rows.append(row)
+    for c in CANDIDATES:
+        for ct in sorted(wide.cell_type.unique()):
+            w = wide[(wide.cell_type == ct) & wide.expressed_in_type]
+            row = {"method": c, "cell_type": ct, "n_proteins": len(w)}
+            for m in CANDIDATES + BASELINES:
+                row[f"median_{m}"] = w[m].median()
+            for b in BASELINES:
+                d = (w[c] - w[b])
+                row[f"median_gain_vs_{b}"] = d.median()
+                row[f"n_win_vs_{b}"] = int((d > 0).sum())
+                dd = diffs[(diffs.cell_type == ct) & (diffs.method == f"{c}-minus-{b}")
+                           & diffs.protein.isin(w.protein)]
+                row[f"n_sig_win_vs_{b}"] = int((dd.ci_lo > 0).sum())
+                row[f"n_sig_loss_vs_{b}"] = int((dd.ci_hi < 0).sum())
+            gate_rows.append(row)
     gate = pd.DataFrame(gate_rows)
     gate.to_csv(os.path.join(out, "summary_by_type.csv"), index=False)
-    g = gate.set_index("cell_type")
-    passed = {b: all(ct in g.index and g.loc[ct, f"median_gain_vs_{b}"] > 0 for ct in GATE_TYPES)
-              for b in ["state_mean", "state_mean_pred"]}
+    g = gate.set_index(["method", "cell_type"])
+    passed = {(c, b): all((c, ct) in g.index and g.loc[(c, ct), f"median_gain_vs_{b}"] > 0 for ct in GATE_TYPES)
+              for c in CANDIDATES for b in ["state_mean", "state_mean_pred"]}
 
     # the 10 proteins phase 2 can validate against COMET SeqIF, in the cell types that express them
     enc = a.uns.get("encoding_gene", {})
@@ -219,54 +227,110 @@ def main():
     cw["encoding_gene"] = cw.protein.map(lambda p: enc.get(p) or ENCODING_GENE.get(
         a.uns.get("protein_full_name", {}).get(p, p), ""))
     cw["rna_on_panel"] = cw["rna"].notna()
-    cols = ["protein", "cell_type", "encoding_gene", "rna_on_panel", "totalvi", "state_mean",
-            "state_mean_pred", "knn_mean", "rna"]
+    cols = ["protein", "cell_type", "encoding_gene", "rna_on_panel", "totalvi", "knn_mean", "state_mean",
+            "state_mean_pred", "rna"]
     cw = cw[[c for c in cols if c in cw.columns]].sort_values(["protein", "cell_type"])
     cw.to_csv(os.path.join(out, "summary_comet_overlap.csv"), index=False)
 
-    # gain over each cluster mean baseline with its paired donor bootstrap interval
+    # gain of each candidate over each cluster mean baseline, with its paired donor interval
     gains = []
-    for b in ["state_mean", "state_mean_pred"]:
-        d = diffs[diffs.method == f"totalvi-minus-{b}"][["cell_type", "protein", "ci_lo", "ci_hi"]]
-        g = wide[wide.expressed_in_type][["cell_type", "protein", "totalvi", b]].rename(columns={b: "baseline"})
-        g = g.assign(baseline_name=b, gain=g.totalvi - g.baseline).merge(d, on=["cell_type", "protein"], how="left")
-        g["verdict"] = np.select([g.ci_lo > 0, g.ci_hi < 0], ["gain", "loss"], "unclear")
-        gains.append(g)
+    for c in CANDIDATES:
+        for b in ["state_mean", "state_mean_pred"]:
+            d = diffs[diffs.method == f"{c}-minus-{b}"][["cell_type", "protein", "ci_lo", "ci_hi"]]
+            gg = wide[wide.expressed_in_type][["cell_type", "protein", c, b]].rename(
+                columns={c: "method_spearman", b: "baseline"})
+            gg = gg.assign(method=c, baseline_name=b, gain=gg.method_spearman - gg.baseline)
+            gg = gg.merge(d, on=["cell_type", "protein"], how="left")
+            gg["verdict"] = np.select([gg.ci_lo > 0, gg.ci_hi < 0], ["gain", "loss"], "unclear")
+            gains.append(gg)
     gains = pd.concat(gains)
     gains.to_csv(os.path.join(out, "gain_ci.csv"), index=False)
     gain_figure(out, gains)
 
+    # 8. method choice for the atlas: per cell type and per lineage, which candidate ranks
+    # cells better, whether the difference is clear, and whether it beats the cluster mean
+    choice = method_choice(truth, preds, obs, prots, expr, wide, diffs, args)
+    choice.to_csv(os.path.join(out, "method_choice.csv"), index=False)
+
     figures(out, wide, by_ctap, cal, ret)
     write_summary(out, a, gate, passed, share, ws, mis, prots)
-    write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw, gains)
-    print(f"gate vs annotated state mean: {'PASSED' if passed['state_mean'] else 'NOT PASSED'}; "
-          f"vs transferred state mean: {'PASSED' if passed['state_mean_pred'] else 'NOT PASSED'}; "
-          f"see {out}/summary.md")
+    write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw, gains, choice)
+    for c in CANDIDATES:
+        print(f"{c}: gate vs annotated cluster mean {'PASSED' if passed[(c, 'state_mean')] else 'NOT PASSED'}; "
+              f"vs transferred {'PASSED' if passed[(c, 'state_mean_pred')] else 'NOT PASSED'}")
+    print(f"see {out}/README.md and {out}/method_choice.csv")
+
+
+def method_choice(truth, preds, obs, prots, expr, wide, diffs, args):
+    """Pick totalVI or the neighbor mean per (cell type, protein) and per (lineage, protein).
+
+    The pick is the higher within cell type Spearman. 'clear' means the paired donor
+    interval of totalvi minus knn_mean excludes zero; otherwise the two tie and either
+    can be used. 'vs_cluster_mean' says whether the pick beats the annotated cluster mean.
+    """
+    rows = []
+    # per cell type, from the per type bootstrap
+    d = diffs.set_index(["cell_type", "method", "protein"])
+    for _, r in wide[wide.expressed_in_type].iterrows():
+        key = (r.cell_type, "totalvi-minus-knn_mean", r.protein)
+        lo, hi = (d.loc[key, "ci_lo"], d.loc[key, "ci_hi"]) if key in d.index else (np.nan, np.nan)
+        pick = "totalvi" if r.totalvi >= r.knn_mean else "knn_mean"
+        bk = (r.cell_type, f"{pick}-minus-state_mean", r.protein)
+        blo, bhi = (d.loc[bk, "ci_lo"], d.loc[bk, "ci_hi"]) if bk in d.index else (np.nan, np.nan)
+        rows.append(dict(level="cell_type", group=r.cell_type, protein=r.protein, totalvi=r.totalvi,
+                         knn_mean=r.knn_mean, cluster_mean=r.state_mean, diff=r.totalvi - r.knn_mean,
+                         ci_lo=lo, ci_hi=hi, pick=pick, clear=bool(lo > 0 or hi < 0),
+                         vs_cluster_mean=_verdict(blo, bhi)))
+    # per lineage: donors resampled once across all the lineage's cell types
+    expressed = set(expr[expr].index)
+    methods = CANDIDATES + ["state_mean"]
+    point, draws = M.lineage_bootstrap(truth, preds, obs["cell_type"].to_numpy(), obs["lineage"].to_numpy(),
+                                       obs["donor"].astype(str).to_numpy(), prots, expressed, methods,
+                                       n_boot=args.n_boot, min_cells=args.min_cells)
+    lins, cols = point["totalvi"].index, point["totalvi"].columns
+    dlo, dhi = np.nanpercentile(draws["totalvi"] - draws["knn_mean"], [2.5, 97.5], axis=0)
+    for i, L in enumerate(lins):
+        for j, p in enumerate(cols):
+            tv, kn, cm = (point[m].iat[i, j] for m in methods)
+            if not np.isfinite(tv) or not np.isfinite(kn):
+                continue
+            pick = "totalvi" if tv >= kn else "knn_mean"
+            blo, bhi = np.nanpercentile(draws[pick][:, i, j] - draws["state_mean"][:, i, j], [2.5, 97.5])
+            rows.append(dict(level="lineage", group=L, protein=p, totalvi=tv, knn_mean=kn, cluster_mean=cm,
+                             diff=tv - kn, ci_lo=dlo[i, j], ci_hi=dhi[i, j], pick=pick,
+                             clear=bool(dlo[i, j] > 0 or dhi[i, j] < 0), vs_cluster_mean=_verdict(blo, bhi)))
+    return pd.DataFrame(rows)
+
+
+def _verdict(lo, hi):
+    if not (np.isfinite(lo) and np.isfinite(hi)):
+        return "n/a"
+    return "gain" if lo > 0 else "loss" if hi < 0 else "unclear"
 
 
 def gain_figure(out, gains):
-    """Gain of totalVI over the cluster mean per protein, with 95% donor bootstrap intervals."""
+    """Gain of each candidate over the annotated cluster mean per protein, with 95% paired
+    donor bootstrap intervals. The transferred cluster mean is in gain_ci.csv."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    col = {"state_mean": COLORS["state_mean"], "state_mean_pred": COLORS["state_mean_pred"]}
-    lab = {"state_mean": "vs annotated cluster mean", "state_mean_pred": "vs transferred cluster mean"}
+    lab = {"totalvi": "totalVI", "knn_mean": "neighbor mean (totalVI latent)"}
     for ct in GATE_TYPES:
-        g = gains[gains.cell_type == ct]
+        g = gains[(gains.cell_type == ct) & (gains.baseline_name == "state_mean")]
         if g.empty:
             continue
-        order = (g[g.baseline_name == "state_mean"].sort_values("gain").protein.tolist())
+        order = g[g.method == "totalvi"].sort_values("gain").protein.tolist()
         y = {p: i for i, p in enumerate(order)}
         fig, ax = plt.subplots(figsize=(6.4, 0.32 * len(order) + 1.4))
         setup_axes(ax)
         ax.axvline(0, color=INK2, lw=1)
-        for k, (bname, off) in enumerate([("state_mean", 0.15), ("state_mean_pred", -0.15)]):
-            h = g[g.baseline_name == bname]
+        for m, off in [("totalvi", 0.15), ("knn_mean", -0.15)]:
+            h = g[g.method == m]
             yy = h.protein.map(y).to_numpy() + off
             ax.errorbar(h.gain, yy, xerr=[h.gain - h.ci_lo, h.ci_hi - h.gain], fmt="o", ms=5,
-                        color=col[bname], ecolor=col[bname], elinewidth=1.5, capsize=0, label=lab[bname])
+                        color=COLORS[m], ecolor=COLORS[m], elinewidth=1.5, capsize=0, label=lab[m])
         ax.set_yticks(range(len(order)), [p.split("/")[0] for p in order], fontsize=8)
-        ax.set_xlabel("Spearman gain of totalVI (95% donor bootstrap interval)")
+        ax.set_xlabel("Spearman gain over the annotated cluster mean (95% donor bootstrap interval)")
         ax.set_title(f"{ct}: gain over the cluster mean", loc="left", fontsize=10)
         ax.legend(frameon=False, fontsize=8, loc="lower right")
         fig.tight_layout()
@@ -351,29 +415,36 @@ def figures(out, wide, by_ctap, cal, ret):
         fig.savefig(os.path.join(out, "fig_gain_by_ctap.png"), dpi=160)
         plt.close(fig)
 
-    # calibration: error by confidence decile, and error after masking
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+    # calibration, one figure per candidate: error by confidence decile, error after masking
     names = {"label_agreement": "label agreement", "neighbor_distance": "neighbor distance",
-             "posterior_sd": "posterior SD"}
-    cols = dict(zip(names, ["#2a78d6", "#eb6834", "#1baf7a"]))
-    for cname, lab in names.items():
-        t = cal[(cal.confidence_measure == cname) & (cal.lineage == "all")]
-        axes[0].plot(t.decile, t.mean_error, color=cols[cname], lw=2, marker="o", ms=5, label=lab)
-        r = ret[(ret.confidence_measure == cname) & (ret.lineage == "all")]
-        axes[1].plot(r.masked_fraction, r.mean_error_kept, color=cols[cname], lw=2, label=lab)
-    r = ret[(ret.confidence_measure == "label_agreement") & (ret.lineage == "all")]
-    axes[1].plot(r.masked_fraction, r.oracle_mean_error_kept, color=INK2, lw=1, ls="--", label="oracle")
-    for ax in axes:
-        setup_axes(ax)
-        ax.legend(frameon=False, fontsize=8)
-    axes[0].set_xlabel("Confidence decile (1 = least confident)")
-    axes[0].set_ylabel("Mean per cell rank error")
-    axes[1].set_xlabel("Fraction of cells masked, least confident first")
-    axes[1].set_ylabel("Mean error of cells kept")
-    axes[0].set_title("Error by confidence", loc="left", fontsize=10)
-    axes[1].set_title("Error after masking", loc="left", fontsize=10)
-    fig.tight_layout()
-    fig.savefig(os.path.join(out, "fig_calibration.png"), dpi=160)
+             "posterior_sd": "posterior SD", "neighbor_sd": "neighbor SD"}
+    cols = {"label_agreement": "#2a78d6", "neighbor_distance": "#eb6834", "posterior_sd": "#1baf7a",
+            "neighbor_sd": "#1baf7a"}
+    for m in CANDIDATES:
+        cm, rm = cal[cal.method == m], ret[ret.method == m]
+        if cm.empty:
+            continue
+        fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+        for cname in [c for c in names if c in set(cm.confidence_measure)]:
+            t = cm[(cm.confidence_measure == cname) & (cm.lineage == "all")]
+            axes[0].plot(t.decile, t.mean_error, color=cols[cname], lw=2, marker="o", ms=5, label=names[cname])
+            r = rm[(rm.confidence_measure == cname) & (rm.lineage == "all")]
+            axes[1].plot(r.masked_fraction, r.mean_error_kept, color=cols[cname], lw=2, label=names[cname])
+        r = rm[(rm.confidence_measure == "label_agreement") & (rm.lineage == "all")]
+        axes[1].plot(r.masked_fraction, r.oracle_mean_error_kept, color=INK2, lw=1, ls="--", label="oracle")
+        for ax in axes:
+            setup_axes(ax)
+            ax.legend(frameon=False, fontsize=8)
+        axes[0].set_xlabel("Confidence decile (1 = least confident)")
+        axes[0].set_ylabel("Mean per cell rank error")
+        axes[1].set_xlabel("Fraction of cells masked, least confident first")
+        axes[1].set_ylabel("Mean error of cells kept")
+        title = "totalVI" if m == "totalvi" else "neighbor mean"
+        axes[0].set_title(f"{title}: error by confidence", loc="left", fontsize=10)
+        axes[1].set_title(f"{title}: error after masking", loc="left", fontsize=10)
+        fig.tight_layout()
+        fig.savefig(os.path.join(out, "fig_calibration.png" if m == "totalvi" else f"fig_calibration_{m}.png"),
+                    dpi=160)
     plt.close(fig)
 
 
@@ -392,14 +463,17 @@ def write_summary(out, a, gate, passed, share, ws, mis, prots):
                  "Spearman is within cell type, on proteins expressed in that type.")
     lines.append("")
     word = lambda ok: "PASSED" if ok else "NOT PASSED"  # noqa: E731
-    lines.append("Gate: median gain of totalVI over the cell state mean, across proteins expressed "
-                 "in the type, is positive in both T and B cells.")
+    lines.append("Gate: median gain over the cell state mean, across proteins expressed in the type, "
+                 "is positive in both T and B cells.")
     lines.append("")
-    lines.append(f"* against the annotated state mean (upper bound baseline): **{word(passed['state_mean'])}**")
-    lines.append(f"* against the state mean of RNA transferred labels: **{word(passed['state_mean_pred'])}**")
+    for c in CANDIDATES:
+        lines.append(f"* {c} against the annotated state mean (upper bound baseline): "
+                     f"**{word(passed[(c, 'state_mean')])}**; against the state mean of RNA transferred labels: "
+                     f"**{word(passed[(c, 'state_mean_pred')])}**")
     lines.append("")
-    cols = ["cell_type", "n_proteins", "median_totalvi", "median_state_mean", "median_state_mean_pred",
-            "median_knn_mean", "median_rna", "median_gain_vs_state_mean", "n_win_vs_state_mean",
+    cols = ["method", "cell_type", "n_proteins", "median_totalvi", "median_knn_mean", "median_state_mean",
+            "median_state_mean_pred",
+            "median_rna", "median_gain_vs_state_mean", "n_win_vs_state_mean",
             "n_sig_win_vs_state_mean", "n_sig_loss_vs_state_mean", "median_gain_vs_state_mean_pred",
             "n_sig_win_vs_state_mean_pred", "n_sig_loss_vs_state_mean_pred"]
     lines.append("| " + " | ".join(c.replace("_", " ") for c in cols) + " |")
@@ -421,7 +495,7 @@ def write_summary(out, a, gate, passed, share, ws, mis, prots):
     lines.append("")
     lines.append(f"Cells whose predicted cell type disagrees with the annotation: {mis.mean():.1%}.")
     lines.append("")
-    s = share[share.lineage == "all"][["confidence_measure", "share_err_bottom10", "share_err_bottom20",
+    s = share[share.lineage == "all"][["method", "confidence_measure", "share_err_bottom10", "share_err_bottom20",
                                        "spearman_conf_vs_error"]]
     lines.append("Share of total error in the least confident 10% and 20% of cells "
                  "(0.10 and 0.20 mean confidence carries no information):")
@@ -434,7 +508,7 @@ def write_summary(out, a, gate, passed, share, ws, mis, prots):
         fh.write("\n".join(lines) + "\n")
 
 
-def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw, gains):
+def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw, gains, choice):
     """README.md describing exactly what produced the files in this folder."""
     import datetime
     import subprocess
@@ -480,8 +554,11 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw,
           f"{targs.get('n_samples')} posterior samples.",
           "* **Baselines:** RNA of the encoding gene (log normalized, NaN when the gene is not on the panel); "
           "mean CLR protein per `cluster_number` from training donors, using the annotated cluster "
-          "(`state_mean`) and the cluster transferred from the RNA latent (`state_mean_pred`). "
-          "Also reported: `knn_mean`, the mean protein of the 30 nearest reference cells.",
+          "(`state_mean`) and the cluster transferred from the RNA latent (`state_mean_pred`).",
+          f"* **Second method:** `knn_mean`, the mean measured CLR protein of the {targs.get('k', 30)} nearest "
+          "training cells in "
+          "totalVI's latent space, with the spread across those neighbors as its uncertainty. It is "
+          "evaluated on equal terms with totalVI (gate, intervals, calibration).",
           "* **Metric:** Spearman per protein against measured CLR protein: overall, within lineage, "
           "within each `cell_type`, within each `cluster_number`, and within cell type by CTAP.",
           "", "| fold | test donors | test cells | train donors | train cells | epochs (ref, query) |",
@@ -493,35 +570,51 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw,
     lin = sum_lin.pivot_table(index="method", columns="lineage", values="median")
     ov = overall.groupby("method").spearman.median()
     L += ["", "## Headline", "",
-          f"Gate, totalVI beats the cluster mean within T and B cells: against the annotated cluster mean "
-          f"**{word(passed['state_mean'])}**, against the transferred cluster mean **{word(passed['state_mean_pred'])}**.",
+          "Gate, the method beats the cluster mean within T and B cells:", "",
+          *[f"* **{c}:** against the annotated cluster mean **{word(passed[(c, 'state_mean')])}**, against the "
+            f"transferred cluster mean **{word(passed[(c, 'state_mean_pred')])}**" for c in CANDIDATES],
           "", "Median Spearman across proteins (within cell type, proteins expressed in the type), "
           "and overall with all cells pooled:", "",
           "| method | immune | stromal | overall |", "|---|---|---|---|"]
-    for m in ["totalvi", "state_mean", "state_mean_pred", "knn_mean", "rna"]:
+    for m in ["totalvi", "knn_mean", "state_mean", "state_mean_pred", "rna"]:
         if m in lin.index:
             L.append(f"| {m} | {lin.loc[m].get('immune', np.nan):.3f} | {lin.loc[m].get('stromal', np.nan):.3f} | "
                      f"{ov.get(m, np.nan):.3f} |")
     gt = gains[gains.cell_type.isin(GATE_TYPES) & (gains.baseline_name == "state_mean")]
     if len(gt):
         L += ["", "## Gain over the annotated cluster mean, T and B cells", "",
-              "Paired bootstrap over held out donors (both methods scored on the same resampled donors); "
+              "Paired bootstrap over held out donors (method and baseline scored on the same resampled donors); "
               "`gain` means the 95% interval of the difference is above zero, `loss` below, `unclear` "
-              "crosses zero. `gain_ci.csv` has the same for the transferred cluster mean.", "",
-              "| cell type | protein | totalvi | cluster mean | gain | 95% interval | verdict |",
-              "|---|---|---|---|---|---|---|"]
-        for _, r in gt.sort_values(["cell_type", "gain"], ascending=[True, False]).iterrows():
-            L.append(f"| {r.cell_type} | {r.protein} | {r.totalvi:.3f} | {r.baseline:.3f} | {r.gain:+.3f} | "
-                     f"{r.ci_lo:+.3f} to {r.ci_hi:+.3f} | {r.verdict} |")
+              "crosses zero. `gain_ci.csv` has the same against the transferred cluster mean.", "",
+              "| cell type | protein | method | Spearman | cluster mean | gain | 95% interval | verdict |",
+              "|---|---|---|---|---|---|---|---|"]
+        for _, r in gt.sort_values(["cell_type", "protein", "method"], ascending=[True, True, False]).iterrows():
+            L.append(f"| {r.cell_type} | {r.protein} | {r.method} | {r.method_spearman:.3f} | {r.baseline:.3f} | "
+                     f"{r.gain:+.3f} | {r.ci_lo:+.3f} to {r.ci_hi:+.3f} | {r.verdict} |")
+    ch = choice[choice.level == "lineage"]
+    if len(ch):
+        L += ["", "## Method choice for the atlas, per lineage", "",
+              "Within cell type Spearman averaged over the lineage's cell types that express the protein "
+              "(weighted by cells). `pick` is the better of totalVI and the neighbor mean; `clear` means the "
+              "paired donor interval of their difference excludes zero, otherwise they tie. `vs cluster mean` "
+              "is the pick against the annotated cluster mean. Per cell type picks are in `method_choice.csv`. "
+              "The picks are made on this benchmark, so the phase 2 COMET comparison is their independent test.",
+              "", "| lineage | protein | totalvi | knn_mean | cluster mean | totalvi minus knn (95%) | pick | clear | "
+              "vs cluster mean |", "|---|---|---|---|---|---|---|---|---|"]
+        for _, r in ch.sort_values(["group", "protein"]).iterrows():
+            L.append(f"| {r.group} | {r.protein} | {r.totalvi:.3f} | {r.knn_mean:.3f} | {r.cluster_mean:.3f} | "
+                     f"{r['diff']:+.3f} ({r.ci_lo:+.3f} to {r.ci_hi:+.3f}) | {r.pick} | "
+                     f"{'yes' if r.clear else 'tie'} | {r.vs_cluster_mean} |")
     if len(cw):
         L += ["", "## COMET SeqIF overlap proteins", "",
               "The proteins phase 2 can validate on the PsA slides, within each cell type that expresses "
               "them. `rna` is blank when the encoding gene is not on the Xenium panel.", "",
-              "| protein | cell type | gene on panel | totalvi | state_mean | state_mean_pred | rna |",
-              "|---|---|---|---|---|---|---|"]
+              "| protein | cell type | gene on panel | totalvi | knn_mean | state_mean | state_mean_pred | rna |",
+              "|---|---|---|---|---|---|---|---|"]
         f3 = lambda x: "" if pd.isna(x) else f"{x:.3f}"  # noqa: E731
         for _, r in cw.iterrows():
             L.append(f"| {r.protein} | {r.cell_type} | {'yes' if r.rna_on_panel else 'no'} | {f3(r.totalvi)} | "
+                     f"{f3(r.knn_mean)} | "
                      f"{f3(r.state_mean)} | {f3(r.state_mean_pred)} | {f3(r.rna)} |")
     L += ["", "Overall Spearman is inflated by cell identity; the within cell type numbers are the headline. "
           "Full tables and the calibration analysis are in `summary.md` and the CSVs below.", "",

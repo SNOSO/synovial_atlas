@@ -55,8 +55,15 @@ def knn_transfer(ref_latent, ref_labels, query_latent, k, ref_protein, seed=0):
     d_ref, _ = nn.kneighbors(ref_latent[probe], n_neighbors=k + 1)
     ref_d = np.sort(d_ref[:, 1:].mean(1))
     out["knn_dist_pct"] = np.searchsorted(ref_d, out["knn_dist"]) / len(ref_d)
-    knn_protein = ref_protein[ind].mean(1)
-    return out, knn_protein
+    # neighbor mean protein and its spread across the k neighbors, in chunks to bound memory
+    ref_protein = np.asarray(ref_protein, dtype=np.float32)
+    knn_mean = np.empty((len(ind), ref_protein.shape[1]), dtype=np.float32)
+    knn_sd = np.empty_like(knn_mean)
+    for a in range(0, len(ind), 20_000):
+        nb = ref_protein[ind[a:a + 20_000]]  # (cells, k, proteins)
+        knn_mean[a:a + 20_000] = nb.mean(1)
+        knn_sd[a:a + 20_000] = nb.std(1)
+    return out, knn_mean, knn_sd
 
 
 def main():
@@ -145,7 +152,7 @@ def main():
     ref_clr = ref.obsm["protein_clr"][proteins].to_numpy()
     labels = {"state": ref.obs["cluster_number"].astype(str).to_numpy(),
               "cell_type": ref.obs["cell_type"].astype(str).to_numpy()}
-    conf, knn_prot = knn_transfer(ref_lat, labels, q_lat, args.k, ref_clr, seed=args.seed)
+    conf, knn_prot, knn_sd = knn_transfer(ref_lat, labels, q_lat, args.k, ref_clr, seed=args.seed)
     log("label transfer done")
 
     # baselines, all fit on the training donors only
@@ -184,6 +191,7 @@ def main():
     for k, v in preds.items():
         out.obsm[k] = pd.DataFrame(np.asarray(v, dtype=np.float32), index=out.obs_names, columns=proteins)
     out.obsm["totalvi_sd"] = pd.DataFrame(totalvi_sd, index=out.obs_names, columns=proteins)
+    out.obsm["knn_sd"] = pd.DataFrame(knn_sd, index=out.obs_names, columns=proteins)
     out.obsm["latent"] = q_lat.astype(np.float32)
     out.uns["fold"] = args.fold
     out.uns["scheme"] = args.scheme

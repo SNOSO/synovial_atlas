@@ -55,11 +55,16 @@ def grouped_spearman(truth, preds, groups, proteins, min_cells=50):
     return pd.DataFrame(rows, columns=keys + ["method", "protein", "n_cells", "spearman"])
 
 
-def donor_bootstrap(truth, preds, cell_type, donor, proteins, methods, n_boot=200, seed=0, min_cells=50):
+def donor_bootstrap(truth, preds, cell_type, donor, proteins, methods, n_boot=200, seed=0, min_cells=50,
+                    pairs=None):
     """Percentile CI of within cell type Spearman by resampling held out donors.
 
-    Returns (cell_type, method, protein, lo, hi) and, for each method pair against the
-    first method, the CI of the difference."""
+    Returns rows (cell_type, method, protein, lo, hi, kind). kind "value" is the CI of a
+    method's Spearman; kind "difference" is the CI of a minus b for each (a, b) in pairs,
+    with both scored on the same resampled donors. pairs defaults to the first method
+    against each of the others."""
+    pairs = pairs or [(methods[0], m) for m in methods[1:]]
+    need = list(dict.fromkeys(list(methods) + [x for p in pairs for x in p]))
     rng = np.random.default_rng(seed)
     cell_type = np.asarray(cell_type)
     donor = np.asarray(donor)
@@ -69,27 +74,73 @@ def donor_bootstrap(truth, preds, cell_type, donor, proteins, methods, n_boot=20
         d_sel = donor[sel]
         uniq = np.unique(d_sel)
         by_d = {d: sel[d_sel == d] for d in uniq}
-        draws = {m: [] for m in methods}
+        draws = {m: [] for m in need}
         for _ in range(n_boot):
             pick = rng.choice(uniq, size=len(uniq), replace=True)
             idx = np.concatenate([by_d[d] for d in pick])
             if len(idx) < min_cells:
                 continue
-            for m in methods:
+            for m in need:
                 draws[m].append(spearman_cols(truth[idx], preds[m][idx]))
-        if not draws[methods[0]]:
+        if not draws[need[0]]:
             continue
         D = {m: np.vstack(v) for m, v in draws.items()}
         for m in methods:
             lo, hi = np.nanpercentile(D[m], [2.5, 97.5], axis=0)
             for j, p in enumerate(proteins):
                 out.append((ct, m, p, lo[j], hi[j], "value"))
-            if m != methods[0]:
-                diff = D[methods[0]] - D[m]
-                lo, hi = np.nanpercentile(diff, [2.5, 97.5], axis=0)
-                for j, p in enumerate(proteins):
-                    out.append((ct, f"{methods[0]}-minus-{m}", p, lo[j], hi[j], "difference"))
+        for x, y in pairs:
+            lo, hi = np.nanpercentile(D[x] - D[y], [2.5, 97.5], axis=0)
+            for j, p in enumerate(proteins):
+                out.append((ct, f"{x}-minus-{y}", p, lo[j], hi[j], "difference"))
     return pd.DataFrame(out, columns=["cell_type", "method", "protein", "ci_lo", "ci_hi", "kind"])
+
+
+def lineage_spearman(truth, preds, cell_type, lineage, proteins, expressed, methods, idx=None,
+                     min_cells=50):
+    """Per (lineage, protein): within cell type Spearman averaged over the lineage's cell
+    types that express the protein, weighted by cell count. expressed is a set of
+    (cell_type, protein) pairs. Returns {method: DataFrame lineage x protein}."""
+    idx = np.arange(len(truth)) if idx is None else idx
+    ct, lin = np.asarray(cell_type)[idx], np.asarray(lineage)[idx]
+    acc = {m: {} for m in methods}
+    for c in np.unique(ct):
+        rows = idx[ct == c]
+        if len(rows) < min_cells:
+            continue
+        L = lin[ct == c][0]
+        w = np.array([(c, p) in expressed for p in proteins], dtype=float) * len(rows)
+        for m in methods:
+            r = spearman_cols(truth[rows], preds[m][rows])
+            num, den = acc[m].get(L, (np.zeros(len(proteins)), np.zeros(len(proteins))))
+            ok = np.isfinite(r) & (w > 0)
+            acc[m][L] = (num + np.where(ok, r * w, 0), den + np.where(ok, w, 0))
+    res = {}
+    for m in methods:
+        with np.errstate(invalid="ignore"):
+            res[m] = pd.DataFrame({L: num / np.where(den > 0, den, np.nan) for L, (num, den) in acc[m].items()},
+                                  index=proteins).T
+    return res
+
+
+def lineage_bootstrap(truth, preds, cell_type, lineage, donor, proteins, expressed, methods,
+                      n_boot=200, seed=0, min_cells=50):
+    """Point estimates and donor bootstrap draws of lineage_spearman. Donors are resampled
+    once per draw for all cell types, so differences between methods are paired."""
+    point = lineage_spearman(truth, preds, cell_type, lineage, proteins, expressed, methods,
+                             min_cells=min_cells)
+    rng = np.random.default_rng(seed)
+    donor = np.asarray(donor)
+    uniq = np.unique(donor)
+    by_d = {d: np.flatnonzero(donor == d) for d in uniq}
+    draws = {m: [] for m in methods}
+    for _ in range(n_boot):
+        idx = np.concatenate([by_d[d] for d in rng.choice(uniq, size=len(uniq), replace=True)])
+        r = lineage_spearman(truth, preds, cell_type, lineage, proteins, expressed, methods, idx,
+                             min_cells=min_cells)
+        for m in methods:
+            draws[m].append(r[m].reindex(index=point[m].index, columns=point[m].columns).to_numpy())
+    return point, {m: np.stack(v) for m, v in draws.items()}
 
 
 def rank_normalize_within(M, groups):

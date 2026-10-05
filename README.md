@@ -26,8 +26,8 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 | Name | What it is |
 |---|---|
-| `totalvi` | the model |
-| `knn_mean` | mean CLR protein of the 30 nearest reference cells in the totalVI latent space (a simple anchor transfer analog) |
+| `totalvi` | candidate 1: totalVI posterior mean protein |
+| `knn_mean` | candidate 2: mean measured CLR protein of the 30 nearest reference cells in the totalVI latent space (an anchor transfer analog); the spread across those neighbors (`knn_sd`) is its uncertainty |
 | `state_mean` | mean CLR protein of the cell's annotated state (77 states) |
 | `state_mean_pred` | the same, using the state transferred by kNN from the RNA only latent |
 | `rna` | log normalized RNA of the encoding gene (NaN when it is not on the panel) |
@@ -37,7 +37,11 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 **Metric.** Spearman per protein: overall (all held out cells), within lineage (immune, stromal), within each `cell_type`, within each `cluster_number`, and within cell type per CTAP. Held out cells are pooled across folds. Summaries keep, per cell type, only proteins expressed in it (mean CLR in the type at or above the protein's overall mean). Also reported: per CTAP stratum, per held out donor, within state (variation the annotation cannot explain), and 95% donor bootstrap intervals on totalVI minus each baseline.
 
-**Gate.** The median gain of totalVI over the state mean, across proteins expressed in the type, is positive in both T and B cells.
+**Two candidates on equal terms.** totalVI and the neighbor mean each get the gate, paired donor bootstrap intervals against every baseline, and calibration against their own uncertainty (posterior SD for totalVI, neighbor SD for the neighbor mean). They are also compared head to head.
+
+**Gate.** For each candidate, the median gain over the state mean, across proteins expressed in the type, is positive in both T and B cells.
+
+**Method choice for the atlas.** `method_choice.csv` picks, per cell type and per lineage (immune, stromal) and protein, whichever candidate ranks cells better, flags whether the difference is clear (paired donor interval of totalVI minus neighbor mean excludes zero) or a tie, and says whether the pick beats the annotated cluster mean. At lineage level, donors are resampled once across all the lineage's cell types and the within cell type Spearman is averaged over the types that express the protein. The picks are made on this benchmark, so the phase 2 COMET comparison is their independent test.
 
 **Calibration.** Per cell error is the mean squared difference of within cell type percentile ranks across proteins. Three confidence measures are tested: kNN label agreement, distance to reference neighbors (as a percentile of the reference's own neighbor distances), and totalVI posterior SD. Outputs are error by confidence decile, error after masking the least confident cells (with an oracle curve), and the share of total error in the least confident 10% and 20%.
 
@@ -48,8 +52,9 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 * `fig_totalvi_vs_state_mean.png`, `fig_totalvi_vs_rna.png`: per protein Spearman, one panel per cell type
 * `fig_methods_T.png`, `fig_methods_B.png`: methods side by side for T and B cell proteins
 * `fig_gain_by_ctap.png`: median gain over the state mean by cell type and CTAP
-* `fig_gain_ci_T.png`, `fig_gain_ci_B.png` and `gain_ci.csv`: gain of totalVI over the cluster mean per protein with 95% paired donor bootstrap intervals
-* `fig_calibration.png`: error by confidence decile and error after masking
+* `fig_gain_ci_T.png`, `fig_gain_ci_B.png` and `gain_ci.csv`: gain of each candidate over the cluster mean per protein with 95% paired donor bootstrap intervals
+* `fig_calibration.png`, `fig_calibration_knn_mean.png`: error by confidence decile and error after masking, per candidate
+* `method_choice.csv`: totalVI or neighbor mean per cell type and per lineage, for the atlas
 
 ## Running on Alpine
 
