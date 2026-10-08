@@ -51,9 +51,11 @@ COLORS = {"totalvi": "#2a78d6", "state_mean": "#eb6834", "rna": "#1baf7a", "knn_
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
 
-def load(work, scheme):
+def load(work, scheme, folds=None):
     import anndata as ad
     files = sorted(glob.glob(os.path.join(work, scheme, "fold*", "predictions.h5ad")))
+    if folds:
+        files = [f for f in files if int(os.path.basename(os.path.dirname(f))[4:]) in folds]
     if not files:
         raise SystemExit(f"no predictions under {work}/{scheme}")
     parts = [ad.read_h5ad(f) for f in files]
@@ -84,17 +86,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
     ap.add_argument("--scheme", default="donor_k5")
+    ap.add_argument("--run", default="", help="run name used with train_fold.py --run-name (e.g. e300, "
+                                              "thin_100153F1S); reads work/<scheme>_<run>/")
+    ap.add_argument("--folds", type=int, nargs="*", help="score only these folds (e.g. 0 to compare a one "
+                                                         "fold rerun with the same fold of the main run)")
     ap.add_argument("--n-boot", type=int, default=200)
     ap.add_argument("--min-cells", type=int, default=50)
     ap.add_argument("--out", help="default: results/phase1 in the repo (results/phase1_<scheme> "
                                   "for schemes other than donor_k5)")
     args = ap.parse_args()
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    tag = args.scheme + (f"_{args.run}" if args.run else "")
+    ftag = ("_fold" + "".join(map(str, args.folds))) if args.folds else ""
     out = args.out or os.path.join(repo, "results",
-                                   "phase1" if args.scheme == "donor_k5" else f"phase1_{args.scheme}")
+                                   "phase1" + ftag if tag == "donor_k5" else f"phase1_{tag}{ftag}")
     os.makedirs(out, exist_ok=True)
 
-    a, folds = load(args.work, args.scheme)
+    a, folds = load(args.work, tag, args.folds)
     prots = list(a.var_names)
     truth = np.asarray(a.X, dtype=np.float64)
     preds = {m: a.obsm[m].to_numpy(dtype=np.float64) for m in METHODS}
@@ -525,7 +533,7 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw,
     targs = json.loads(folds[0].get("args", "{}"))
     v = folds[0].get("versions", {})
     word = lambda ok: "PASSED" if ok else "NOT PASSED"  # noqa: E731
-    L = [f"# Phase 1 benchmark ({args.scheme})", "",
+    L = [f"# Phase 1 benchmark ({args.scheme}{', run ' + args.run if args.run else ''})", "",
          f"Generated {datetime.date.today().isoformat()} by `phase1/evaluate.py` at commit `{commit}`.", "",
          "## What was run", "",
          f"* **Reference:** AMP phase 2 synovial CITE-seq, {a.n_obs:,} held out cells scored, "
@@ -547,6 +555,18 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw,
         if oa:
             L.append(f"* **OA samples** (never in a test fold; role `{sp.loc[sp.stratum.eq('OA'), 'role'].iat[0]}`): "
                      f"{', '.join(oa)}.")
+    th = [f.get("thinning") for f in folds if f.get("thinning")]
+    if th:
+        t0 = th[0]
+        L.append(f"* **Thinned to Xenium slide {t0.get('profile')}:** held out RNA thinned to that slide's depth and "
+                 f"per gene detection before mapping. Per fold, median transcripts per cell went "
+                 + "; ".join(f"{float(t['median_counts_before']):.0f} to {float(t['median_counts_after']):.0f}" for t in th)
+                 + f" (slide median {float(t0['target_median_counts']):.0f}), median genes per cell to "
+                 + ", ".join(f"{float(t['median_genes_after']):.0f}" for t in th)
+                 + f" (slide {float(t0['target_median_genes']):.0f}); cells that could not reach their target depth: "
+                 + ", ".join(f"{float(t['frac_cells_capped']):.1%}" for t in th) + ". The reference model is unchanged.")
+    if folds[0].get("ref_model_from"):
+        L.append(f"* **Reference model reused** from `{folds[0]['ref_model_from']}`; only the query mapping was rerun.")
     L += [f"* **Model:** totalVI (scvi-tools {v.get('scvi', '?')}, torch {v.get('torch', '?')}) on raw protein "
           f"counts, batch key `{targs.get('batch_key')}`, {targs.get('n_latent')} latent dimensions, up to "
           f"{targs.get('max_epochs')} epochs with early stopping. Held out donors mapped with scArches "

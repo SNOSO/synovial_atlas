@@ -56,6 +56,12 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 * `fig_calibration.png`, `fig_calibration_knn_mean.png`: error by confidence decile and error after masking, per candidate
 * `method_choice.csv`: totalVI or neighbor mean per cell type and per lineage, for the atlas
 
+## Convergence and the simulated Xenium test
+
+**Convergence.** Every fold of the first runs stopped at the 100 epoch cap. `slurm/convergence.sbatch` plots training and validation ELBO for every fold (`results/phase1_convergence/`) and flags curves still falling at the end. `bash slurm/submit_long_fold.sh` retrains one fold with 300 epochs into a separate run (`--run-name e300`), scores it and the same fold of the main run, and `phase1/compare_runs.py` sets them side by side.
+
+**Simulated Xenium.** `bash slurm/submit_thinning.sh` builds a profile for each PsA slide (`phase1/xenium_profile.py`: transcripts per cell from the QC filtered cells, and per gene detection relative to the reference), thins the held out RNA of every donor_k5 fold to that slide (`synatlas/thin.py`), maps it with the already trained reference models (`--ref-model-from donor_k5`, so only the query mapping reruns) and scores it into `results/phase1_donor_k5_thin_<slide>/`. Each cell keeps its depth rank, so the slide's spread of transcripts per cell is reproduced, and each count is kept with a probability proportional to its gene's detection efficiency. By default efficiency compares the whole slide with the whole reference, which mixes in tissue composition; set `LABEL_KEY` and `LABEL_MAP` in `config.local.sh` to compare within matching cell types instead. Segmentation mixing between neighboring cells is not simulated.
+
 ## Running on Alpine
 
 1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).

@@ -129,3 +129,35 @@ def test_paired_bootstrap_and_lineage_choice():
     assert point["good"].loc["immune", "p0"] > point["bad"].loc["immune", "p0"]
     assert np.isnan(point["good"].loc["stromal", "p1"])  # not expressed there
     assert draws["good"].shape == (30, 2, 2)
+
+
+def test_thin_to_profile_hits_target_depth():
+    import scipy.sparse as sp
+    from synatlas.thin import thin_to_profile
+    rng = np.random.default_rng(0)
+    genes = [f"g{i}" for i in range(200)]
+    X = sp.csr_matrix(rng.poisson(10, size=(500, 200)).astype(np.float32))  # about 2,000 counts per cell
+    prof = {"name": "t", "genes": genes, "efficiency": np.ones(200), "totals": np.full(1000, 300.0),
+            "median_genes": 120.0}
+    Y, rep = thin_to_profile(X, genes, prof, rng)
+    assert (Y <= X).toarray().all()                       # thinning never adds counts
+    assert abs(rep["median_counts_after"] - 300) < 30
+    assert rep["frac_cells_capped"] == 0
+    # a gene with zero efficiency loses all its counts; cells too shallow are capped
+    eff = np.ones(200); eff[0] = 0
+    prof2 = dict(prof, efficiency=eff, totals=np.full(1000, 5000.0))
+    Y2, rep2 = thin_to_profile(X, genes, prof2, rng)
+    assert Y2[:, 0].sum() == 0 and rep2["frac_cells_capped"] > 0.9
+
+
+def test_thinning_reaches_target_with_wide_efficiency_spread():
+    import scipy.sparse as sp
+    from synatlas.thin import thin_to_profile
+    rng = np.random.default_rng(1)
+    genes = [f"g{i}" for i in range(300)]
+    X = sp.csr_matrix(rng.poisson(5, size=(400, 300)).astype(np.float32))
+    eff = rng.lognormal(0, 2.0, 300)          # spans about three orders of magnitude
+    prof = {"name": "t", "genes": genes, "efficiency": eff, "totals": np.full(500, 300.0), "median_genes": 150.0}
+    Y, rep = thin_to_profile(X, genes, prof, rng)
+    assert abs(rep["median_counts_after"] - 300) < 30, rep
+    assert rep["frac_cells_capped"] < 0.05

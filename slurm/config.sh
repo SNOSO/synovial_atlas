@@ -43,6 +43,13 @@ CPU_QOS=${CPU_QOS:-cpu-normal}
 GPU_PARTITION=${GPU_PARTITION:-aa100}      # one job per fold
 GPU_QOS=${GPU_QOS:-gpu-normal}
 
+# Xenium slides for the thinning test, as name:run folder under XENIUM_DIR. Optional cell
+# type matching for the detection efficiency: LABEL_KEY is an obs column of each slide's
+# annotated h5ad, LABEL_MAP maps its labels to reference cell types ("T cells=T cell,...").
+SLIDES=${SLIDES:-"100153F1S:output-XETG00230__0086328__100153F1S__20260523__202324 PSRGEN_051_023PA4:output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324"}
+LABEL_KEY=${LABEL_KEY:-}
+LABEL_MAP=${LABEL_MAP:-}
+
 # Conda environment: a name (RAINDROP) or a full path. Conda itself comes from your own
 # install at CONDA_BASE; the module is only a fallback when that install is not found.
 CONDA_ENV=${CONDA_ENV:-RAINDROP}

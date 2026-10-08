@@ -82,6 +82,14 @@ def main():
     ap.add_argument("--k", type=int, default=30, help="neighbors for label transfer and confidence")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--accelerator", default="auto")
+    ap.add_argument("--run-name", default="",
+                    help="write to work/<scheme>_<run-name>/ instead of work/<scheme>/ (e.g. e300, thin_100153F1S)")
+    ap.add_argument("--ref-model-from", default="",
+                    help="reuse the reference model saved in work/<this>/fold<k>/model_ref instead of "
+                         "training one (e.g. donor_k5); only the query mapping is redone")
+    ap.add_argument("--thin-profile", default="",
+                    help="Xenium profile .npz from phase1/xenium_profile.py: thin the held out RNA to "
+                         "that slide's depth and gene detection before mapping")
     args = ap.parse_args()
 
     import anndata as ad
@@ -91,7 +99,8 @@ def main():
     torch.set_float32_matmul_precision("high")
     log(f"scvi {scvi.__version__}, torch {torch.__version__}, cuda={torch.cuda.is_available()}")
 
-    out_dir = os.path.join(args.work, args.scheme, f"fold{args.fold}")
+    run = args.scheme + (f"_{args.run_name}" if args.run_name else "")
+    out_dir = os.path.join(args.work, run, f"fold{args.fold}")
     os.makedirs(out_dir, exist_ok=True)
     a = ad.read_h5ad(os.path.join(args.work, "ref_panel.h5ad"))
     sp = pd.read_csv(os.path.join(args.work, f"splits_{args.scheme}.csv"))
@@ -108,17 +117,37 @@ def main():
     # whose protein is unobserved, instead of reusing a pool that was seen with protein.
     query.obs[args.batch_key] = "query_" + query.obs[args.batch_key].astype(str)
 
+    thin_report = None
+    if args.thin_profile:
+        from synatlas.thin import load_profile, thin_to_profile
+        prof = load_profile(args.thin_profile)
+        query.X, thin_report = thin_to_profile(query.X, list(query.var_names), prof,
+                                               np.random.default_rng(args.seed + 1000 * args.fold))
+        log(f"thinned held out RNA to {prof['name']}: median counts {thin_report['median_counts_before']:.0f} "
+            f"-> {thin_report['median_counts_after']:.0f} (target {thin_report['target_median_counts']:.0f}); "
+            f"median genes {thin_report['median_genes_before']:.0f} -> {thin_report['median_genes_after']:.0f} "
+            f"(target {thin_report['target_median_genes']:.0f}); {thin_report['frac_cells_capped']:.1%} of cells "
+            f"could not reach their target depth")
+
     # reference model, with the architecture scArches needs for query mapping
-    scvi.model.TOTALVI.setup_anndata(ref, protein_expression_obsm_key="protein_counts",
-                                     batch_key=args.batch_key)
-    model = scvi.model.TOTALVI(ref, n_latent=args.n_latent, latent_distribution="normal",
-                               use_layer_norm="both", use_batch_norm="none",
-                               n_layers_decoder=2, n_layers_encoder=2)
-    model.train(max_epochs=args.max_epochs, batch_size=args.batch_size, early_stopping=True,
-                accelerator=args.accelerator)
-    model.save(os.path.join(out_dir, "model_ref"), overwrite=True)
-    hist = pd.concat({k: v.iloc[:, 0] for k, v in model.history.items()}, axis=1)
-    log(f"reference trained, {len(model.history['elbo_train'])} epochs")
+    if args.ref_model_from:
+        src = os.path.join(args.work, args.ref_model_from, f"fold{args.fold}")
+        model = scvi.model.TOTALVI.load(os.path.join(src, "model_ref"), adata=ref, accelerator=args.accelerator)
+        hpath = os.path.join(src, "history.csv")
+        hist = (pd.read_csv(hpath, index_col=[0, 1]).loc["reference"] if os.path.exists(hpath)
+                else pd.DataFrame())
+        log(f"reference model loaded from {src}")
+    else:
+        scvi.model.TOTALVI.setup_anndata(ref, protein_expression_obsm_key="protein_counts",
+                                         batch_key=args.batch_key)
+        model = scvi.model.TOTALVI(ref, n_latent=args.n_latent, latent_distribution="normal",
+                                   use_layer_norm="both", use_batch_norm="none",
+                                   n_layers_decoder=2, n_layers_encoder=2)
+        model.train(max_epochs=args.max_epochs, batch_size=args.batch_size, early_stopping=True,
+                    accelerator=args.accelerator)
+        model.save(os.path.join(out_dir, "model_ref"), overwrite=True)
+        hist = pd.concat({k: v.iloc[:, 0] for k, v in model.history.items()}, axis=1)
+        log(f"reference trained, {len(model.history['elbo_train'])} epochs")
 
     # query: protein unobserved (all zero, so totalVI masks it for these batches)
     query.obsm["protein_counts"] = pd.DataFrame(0.0, index=query.obs_names, columns=proteins,
@@ -201,8 +230,13 @@ def main():
                            "anndata": str(ad.__version__), "cuda": str(torch.cuda.is_available())}
     out.uns["n_train_cells"] = int(ref.n_obs)
     out.uns["n_train_donors"] = int(ref.obs.donor.nunique())
-    out.uns["epochs"] = {"reference": len(model.history["elbo_train"]),
+    out.uns["epochs"] = {"reference": int(hist["elbo_train"].notna().sum()) if "elbo_train" in hist else -1,
                          "query": len(vq.history["elbo_train"])}
+    out.uns["run"] = run
+    out.uns["ref_model_from"] = args.ref_model_from
+    if thin_report is not None:
+        out.uns["thinning"] = {k: (float(v) if isinstance(v, (int, float, np.floating, np.integer)) else str(v))
+                               for k, v in thin_report.items()}
     out.uns["args"] = json.dumps(vars(args))
     out.write_h5ad(os.path.join(out_dir, "predictions.h5ad"))
     log(f"wrote {out_dir}/predictions.h5ad")
