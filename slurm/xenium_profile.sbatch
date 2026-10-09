@@ -18,7 +18,8 @@ for entry in $SLIDES; do
     name=${entry%%:*}; run=${entry#*:}
     dir="$XENIUM_DIR/$run"
     qc="$dir/processed/anndata/${run}_qc_filtered.h5ad"
-    ann="$dir/processed/anndata/processed/anndata/${run}_annotated.h5ad"
+    ann="$dir/processed/anndata/${run}_annotated.h5ad"              # fixed 04 script
+    [ -f "$ann" ] || ann="$dir/processed/anndata/processed/anndata/${run}_annotated.h5ad"  # older runs
     extra=()
     [ -f "$qc" ] && extra+=(--cells "$qc")
     if [ -n "$LABEL_KEY" ]; then
