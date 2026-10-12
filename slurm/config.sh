@@ -28,6 +28,7 @@ if [ -z "${XENIUM_DIR:-}" ]; then
         ls "$d"/*/gene_panel.json >/dev/null 2>&1 && XENIUM_DIR=$d && break
     done
 fi
+XENIUM_DIR=${XENIUM_DIR:-}   # empty when no Xenium folder is found (jobs that need it check)
 if [ -z "${PANEL:-}" ]; then
     for run in output-XETG00230__0086328__100153F1S__20260523__202324 \
                output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324; do
@@ -49,6 +50,14 @@ GPU_QOS=${GPU_QOS:-gpu-normal}
 SLIDES=${SLIDES:-"100153F1S:output-XETG00230__0086328__100153F1S__20260523__202324 PSRGEN_051_023PA4:output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324"}
 LABEL_KEY=${LABEL_KEY:-}
 LABEL_MAP=${LABEL_MAP:-}
+
+# Phase 2 (mapping the PsA slides): output folder, and where your PsA preprocessing
+# scripts (01 to 04 and psa_config.py) live on Alpine
+PHASE2=${PHASE2:-/scratch/alpine/$USER/synatlas/phase2}
+PSA_SCRIPTS=${PSA_SCRIPTS:-/projects/$USER/zhang_jonsson/preprocessing}
+# Preprocessing outputs go here, one folder per run, so the files already in the Xenium
+# run folders (made by the older scripts) are never overwritten
+PSA_OUT=${PSA_OUT:-$PHASE2/preprocessing}
 
 # Conda environment: a name (RAINDROP) or a full path. Conda itself comes from your own
 # install at CONDA_BASE; the module is only a fallback when that install is not found.

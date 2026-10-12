@@ -62,6 +62,28 @@ Phase 1 asks how well protein can be predicted from RNA when RNA is limited to t
 
 **Simulated Xenium.** `bash slurm/submit_thinning.sh` builds a profile for each PsA slide (`phase1/xenium_profile.py`: transcripts per cell from the QC filtered cells, and per gene detection relative to the reference), thins the held out RNA of every donor_k5 fold to that slide (`synatlas/thin.py`), maps it with the already trained reference models (`--ref-model-from donor_k5`, so only the query mapping reruns) and scores it into `results/phase1_donor_k5_thin_<slide>/`. Each cell keeps its depth rank, so the slide's spread of transcripts per cell is reproduced, and each count is kept with a probability proportional to its gene's detection efficiency. By default efficiency compares the whole slide with the whole reference, which mixes in tissue composition; set `LABEL_KEY` and `LABEL_MAP` in `config.local.sh` to compare within matching cell types instead. Segmentation mixing between neighboring cells is not simulated.
 
+## Phase 2: mapping the PsA Xenium slides
+
+Phase 2 imputes protein for every cell on the PsA slides, as input to the COMET comparison and the calibration to the spatial scale.
+
+| Step | Script | Where it runs |
+|---|---|---|
+| Preprocess each slide (load, QC, figures, clustering) with the PsA scripts | `slurm/psa_preprocess.sbatch` (runs the scripts in `$PSA_SCRIPTS`) | CPU |
+| Train one totalVI reference on every AMP donor (all 82 samples, Xenium panel genes, 46 proteins) | `phase2/train_reference.py` | GPU |
+| Map one slide onto it and impute protein | `phase2/map_xenium.py` | GPU, one job per slide |
+
+`bash slurm/submit_phase2.sh` chains all three (preprocessing and reference training run in parallel; each slide's mapping waits for both). `ONLY=100153F1S` limits it to one slide, `SKIP_PREPROCESS=1` reuses preprocessed files, and an existing reference is reused unless `FORCE_TRAIN=1`.
+
+The slide is mapped exactly like the Phase 1 held out donors: scArches query training with protein unobserved, the slide as its own batch, and protein read out as if measured in the reference's sequencing pools. Gene symbols renamed since the reference was built are matched through their older names. The mapping reads the annotated file from the PsA clustering step when it exists, so each cell carries both its transferred AMP label and the slide's own label.
+
+Preprocessing writes to `$PSA_OUT` (default `$PHASE2/preprocessing`), so files already in the Xenium run folders are never overwritten. Per slide, `$PHASE2/<slide>/` holds:
+
+* `imputed.h5ad`: every cell with coordinates, transferred cell state and cell type with their neighbor agreement, neighbor distance percentile, the slide's own labels, and in obsm `totalvi`, `totalvi_sd`, `knn_mean`, `knn_sd` (46 proteins) and the latent coordinates
+* `imputed_totalvi.parquet`, `imputed_knn_mean.parquet`: one row per cell with ID, coordinates, labels and the 46 imputed proteins
+* `mapping_report.json`: genes matched, depth, epochs, transferred composition, median neighbor agreement and distance
+
+Check the neighbor distance percentile first: 0.5 means a slide's cells sit as close to the reference as reference cells do to each other, and values near 1 mean the slide is mapped far from every reference cell.
+
 ## Running on Alpine
 
 1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).

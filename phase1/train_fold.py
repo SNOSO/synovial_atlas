@@ -23,6 +23,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas.splits import train_test_masks  # noqa: E402
+from synatlas.transfer import impute_protein, knn_transfer  # noqa: E402
 
 
 def log(msg, t0=[time.time()]):
@@ -32,38 +33,6 @@ def log(msg, t0=[time.time()]):
 def group_mean(values, labels):
     df = pd.DataFrame(values).groupby(np.asarray(labels), observed=True).mean()
     return df
-
-
-def knn_transfer(ref_latent, ref_labels, query_latent, k, ref_protein, seed=0):
-    from sklearn.neighbors import NearestNeighbors
-    nn = NearestNeighbors(n_neighbors=k).fit(ref_latent)
-    dist, ind = nn.kneighbors(query_latent)
-    out = {}
-    for name, lab in ref_labels.items():
-        lab = np.asarray(lab)
-        nb = lab[ind]
-        codes, inv = np.unique(nb, return_inverse=True)
-        inv = inv.reshape(nb.shape)
-        counts = np.zeros((nb.shape[0], len(codes)), dtype=np.int32)
-        np.add.at(counts, (np.arange(nb.shape[0])[:, None], inv), 1)
-        out[f"pred_{name}"] = codes[counts.argmax(1)]
-        out[f"agree_{name}"] = counts.max(1) / k
-    out["knn_dist"] = dist.mean(1)
-    # distance relative to the reference's own neighbor distances, as a percentile
-    rng = np.random.default_rng(seed)
-    probe = rng.choice(len(ref_latent), size=min(20_000, len(ref_latent)), replace=False)
-    d_ref, _ = nn.kneighbors(ref_latent[probe], n_neighbors=k + 1)
-    ref_d = np.sort(d_ref[:, 1:].mean(1))
-    out["knn_dist_pct"] = np.searchsorted(ref_d, out["knn_dist"]) / len(ref_d)
-    # neighbor mean protein and its spread across the k neighbors, in chunks to bound memory
-    ref_protein = np.asarray(ref_protein, dtype=np.float32)
-    knn_mean = np.empty((len(ind), ref_protein.shape[1]), dtype=np.float32)
-    knn_sd = np.empty_like(knn_mean)
-    for a in range(0, len(ind), 20_000):
-        nb = ref_protein[ind[a:a + 20_000]]  # (cells, k, proteins)
-        knn_mean[a:a + 20_000] = nb.mean(1)
-        knn_sd[a:a + 20_000] = nb.std(1)
-    return out, knn_mean, knn_sd
 
 
 def main():
@@ -164,16 +133,7 @@ def main():
     tb = ref.obs[args.batch_key].value_counts().index.tolist()
     if args.n_transform_batches > 0:
         tb = tb[:args.n_transform_batches]
-    _, samp = vq.get_normalized_expression(query, n_samples=args.n_samples, return_mean=False,
-                                           transform_batch=tb, gene_list=[a.var_names[0]],
-                                           return_numpy=True)
-    samp = np.asarray(samp, dtype=np.float32)
-    if samp.ndim == 3 and samp.shape[0] == query.n_obs:  # scvi returns (cells, proteins, samples)
-        samp = np.moveaxis(samp, -1, 0)
-    assert samp.shape[1:] == (query.n_obs, len(proteins)), samp.shape
-    samp = np.log1p(samp)  # (samples, cells, proteins)
-    totalvi = samp.mean(0)
-    totalvi_sd = samp.std(0)
+    totalvi, totalvi_sd = impute_protein(vq, query, tb, args.n_samples, len(proteins))
     log("protein imputed")
 
     ref_lat = model.get_latent_representation(ref)
