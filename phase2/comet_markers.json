@@ -1,13 +1,33 @@
 {
- "_comment": "Shared proteins (reference names) -> COMET column in the registered per cell table, and transferred AMP cell types expected NOT to express it (used to anchor both platforms at 0). Fill in each column name from the regenerated COMET table. HLA-DR has no negative set: in inflamed synovium sublining fibroblasts, endothelium and activated T cells all express it, so it is anchored at its 20th percentile. CD68 is mostly intracellular; consider --exclude-from-pool CD68.",
- "CD3":       {"column": "FILL_ME_CD3",     "negative": ["B cell", "Myeloid", "Fibroblast", "Endothelial"]},
- "CD4":       {"column": "FILL_ME_CD4",     "negative": ["B cell", "Fibroblast", "Endothelial", "NK"]},
- "CD8a":      {"column": "FILL_ME_CD8",     "negative": ["B cell", "Myeloid", "Fibroblast", "Endothelial"]},
- "CD14":      {"column": "FILL_ME_CD14",    "negative": ["T cell", "B cell", "Fibroblast", "Endothelial", "NK"]},
- "CD20":      {"column": "FILL_ME_CD20",    "negative": ["T cell", "Myeloid", "Fibroblast", "Endothelial", "NK"]},
- "CD45(2D1)": {"column": "FILL_ME_CD45",    "negative": ["Fibroblast", "Endothelial"]},
- "CD56":      {"column": "FILL_ME_CD56",    "negative": ["B cell", "Myeloid"]},
- "CD68":      {"column": "FILL_ME_CD68",    "negative": ["T cell", "B cell", "NK"]},
- "HLA-DR":    {"column": "FILL_ME_HLADR",   "negative": []},
- "CD31":      {"column": "FILL_ME_CD31",    "negative": ["T cell", "B cell", "Fibroblast"]}
+ "_comment": "Shared proteins (reference names) -> COMET column in the registered per cell table. Fill in each column name from the regenerated COMET table. Negative cell types for anchoring come from phase2/negative_lineages.json; add a \"negative\" list here only to override one. CD68 is mostly intracellular; run with --exclude-from-pool CD68.",
+ "CD3": {
+  "column": "FILL_ME_CD3"
+ },
+ "CD4": {
+  "column": "FILL_ME_CD4"
+ },
+ "CD8a": {
+  "column": "FILL_ME_CD8"
+ },
+ "CD14": {
+  "column": "FILL_ME_CD14"
+ },
+ "CD20": {
+  "column": "FILL_ME_CD20"
+ },
+ "CD45(2D1)": {
+  "column": "FILL_ME_CD45"
+ },
+ "CD56": {
+  "column": "FILL_ME_CD56"
+ },
+ "CD68": {
+  "column": "FILL_ME_CD68"
+ },
+ "HLA-DR": {
+  "column": "FILL_ME_HLADR"
+ },
+ "CD31": {
+  "column": "FILL_ME_CD31"
+ }
 }

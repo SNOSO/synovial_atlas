@@ -10,15 +10,18 @@ Inputs
              and one column per protein (fit totalVI and knn_mean separately; their scales differ)
   --comet    one row per cell: cell_id plus one intensity column per marker, measured on the
              SAME cells after registration to Xenium (raw intensities; logged here)
-  --markers  JSON mapping each shared protein to its COMET column and, optionally, the
-             transferred cell types expected to be negative for it, e.g.
-             {"CD3": {"column": "CD3_mean", "negative": ["Myeloid", "B cell", "Fibroblast"]}}
+  --markers  JSON mapping each shared protein to its COMET column, e.g.
+             {"CD3": {"column": "CD3_mean"}}; a "negative" list there overrides the default
+  --negatives  JSON of negative cell types for every protein (default
+             phase2/negative_lineages.json, derived from the AMP protein QC: lineages whose mean
+             protein is in the bottom quarter of that protein's range across lineages)
 
 Scale. COMET is used as log1p(intensity). On a log scale an antibody's arbitrary gain
 (dilution, exposure) is an additive offset, removed by anchoring each marker at its
 negative population; the scale ratio is unaffected by gain. Imputed values are anchored
-the same way, so the standardized shift is comparable across proteins. Proteins without a
-negative set are anchored at their 20th percentile. With both sides anchored, the negative
+the same way, with the same negative sets for shared and unmeasured proteins, so the
+pooled shift is applied from the same reference point it was estimated at. A protein
+falls back to its 20th percentile only if its negative cells number under 100. With both sides anchored, the negative
 population sits at 0 on both platforms, so most of the correction is carried by the scale
 ratio; the shift then only captures how the bulk of cells sits relative to the negatives.
 
@@ -37,8 +40,19 @@ bootstrap. In simulation, treating the markers' errors as independent made inter
 unmeasured proteins cover 74 to 80% instead of 90% whenever the spread between proteins
 was comparable to the standard errors, and the leave one protein out check could not see it.
 
+Reading the output
+  * <protein>_cal_lo / _cal_hi are CALIBRATION uncertainty: the spread of the corrected value
+    over plausible shifts and ratios. They do not include imputation error, so a cell's
+    measured COMET value falls outside them far more than 10% of the time. They are not
+    prediction intervals for the cell.
+  * Matching COMET's spread is not predicting COMET. Imputed values are compressed toward
+    the mean, so matching the spread stretches them by roughly 1 / (their correlation with
+    COMET), noise included. Use the corrected values for distribution level comparisons on
+    the COMET scale (positive fractions, thresholds, niche means), not as each cell's best
+    estimate of its COMET intensity.
+
 Writes to --out: shift_ratio.csv, lopo.csv, heterogeneity.csv, pooled.json,
-corrected.parquet (cell_id, then <protein>_lo / _median / _hi), calibration_report.json
+corrected.parquet (cell_id, then <protein>_cal_lo / _median / _cal_hi), calibration_report.json
 """
 import argparse
 import json
@@ -75,6 +89,8 @@ def main():
     ap.add_argument("--imputed", required=True)
     ap.add_argument("--comet", required=True)
     ap.add_argument("--markers", required=True)
+    ap.add_argument("--negatives", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                        "negative_lineages.json"))
     ap.add_argument("--out", required=True)
     ap.add_argument("--block-um", type=float, default=1000.0)
     ap.add_argument("--n-boot", type=int, default=500)
@@ -94,6 +110,14 @@ def main():
     markers = {k: v for k, v in json.load(open(args.markers)).items() if not k.startswith("_")}
     meta_cols = {"cell_id", "x", "y", "pred_cell_type", "pred_state", "agree_state", "knn_dist_pct"}
     proteins = [c for c in imp.columns if c not in meta_cols]
+    negs = {k: v for k, v in json.load(open(args.negatives)).items() if not k.startswith("_")}
+
+    def negative_set(p):
+        if "negative" in markers.get(p, {}):
+            return list(markers[p]["negative"]), "markers file"
+        if p in negs:
+            return list(negs[p]["negative"]), "negative_lineages"
+        return [], "none"
     shared = [p for p in markers if p in proteins]
     missing = [p for p in markers if p not in proteins]
     if missing:
@@ -118,33 +142,38 @@ def main():
     w = boot_weights(nb, args.n_boot, rng)
     print(f"{nb} spatial blocks of {args.block_um:.0f} um")
 
-    def anchored(values, negatives):
-        mask = np.isin(ctype, negatives) if negatives else None
-        if mask is not None and mask.sum() < 100:
-            mask = None
-        return anchor(values, mask)
+    def anchor_offset(values, labels, negatives):
+        """Value subtracted to put the negative cells at 0, and how it was chosen."""
+        mask = np.isin(labels, negatives) if negatives else np.zeros(len(labels), bool)
+        if mask.sum() >= 100:
+            return float(np.median(values[mask])), "negative cells"
+        return float(np.quantile(values, 0.2)), "20th percentile (too few negative cells)"
 
     # one anchor offset per protein for the imputed values, from ALL imputed cells, used both
     # for the fit (joined cells) and for the correction (all cells)
     ctype_all = imp["pred_cell_type"].astype(str).to_numpy()
-    x_offset = {}
+    x_offset, anchor_info = {}, {}
     for p in proteins:
-        neg = markers.get(p, {}).get("negative", [])
-        v = imp[p].to_numpy(float)
-        x_offset[p] = float(v.mean() - anchor(v, np.isin(ctype_all, neg) if neg and
-                                               np.isin(ctype_all, neg).sum() >= 100 else None).mean())
+        neg, src = negative_set(p)
+        x_offset[p], how = anchor_offset(imp[p].to_numpy(float), ctype_all, neg)
+        anchor_info[p] = {"negative": neg, "from": src, "imputed_anchor": how,
+                          "range": negs.get(p, {}).get("range")}
 
     # ---- 2. per protein shift and ratio, plus 3b. heterogeneity across cell types
     ests, rows, het_rows = {}, [], []
     for p in shared:
-        neg = markers[p].get("negative", [])
+        neg, _ = negative_set(p)
         x = df[p].to_numpy(float) - x_offset[p]
-        y = anchored(np.log1p(np.clip(df[markers[p]["column"]].to_numpy(float), 0, None)), neg)
+        ylog = np.log1p(np.clip(df[markers[p]["column"]].to_numpy(float), 0, None))
+        y_off, y_how = anchor_offset(ylog, ctype, neg)
+        y = ylog - y_off
+        anchor_info[p]["comet_anchor"] = y_how
         e = shift_ratio(x, y, blocks, weights=w)
         ests[p] = e
         rows.append({"protein": p, "d": e.d, "se_d": e.se_d, "logr": e.logr, "se_logr": e.se_logr,
                      "ratio": float(np.exp(e.logr)), "n_cells": e.n_cells, "n_blocks": e.n_blocks,
-                     "anchor": "negative cells" if neg else "20th percentile"})
+                     "negative": ";".join(neg), "comet_anchor": y_how,
+                     "imputed_anchor": anchor_info[p]["imputed_anchor"]})
         # heterogeneity is tested on the log ratio only: after anchoring at the negative
         # population, a within type shift mostly reflects (ratio - 1) times that type's mean,
         # so it differs between types whenever the ratio is not 1
@@ -206,14 +235,18 @@ def main():
         else:
             q = apply_correction(xa, float(np.mean(xa)), float(np.std(xa)), pred_d, pred_r)
             source[p] = "pooled prediction"
-        out[f"{p}_lo"], out[f"{p}_median"], out[f"{p}_hi"] = q[:, 0], q[:, 1], q[:, 2]
+        out[f"{p}_cal_lo"], out[f"{p}_median"], out[f"{p}_cal_hi"] = q[:, 0], q[:, 1], q[:, 2]
     corrected_path = write_table(pd.DataFrame(out), os.path.join(args.out, "corrected"))
 
     report = {"imputed": os.path.abspath(args.imputed), "comet": os.path.abspath(args.comet),
               "cells_joined": int(len(df)), "cells_corrected": int(len(imp)), "shared": shared,
               "pooled_over": pool, "block_um": args.block_um, "n_blocks": nb,
               "lopo_covered": {par: f"{int(g.covered.sum())} of {len(g)}" for par, g in lopo.groupby("param")},
-              "corrected": corrected_path, "source": source, "scale": "anchored log1p COMET; anchored imputed",
+              "corrected": corrected_path, "source": source, "anchors": anchor_info,
+              "weak_anchor": [p for p, a in anchor_info.items() if (a.get("range") or 1) < 0.5
+                              or not a["imputed_anchor"].startswith("negative")],
+              "scale": "anchored log1p COMET; anchored imputed",
+              "interval_meaning": "calibration uncertainty only; excludes imputation error",
               "note": ("Unmeasured proteins carry the spread between the shared proteins; with about 10 "
                        "shared proteins and one slide their intervals are wide by design.")}
     json.dump(report, open(os.path.join(args.out, "calibration_report.json"), "w"), indent=1)

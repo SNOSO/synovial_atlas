@@ -1,7 +1,8 @@
 """Calibrate imputed protein to the spatial (COMET) measurement scale.
 
 For a protein measured on both sides, on the SAME Xenium cells:
-    x = imputed protein (totalVI, CLR scale)      mean mu_c, sd sigma_c
+    x = imputed protein (totalVI log1p, or knn_mean CLR; fit each method separately)
+                                                   mean mu_c, sd sigma_c
     y = COMET intensity (log scale)                mean mu_s, sd sigma_s
 
     standardized shift   d     = (mu_s - mu_c) / sigma_c

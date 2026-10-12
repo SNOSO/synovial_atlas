@@ -1,0 +1,793 @@
+{
+ "_comment": "Transferred AMP cell types treated as NEGATIVE for each protein when anchoring both platforms at 0. Rule: a lineage is negative when its mean CLR protein in the AMP synovial reference lies in the bottom quarter of that protein's range across the six lineages (min + 0.25 x (max - min)); source AMP_RA/python_tools/protein_qc_by_lineage.csv. 'range' is max - min lineage mean (CLR); below 0.5 the protein barely separates lineages and its anchor is weak.",
+ "CD107a": {
+  "negative": [
+   "B cell",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.83,
+  "lineage_means": {
+   "B cell": 0.38,
+   "Endothelial": 1.98,
+   "Fibroblast": 1.38,
+   "Myeloid": 1.62,
+   "NK": 0.15,
+   "T cell": 0.15
+  }
+ },
+ "CD112": {
+  "negative": [
+   "B cell",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.23,
+  "lineage_means": {
+   "B cell": 0.05,
+   "Endothelial": 2.28,
+   "Fibroblast": 0.29,
+   "Myeloid": 0.47,
+   "NK": 0.09,
+   "T cell": 0.06
+  }
+ },
+ "CD11b": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "T cell"
+  ],
+  "range": 2.45,
+  "lineage_means": {
+   "B cell": 0.21,
+   "Endothelial": 0.06,
+   "Fibroblast": 0.16,
+   "Myeloid": 2.51,
+   "NK": 0.91,
+   "T cell": 0.13
+  }
+ },
+ "CD11c": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "T cell"
+  ],
+  "range": 2.74,
+  "lineage_means": {
+   "B cell": 0.43,
+   "Endothelial": 0.12,
+   "Fibroblast": 0.23,
+   "Myeloid": 2.86,
+   "NK": 1.62,
+   "T cell": 0.23
+  }
+ },
+ "CD127": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK"
+  ],
+  "range": 0.54,
+  "lineage_means": {
+   "B cell": 0.03,
+   "Endothelial": 0.02,
+   "Fibroblast": 0.04,
+   "Myeloid": 0.04,
+   "NK": 0.14,
+   "T cell": 0.56
+  }
+ },
+ "CD14": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.46,
+  "lineage_means": {
+   "B cell": 0.34,
+   "Endothelial": 0.54,
+   "Fibroblast": 0.69,
+   "Myeloid": 1.79,
+   "NK": 0.61,
+   "T cell": 0.46
+  }
+ },
+ "CD141": {
+  "negative": [
+   "B cell",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.86,
+  "lineage_means": {
+   "B cell": 0.12,
+   "Endothelial": 2.98,
+   "Fibroblast": 0.63,
+   "Myeloid": 1.01,
+   "NK": 0.21,
+   "T cell": 0.13
+  }
+ },
+ "CD144": {
+  "negative": [
+   "B cell",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.51,
+  "lineage_means": {
+   "B cell": 0.17,
+   "Endothelial": 2.58,
+   "Fibroblast": 0.4,
+   "Myeloid": 0.07,
+   "NK": 0.26,
+   "T cell": 0.28
+  }
+ },
+ "CD146": {
+  "negative": [
+   "B cell",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 3.24,
+  "lineage_means": {
+   "B cell": 0.23,
+   "Endothelial": 3.34,
+   "Fibroblast": 0.48,
+   "Myeloid": 0.1,
+   "NK": 0.29,
+   "T cell": 0.39
+  }
+ },
+ "CD155": {
+  "negative": [
+   "B cell",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 0.98,
+  "lineage_means": {
+   "B cell": 0.04,
+   "Endothelial": 1.02,
+   "Fibroblast": 0.22,
+   "Myeloid": 0.33,
+   "NK": 0.09,
+   "T cell": 0.06
+  }
+ },
+ "CD16": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "T cell"
+  ],
+  "range": 1.27,
+  "lineage_means": {
+   "B cell": 0.13,
+   "Endothelial": 0.11,
+   "Fibroblast": 0.21,
+   "Myeloid": 0.3,
+   "NK": 1.38,
+   "T cell": 0.18
+  }
+ },
+ "CD163": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.09,
+  "lineage_means": {
+   "B cell": 0.17,
+   "Endothelial": 0.2,
+   "Fibroblast": 0.44,
+   "Myeloid": 1.26,
+   "NK": 0.22,
+   "T cell": 0.17
+  }
+ },
+ "CD19": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.3,
+  "lineage_means": {
+   "B cell": 2.34,
+   "Endothelial": 0.04,
+   "Fibroblast": 0.07,
+   "Myeloid": 0.04,
+   "NK": 0.07,
+   "T cell": 0.09
+  }
+ },
+ "CD192": {
+  "negative": [
+   "Endothelial",
+   "NK"
+  ],
+  "range": 0.35,
+  "lineage_means": {
+   "B cell": 0.36,
+   "Endothelial": 0.08,
+   "Fibroblast": 0.18,
+   "Myeloid": 0.43,
+   "NK": 0.16,
+   "T cell": 0.17
+  }
+ },
+ "CD195": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK"
+  ],
+  "range": 0.5,
+  "lineage_means": {
+   "B cell": 0.13,
+   "Endothelial": 0.05,
+   "Fibroblast": 0.12,
+   "Myeloid": 0.23,
+   "NK": 0.16,
+   "T cell": 0.55
+  }
+ },
+ "CD1c": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 0.29,
+  "lineage_means": {
+   "B cell": 0.34,
+   "Endothelial": 0.05,
+   "Fibroblast": 0.11,
+   "Myeloid": 0.27,
+   "NK": 0.08,
+   "T cell": 0.07
+  }
+ },
+ "CD20": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.16,
+  "lineage_means": {
+   "B cell": 1.17,
+   "Endothelial": 0.02,
+   "Fibroblast": 0.04,
+   "Myeloid": 0.01,
+   "NK": 0.04,
+   "T cell": 0.05
+  }
+ },
+ "CD206": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.74,
+  "lineage_means": {
+   "B cell": 0.09,
+   "Endothelial": 0.12,
+   "Fibroblast": 0.23,
+   "Myeloid": 1.83,
+   "NK": 0.16,
+   "T cell": 0.13
+  }
+ },
+ "CD21": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.05,
+  "lineage_means": {
+   "B cell": 1.08,
+   "Endothelial": 0.05,
+   "Fibroblast": 0.1,
+   "Myeloid": 0.03,
+   "NK": 0.11,
+   "T cell": 0.09
+  }
+ },
+ "CD24": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.14,
+  "lineage_means": {
+   "B cell": 1.3,
+   "Endothelial": 0.29,
+   "Fibroblast": 0.42,
+   "Myeloid": 0.16,
+   "NK": 0.4,
+   "T cell": 0.39
+  }
+ },
+ "CD27(LG.3A10)": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid"
+  ],
+  "range": 1.32,
+  "lineage_means": {
+   "B cell": 1.01,
+   "Endothelial": 0.25,
+   "Fibroblast": 0.38,
+   "Myeloid": 0.15,
+   "NK": 0.59,
+   "T cell": 1.47
+  }
+ },
+ "CD278": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK"
+  ],
+  "range": 0.76,
+  "lineage_means": {
+   "B cell": 0.04,
+   "Endothelial": 0.02,
+   "Fibroblast": 0.04,
+   "Myeloid": 0.02,
+   "NK": 0.12,
+   "T cell": 0.78
+  }
+ },
+ "CD279": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK"
+  ],
+  "range": 1.36,
+  "lineage_means": {
+   "B cell": 0.34,
+   "Endothelial": 0.2,
+   "Fibroblast": 0.31,
+   "Myeloid": 0.15,
+   "NK": 0.42,
+   "T cell": 1.5
+  }
+ },
+ "CD3": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK"
+  ],
+  "range": 2.7,
+  "lineage_means": {
+   "B cell": 0.04,
+   "Endothelial": 0.03,
+   "Fibroblast": 0.07,
+   "Myeloid": 0.07,
+   "NK": 0.06,
+   "T cell": 2.72
+  }
+ },
+ "CD304": {
+  "negative": [
+   "B cell",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 0.91,
+  "lineage_means": {
+   "B cell": 0.13,
+   "Endothelial": 1.03,
+   "Fibroblast": 0.29,
+   "Myeloid": 0.12,
+   "NK": 0.21,
+   "T cell": 0.17
+  }
+ },
+ "CD31": {
+  "negative": [
+   "B cell",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 5.52,
+  "lineage_means": {
+   "B cell": 1.24,
+   "Endothelial": 5.65,
+   "Fibroblast": 0.13,
+   "Myeloid": 2.37,
+   "NK": 0.49,
+   "T cell": 0.38
+  }
+ },
+ "CD314": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid"
+  ],
+  "range": 0.61,
+  "lineage_means": {
+   "B cell": 0.26,
+   "Endothelial": 0.2,
+   "Fibroblast": 0.29,
+   "Myeloid": 0.18,
+   "NK": 0.79,
+   "T cell": 0.7
+  }
+ },
+ "CD34": {
+  "negative": [
+   "B cell",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 5.08,
+  "lineage_means": {
+   "B cell": 0.15,
+   "Endothelial": 5.22,
+   "Fibroblast": 2.28,
+   "Myeloid": 0.16,
+   "NK": 0.22,
+   "T cell": 0.16
+  }
+ },
+ "CD38(HIT2)": {
+  "negative": [
+   "Endothelial",
+   "T cell"
+  ],
+  "range": 1.78,
+  "lineage_means": {
+   "B cell": 1.92,
+   "Endothelial": 0.14,
+   "Fibroblast": 0.59,
+   "Myeloid": 1.3,
+   "NK": 1.4,
+   "T cell": 0.48
+  }
+ },
+ "CD4": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK"
+  ],
+  "range": 1.34,
+  "lineage_means": {
+   "B cell": 0.07,
+   "Endothelial": 0.05,
+   "Fibroblast": 0.11,
+   "Myeloid": 0.49,
+   "NK": 0.14,
+   "T cell": 1.39
+  }
+ },
+ "CD44": {
+  "negative": [
+   "Endothelial"
+  ],
+  "range": 4.47,
+  "lineage_means": {
+   "B cell": 3.58,
+   "Endothelial": 0.36,
+   "Fibroblast": 4.5,
+   "Myeloid": 4.82,
+   "NK": 3.63,
+   "T cell": 4.17
+  }
+ },
+ "CD45(2D1)": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast"
+  ],
+  "range": 4.77,
+  "lineage_means": {
+   "B cell": 4.29,
+   "Endothelial": 0.14,
+   "Fibroblast": 0.4,
+   "Myeloid": 4.34,
+   "NK": 4.17,
+   "T cell": 4.91
+  }
+ },
+ "CD45RA": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "T cell"
+  ],
+  "range": 2.61,
+  "lineage_means": {
+   "B cell": 2.41,
+   "Endothelial": 0.17,
+   "Fibroblast": 0.55,
+   "Myeloid": 0.26,
+   "NK": 2.78,
+   "T cell": 0.67
+  }
+ },
+ "CD45RO": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK"
+  ],
+  "range": 2.05,
+  "lineage_means": {
+   "B cell": 0.06,
+   "Endothelial": 0.04,
+   "Fibroblast": 0.12,
+   "Myeloid": 1.09,
+   "NK": 0.12,
+   "T cell": 2.09
+  }
+ },
+ "CD55": {
+  "negative": [
+   "NK",
+   "T cell"
+  ],
+  "range": 1.23,
+  "lineage_means": {
+   "B cell": 1.48,
+   "Endothelial": 1.61,
+   "Fibroblast": 1.02,
+   "Myeloid": 1.27,
+   "NK": 0.38,
+   "T cell": 0.41
+  }
+ },
+ "CD56": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "T cell"
+  ],
+  "range": 1.17,
+  "lineage_means": {
+   "B cell": 0.31,
+   "Endothelial": 0.23,
+   "Fibroblast": 0.38,
+   "Myeloid": 0.18,
+   "NK": 1.35,
+   "T cell": 0.34
+  }
+ },
+ "CD64": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.5,
+  "lineage_means": {
+   "B cell": 0.1,
+   "Endothelial": 0.05,
+   "Fibroblast": 0.13,
+   "Myeloid": 2.54,
+   "NK": 0.12,
+   "T cell": 0.07
+  }
+ },
+ "CD68": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "NK",
+   "T cell"
+  ],
+  "range": 0.81,
+  "lineage_means": {
+   "B cell": 0.08,
+   "Endothelial": 0.11,
+   "Fibroblast": 0.48,
+   "Myeloid": 0.89,
+   "NK": 0.11,
+   "T cell": 0.09
+  }
+ },
+ "CD69": {
+  "negative": [
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid"
+  ],
+  "range": 0.95,
+  "lineage_means": {
+   "B cell": 0.56,
+   "Endothelial": 0.13,
+   "Fibroblast": 0.25,
+   "Myeloid": 0.18,
+   "NK": 0.87,
+   "T cell": 1.08
+  }
+ },
+ "CD86": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.1,
+  "lineage_means": {
+   "B cell": 0.25,
+   "Endothelial": 0.07,
+   "Fibroblast": 0.12,
+   "Myeloid": 1.17,
+   "NK": 0.13,
+   "T cell": 0.12
+  }
+ },
+ "CD8a": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK"
+  ],
+  "range": 0.91,
+  "lineage_means": {
+   "B cell": 0.18,
+   "Endothelial": 0.11,
+   "Fibroblast": 0.2,
+   "Myeloid": 0.1,
+   "NK": 0.29,
+   "T cell": 1.01
+  }
+ },
+ "CD90": {
+  "negative": [
+   "B cell",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.81,
+  "lineage_means": {
+   "B cell": 0.13,
+   "Endothelial": 2.04,
+   "Fibroblast": 2.94,
+   "Myeloid": 0.59,
+   "NK": 0.2,
+   "T cell": 0.23
+  }
+ },
+ "EGFR": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 1.06,
+  "lineage_means": {
+   "B cell": 0.17,
+   "Endothelial": 0.37,
+   "Fibroblast": 1.17,
+   "Myeloid": 0.11,
+   "NK": 0.22,
+   "T cell": 0.19
+  }
+ },
+ "FR-beta": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.83,
+  "lineage_means": {
+   "B cell": 0.23,
+   "Endothelial": 0.09,
+   "Fibroblast": 0.38,
+   "Myeloid": 2.91,
+   "NK": 0.15,
+   "T cell": 0.15
+  }
+ },
+ "HLA-DR": {
+  "negative": [
+   "Fibroblast",
+   "NK",
+   "T cell"
+  ],
+  "range": 3.72,
+  "lineage_means": {
+   "B cell": 2.07,
+   "Endothelial": 1.78,
+   "Fibroblast": 0.53,
+   "Myeloid": 3.79,
+   "NK": 0.06,
+   "T cell": 0.26
+  }
+ },
+ "Podoplanin": {
+  "negative": [
+   "B cell",
+   "Endothelial",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "range": 2.17,
+  "lineage_means": {
+   "B cell": 0.09,
+   "Endothelial": 0.17,
+   "Fibroblast": 2.27,
+   "Myeloid": 0.23,
+   "NK": 0.15,
+   "T cell": 0.12
+  }
+ }
+}
