@@ -16,7 +16,8 @@ Writes to --out:
                               agreement, neighbor distance, the slide's own annotation
                               if present), obsm totalvi / totalvi_sd / knn_mean / knn_sd
                               (log1p protein; knn columns are reference CLR), latent
-    imputed_totalvi.parquet   one row per cell: cell_id, x, y, labels, 46 proteins
+    imputed_totalvi.parquet   one row per cell: cell_id, x, y, transferred labels with their
+                              neighbor agreement, the slide's own labels if present, 46 proteins
     imputed_knn_mean.parquet  the same with the neighbor mean in totalVI's latent space
     mapping_report.json       genes matched, depth, epochs, label composition
 """
@@ -139,7 +140,8 @@ def main():
     out.obsm["latent"] = lat
     out.uns["proteins"] = proteins
     out.write_h5ad(os.path.join(args.out, "imputed.h5ad"))
-    base = obs[["cell_id", "x", "y", "pred_cell_type", "pred_state", "agree_state", "knn_dist_pct"]]
+    base = obs[["cell_id", "x", "y", "pred_cell_type", "agree_cell_type", "pred_state", "agree_state",
+                "knn_dist_pct"] + [c for c in ["xenium_cell_type", "xenium_lineage"] if c in obs]]
     for m in ["totalvi", "knn_mean"]:
         pd.concat([base, out.obsm[m]], axis=1).to_parquet(os.path.join(args.out, f"imputed_{m}.parquet"),
                                                            index=False)

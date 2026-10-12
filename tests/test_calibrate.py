@@ -104,3 +104,69 @@ def test_anchor_removes_gain_on_log_scale():
     y1 = np.log(np.exp(z) * 10.0)
     y2 = np.log(np.exp(z) * 300.0)
     assert np.allclose(cal.anchor(y1, neg), cal.anchor(y2, neg))
+
+
+def _run_calibration_runner(tmp_path, min_agree):
+    """Synthetic slide where 52% of the cells labeled T or NK are really myeloid cells with low
+    label agreement and high HLA-DR on COMET. Returns the calibration report."""
+    import json
+    import os
+    import subprocess
+    import sys
+
+    import pandas as pd
+
+    rng = np.random.default_rng(3)
+    true = (["T cell"] * 1000 + ["NK"] * 200 + ["Myeloid"] * 1300 + ["Myeloid"] * 1500
+            + ["B cell"] * 900 + ["Fibroblast"] * 1100)
+    label = (["T cell"] * 1000 + ["NK"] * 200 + ["T cell"] * 1300 + ["Myeloid"] * 1500
+             + ["B cell"] * 900 + ["Fibroblast"] * 1100)
+    n = len(true)
+    agree = np.where(np.array(true) == np.array(label), 0.95, 0.5)
+    level = {  # true protein level per cell type
+        "HLA-DR": {"T cell": 0, "NK": 0, "Myeloid": 3, "B cell": 2, "Fibroblast": 0.5},
+        "CD3": {"T cell": 3, "NK": 0, "Myeloid": 0, "B cell": 0, "Fibroblast": 0},
+        "CD68": {"T cell": 0, "NK": 0, "Myeloid": 3, "B cell": 0, "Fibroblast": 0.3},
+        "CD44": {"T cell": 2, "NK": 2, "Myeloid": 2.5, "B cell": 2, "Fibroblast": 2.5},
+    }
+    xy = rng.uniform(0, 6000, (n, 2))
+    imp = pd.DataFrame({"cell_id": [f"c{i}" for i in range(n)], "x": xy[:, 0], "y": xy[:, 1],
+                        "pred_cell_type": label, "agree_cell_type": agree, "pred_state": "s",
+                        "agree_state": agree, "knn_dist_pct": 0.5, "xenium_lineage": "text label"})
+    comet = pd.DataFrame({"cell_id": imp.cell_id})
+    for p, lv in level.items():
+        z = np.array([lv[t] for t in true]) + rng.normal(0, 0.3, n)
+        # mislabeled cells are imputed from their (wrong) neighbors: they look like their label
+        z_imp = np.array([lv[l] for l in label]) + rng.normal(0, 0.3, n)
+        imp[p] = 0.6 * z_imp
+        if p != "CD44":  # CD44 stays unmeasured
+            comet[f"{p}_int"] = np.expm1(2.0 + 1.5 * z + rng.normal(0, 0.2, n))  # gain: +2 on log1p
+    imp.to_csv(tmp_path / "imp.csv", index=False)
+    comet.to_csv(tmp_path / "comet.csv", index=False)
+    markers = {"HLA-DR": {"column": "HLA-DR_int", "negative": ["T cell", "NK"]},
+               "CD3": {"column": "CD3_int", "negative": ["Myeloid", "B cell", "Fibroblast"]},
+               "CD68": {"column": "CD68_int", "negative": ["T cell", "NK", "B cell"]}}
+    (tmp_path / "markers.json").write_text(json.dumps(markers))
+    out = tmp_path / f"out_{min_agree}"
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run([sys.executable, os.path.join(repo, "phase2", "calibrate_slide.py"),
+                        "--imputed", str(tmp_path / "imp.csv"), "--comet", str(tmp_path / "comet.csv"),
+                        "--markers", str(tmp_path / "markers.json"), "--out", str(out), "--n-boot", "60",
+                        "--min-label-agreement", str(min_agree)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    rep = json.loads((out / "calibration_report.json").read_text())
+    corrected = rep["corrected"]
+    cols = pd.read_parquet(corrected).columns if corrected.endswith(".parquet") else pd.read_csv(corrected).columns
+    return rep, list(cols)
+
+
+def test_runner_anchors_on_confident_labels(tmp_path):
+    rep, cols = _run_calibration_runner(tmp_path, 0.8)
+    a = rep["anchors"]["HLA-DR"]
+    assert a["comet_anchor"] == "confident negative cells"
+    assert abs(a["comet_offset"] - 2.0) < 0.3               # the true background (gain only)
+    # label and confidence columns are never treated as proteins
+    assert "CD44_median" in cols and not any(c.startswith(("agree_cell_type", "xenium_")) for c in cols)
+    # without the filter, mislabeled myeloid cells (52% of the T and NK labels) pull the anchor up
+    rep0, _ = _run_calibration_runner(tmp_path, 0.0)
+    assert rep0["anchors"]["HLA-DR"]["comet_offset"] > a["comet_offset"] + 2.0
