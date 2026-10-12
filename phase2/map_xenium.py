@@ -40,14 +40,23 @@ def log(msg, t0=[time.time()]):
 
 
 def raw_counts(a):
+    """Raw counts from layers['counts'], .raw or X, whichever is first to hold integers.
+    Older PsA QC files keep normalized values in .raw (it shared X's memory when X was
+    normalized), so every source is checked rather than trusted by name."""
+    sources = []
     if "counts" in a.layers:
-        return sp.csr_matrix(a.layers["counts"]), list(a.var_names)
+        sources.append(("layers['counts']", a.layers["counts"], list(a.var_names)))
     if a.raw is not None:
-        return sp.csr_matrix(a.raw.X), list(a.raw.var_names)
-    X = sp.csr_matrix(a.X)
-    if X.nnz and not np.allclose(X.data[:1000], np.round(X.data[:1000])):
-        raise SystemExit("no raw counts found (layers['counts'] or .raw) and X is not integer")
-    return X, list(a.var_names)
+        sources.append((".raw", a.raw.X, list(a.raw.var_names)))
+    sources.append(("X", a.X, list(a.var_names)))
+    for name, M, genes in sources:
+        M = sp.csr_matrix(M)
+        sample = M.data[:100_000]
+        if M.nnz and np.allclose(sample, np.round(sample)) and sample.min() >= 0:
+            print(f"raw counts from {name}", flush=True)
+            return M, genes
+    raise SystemExit("no integer counts in layers['counts'], .raw or X; rerun 01_load_xenium.py and "
+                     "02_qc_xenium.py (they keep raw counts in layers['counts'])")
 
 
 def main():

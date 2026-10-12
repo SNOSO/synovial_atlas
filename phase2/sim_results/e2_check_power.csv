@@ -1,0 +1,17 @@
+setting,scenario,param,errors,mean_covered,frac_ge9,frac_ge8
+close,correct,d,cov,9.235,0.945,1.0
+close,correct,d,indep,9.12,0.86,1.0
+close,correct,logr,cov,9.155,0.865,0.995
+close,correct,logr,indep,9.1,0.875,1.0
+close,misspecified,d,cov,8.0,0.0,1.0
+close,misspecified,d,indep,8.0,0.0,1.0
+close,misspecified,logr,cov,8.0,0.0,1.0
+close,misspecified,logr,indep,8.0,0.0,1.0
+main,correct,d,cov,9.18,0.905,1.0
+main,correct,d,indep,9.19,0.91,1.0
+main,correct,logr,cov,9.145,0.91,1.0
+main,correct,logr,indep,9.15,0.915,1.0
+main,misspecified,d,cov,8.97,0.82,1.0
+main,misspecified,d,indep,8.97,0.82,1.0
+main,misspecified,logr,cov,9.14,0.92,1.0
+main,misspecified,logr,indep,9.135,0.915,1.0

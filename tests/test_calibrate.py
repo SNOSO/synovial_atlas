@@ -1,0 +1,106 @@
+import os
+import sys
+
+import numpy as np
+from scipy import stats
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas import calibrate as cal  # noqa: E402
+
+# eight schools (Gelman et al., BDA3 table 5.2)
+Y8 = np.array([28, 8, -3, 7, -1, 1, 18, 12.0])
+S8 = np.array([15, 10, 16, 11, 9, 11, 10, 18.0])
+
+
+def brute_force_predictive(y, cov, tau_prior, scale, m_grid, t_grid, q=(0.05, 0.95)):
+    """Grid over (m, tau) with theta integrated out; predictive quantiles for a new theta."""
+    P = len(y)
+    M, T = np.meshgrid(m_grid, t_grid, indexing="ij")
+    ll = np.empty(M.shape)
+    for j, t in enumerate(t_grid):
+        V = cov + t ** 2 * np.eye(P)
+        Vi = np.linalg.inv(V)
+        _, ld = np.linalg.slogdet(V)
+        r = y[None, :] - m_grid[:, None]
+        ll[:, j] = -0.5 * ld - 0.5 * np.einsum("ij,jk,ik->i", r, Vi, r)
+    if tau_prior == "halfnormal":
+        ll = ll + stats.halfnorm.logpdf(T, scale=scale)
+    p = np.exp(ll - ll.max())
+    p /= p.sum()
+    g = np.linspace(m_grid[0] - 4 * t_grid[-1], m_grid[-1] + 4 * t_grid[-1], 1201)
+    cdf = np.array([(p * stats.norm.cdf(v, M, np.maximum(T, 1e-9))).sum() for v in g])
+    return np.interp(q, cdf, g)
+
+
+def test_eight_schools_matches_brute_force():
+    f = cal.fit_pooled(Y8, S8, tau_prior="uniform", tau_max=60, n_grid=3000)
+    assert abs(f.tau_summary()["tau_median"] - 5.2) < 0.15
+    lo, hi = f.predictive_interval(0.9, n=400_000, rng=1)
+    blo, bhi = brute_force_predictive(Y8, np.diag(S8 ** 2), "uniform", 1, np.linspace(-60, 80, 281),
+                                      np.linspace(0, 60, 301))
+    assert abs(lo - blo) < 0.4 and abs(hi - bhi) < 0.4
+    th = f.posterior_samples(200_000, rng=2)[:, 0]
+    assert abs(th.mean() - 11.39) < 0.2 and abs(th.std() - 8.33) < 0.2
+
+
+def test_correlated_errors_match_brute_force_and_widen():
+    rng = np.random.default_rng(3)
+    P = 9
+    se = rng.uniform(0.02, 0.05, P)
+    cov = (0.9 * np.ones((P, P)) + 0.1 * np.eye(P)) * np.outer(se, se)
+    y = rng.normal(0.5, 0.05, P)
+    f = cal.fit_pooled(y, cov=cov, tau_prior="halfnormal", tau_max=0.5, n_grid=2000)
+    lo, hi = f.predictive_interval(0.9, n=400_000, rng=4)
+    blo, bhi = brute_force_predictive(y, cov, "halfnormal", 1.0, np.linspace(0.2, 0.8, 301),
+                                      np.linspace(0, 0.5, 301))
+    assert abs(lo - blo) < 0.005 and abs(hi - bhi) < 0.005
+    fi = cal.fit_pooled(y, se=se, tau_prior="halfnormal", tau_max=0.5, n_grid=2000)
+    li, hi_i = fi.predictive_interval(0.9, n=400_000, rng=4)
+    assert (hi - lo) > (hi_i - li)  # shared error widens the interval for a new protein
+
+
+def test_diagonal_cov_equals_se():
+    a = cal.fit_pooled(Y8, se=S8, tau_max=60)
+    b = cal.fit_pooled(Y8, cov=np.diag(S8 ** 2), tau_max=60)
+    assert np.allclose(a.post, b.post) and np.allclose(a.m_hat, b.m_hat)
+
+
+def test_shift_ratio_point_and_bootstrap():
+    rng = np.random.default_rng(0)
+    xy = rng.uniform(0, 5000, (20_000, 2))
+    x = rng.normal(1.0, 2.0, len(xy))
+    y = 1.0 + 0.5 * 2.0 + 1.5 * (x - 1.0) + rng.normal(0, 0.1, len(xy))
+    e = cal.shift_ratio(x, y, cal.spatial_blocks(xy, 500), n_boot=200, rng=1)
+    assert abs(e.d - (y.mean() - x.mean()) / x.std()) < 1e-9
+    assert abs(e.logr - np.log(y.std() / x.std())) < 1e-9
+    assert e.n_blocks == 100 and e.se_d > 0 and len(e.boot_mu_c) == 200
+
+
+def test_apply_correction_matches_direct_sampling():
+    rng = np.random.default_rng(0)
+    x = rng.normal(0, 1, 500)
+    d, lr = rng.normal(0.5, 0.2, 4000), rng.normal(0.2, 0.1, 4000)
+    mu, sd = rng.normal(0.1, 0.01, 4000), rng.normal(0.8, 0.01, 4000)
+    got = cal.apply_correction(x, mu, sd, d, lr)
+    direct = np.quantile(mu[None] + d[None] * sd[None] + np.exp(lr)[None] * (x[:, None] - mu[None]),
+                         [0.05, 0.5, 0.95], axis=1).T
+    assert np.abs(got - direct).max() < 0.01
+
+
+def test_heldout_estimate_diagonal_case():
+    """With independent errors the held out estimate is N(m, se_k^2 + tau^2) given the rest."""
+    se = np.full(10, 0.05)
+    y = np.random.default_rng(1).normal(0, 0.3, 10)
+    draws = cal.heldout_estimate_samples(y, np.diag(se ** 2), 0, n=200_000, rng=2)
+    f = cal.fit_pooled(y[1:], se=se[1:])
+    pred = f.predictive_samples(200_000, rng=3) + np.random.default_rng(4).normal(0, se[0], 200_000)
+    assert abs(draws.std() - pred.std()) < 0.01 and abs(draws.mean() - pred.mean()) < 0.01
+
+
+def test_anchor_removes_gain_on_log_scale():
+    rng = np.random.default_rng(0)
+    z = rng.normal(0, 1, 5000)
+    neg = rng.random(5000) < 0.5
+    y1 = np.log(np.exp(z) * 10.0)
+    y2 = np.log(np.exp(z) * 300.0)
+    assert np.allclose(cal.anchor(y1, neg), cal.anchor(y2, neg))

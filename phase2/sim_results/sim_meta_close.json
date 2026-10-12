@@ -1,0 +1,24 @@
+{
+  "cells": "/mnt/user-data/uploads/output-XETG00230__0086328__100153F1S__20260523__202324/cells.csv.gz",
+  "out": "sim_close",
+  "reps": 200,
+  "n_cells": 60000,
+  "proteins": 10,
+  "n_boot": 300,
+  "length_um": 150.0,
+  "blocks_um": "1000",
+  "fit_block_um": 1000.0,
+  "m_d": 0.5,
+  "tau_d": 0.03,
+  "m_r": 0.1823215567939546,
+  "tau_r": 0.01,
+  "n_intra": 2,
+  "intra_d": 1.0,
+  "intra_r": 0.6,
+  "seed": 2,
+  "n_cells_used": 60000,
+  "n_blocks": {
+    "1000.0": 170
+  },
+  "runtime_s": 1541.9663949012756
+}
