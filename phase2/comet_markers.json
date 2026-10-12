@@ -1,5 +1,5 @@
 {
- "_comment": "Shared proteins (reference names) -> COMET column in the registered per cell table. Fill in each column name from the regenerated COMET table. Negative cell types for anchoring come from phase2/negative_lineages.json; add a \"negative\" list here only to override one. CD68 is mostly intracellular; run with --exclude-from-pool CD68.",
+ "_comment": "Shared proteins (reference names) -> COMET column in the registered per cell table. Fill in each column name from the regenerated COMET table. Negative cell types for anchoring come from phase2/negative_lineages.json; add a \"negative\" list here only to override one. CD68 is mostly intracellular; run with --exclude-from-pool CD68. HLA-DR overrides the default (Fibroblast, NK, T cell): in the AMP reference more than a quarter of fibroblasts have HLA-DR CLR above 1 in the M (35%), T + F (32%) and T + B (52%, median 1.29) CTAPs, while T and NK cells have median 0 and at most 15% and 4% above 1 in every CTAP.",
  "CD3": {
   "column": "FILL_ME_CD3"
  },
@@ -25,7 +25,11 @@
   "column": "FILL_ME_CD68"
  },
  "HLA-DR": {
-  "column": "FILL_ME_HLADR"
+  "column": "FILL_ME_HLADR",
+  "negative": [
+   "T cell",
+   "NK"
+  ]
  },
  "CD31": {
   "column": "FILL_ME_CD31"
