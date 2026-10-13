@@ -66,7 +66,7 @@ def main():
     ap.add_argument("--xenium", required=True, help="QC filtered h5ad of one slide")
     ap.add_argument("--name", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--query-epochs", type=int, default=100)
+    ap.add_argument("--query-epochs", type=int, default=300)  # matches the reference; see train_reference.py
     ap.add_argument("--batch-size", type=int, default=256)
     ap.add_argument("--n-samples", type=int, default=25)
     ap.add_argument("--k", type=int, default=30)

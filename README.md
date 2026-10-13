@@ -74,7 +74,7 @@ Phase 2 imputes protein for every cell on the PsA slides, as input to the COMET 
 
 `bash slurm/submit_phase2.sh` chains all three (preprocessing and reference training run in parallel; each slide's mapping waits for both). `ONLY=100153F1S` limits it to one slide, `SKIP_PREPROCESS=1` reuses preprocessed files, and an existing reference is reused unless `FORCE_TRAIN=1`.
 
-The slide is mapped exactly like the Phase 1 held out donors: scArches query training with protein unobserved, the slide as its own batch, and protein read out as if measured in the reference's sequencing pools. Gene symbols renamed since the reference was built are matched through their older names. The mapping reads the annotated file from the PsA clustering step when it exists, so each cell carries both its transferred AMP label and the slide's own label.
+Phase 2 trains the reference and maps each slide for 300 epochs. In Phase 1 fold 2, 300 epochs converged where 100 had not quite, and within cell type accuracy rose in endothelial (+0.07) and B cells (+0.04) without falling elsewhere; the 300 epoch fold took 1 h 39 min. The slide is mapped exactly like the Phase 1 held out donors: scArches query training with protein unobserved, the slide as its own batch, and protein read out as if measured in the reference's sequencing pools. Gene symbols renamed since the reference was built are matched through their older names. The mapping reads the annotated file from the PsA clustering step when it exists, so each cell carries both its transferred AMP label and the slide's own label.
 
 Preprocessing writes to `$PSA_OUT` (default `$PHASE2/preprocessing`), so files already in the Xenium run folders are never overwritten. Per slide, `$PHASE2/<slide>/` holds:
 

@@ -33,7 +33,9 @@ def main():
     ap.add_argument("--work", required=True, help="folder with ref_panel.h5ad")
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch-key", default="sequencing_pool")
-    ap.add_argument("--max-epochs", type=int, default=100)
+    # 300: in Phase 1 fold 2, 300 epochs converged (100 had not quite) and raised within cell
+    # type accuracy in endothelial and B cells without lowering it elsewhere
+    ap.add_argument("--max-epochs", type=int, default=300)
     ap.add_argument("--batch-size", type=int, default=256)
     ap.add_argument("--n-latent", type=int, default=20)
     ap.add_argument("--subsample", type=float, default=1.0, help="fraction of cells (smoke tests only)")
