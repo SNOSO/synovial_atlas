@@ -7,7 +7,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --gres=gpu:a100-40gb:1
-#SBATCH --mem=96G
+#SBATCH --mem=78G
 #SBATCH --output=synatlas_p2_map_%j.out
 #SBATCH --error=synatlas_p2_map_%j.err
 #SBATCH --mail-type=END,FAIL
