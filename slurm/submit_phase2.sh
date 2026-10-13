@@ -16,13 +16,24 @@ done
 [ -n "$slides" ] || { echo "no slide matches ONLY=$ONLY"; exit 1; }
 names=$(for e in $slides; do printf '%s ' "${e%%:*}"; done)
 
+# a job of this name already queued or running? (prevents duplicates when this script is run twice)
+active() { command -v squeue >/dev/null && squeue -u "$USER" -h -n "$1" -o %A | head -1; }
+
 dep_pre=()
-if [ "${SKIP_PREPROCESS:-0}" != 1 ]; then
+pre=""
+if [ "${SKIP_PREPROCESS:-0}" != 1 ] && [ -n "$(active synatlas_p2_preprocess)" ]; then
+    pre=$(active synatlas_p2_preprocess)
+    echo "preprocess  $pre  (already queued or running; reusing it)"
+elif [ "${SKIP_PREPROCESS:-0}" != 1 ]; then
     pre=$(SLIDE_NAMES="$names" sbatch --parsable ${acct[@]+"${acct[@]}"} --export=ALL slurm/psa_preprocess.sbatch)
     echo "preprocess  $pre  ($names)"
     dep_pre=(--dependency=afterok:$pre)
 fi
-if [ -f "$PHASE2/reference/proteins.json" ] && [ "${FORCE_TRAIN:-0}" != 1 ]; then
+if [ -n "$(active synatlas_p2_reference)" ]; then
+    ref=$(active synatlas_p2_reference)
+    echo "reference   $ref  (already queued or running; reusing it, not training a second one)"
+    dep_ref=($ref)
+elif [ -f "$PHASE2/reference/proteins.json" ] && [ "${FORCE_TRAIN:-0}" != 1 ]; then
     echo "reference   exists at $PHASE2/reference (FORCE_TRAIN=1 to retrain)"
     dep_ref=()
 else

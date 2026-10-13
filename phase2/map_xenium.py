@@ -85,6 +85,7 @@ def main():
     with open(os.path.join(args.reference, "proteins.json")) as f:
         meta = json.load(f)
     proteins, batch_key = meta["proteins"], meta["batch_key"]
+    run_id = meta.get("reference_run_id")  # read now, with the model; checked again at the end
     model_dir = os.path.join(args.reference, "model_ref")
     # the reference's gene names and order, read from the saved model (adata is not touched)
     ref_vars = list(scvi.model.TOTALVI.prepare_query_anndata(
@@ -118,6 +119,10 @@ def main():
     totalvi, totalvi_sd = impute_protein(vq, q, meta["train_batches"], args.n_samples, len(proteins))
     lat = vq.get_latent_representation(q).astype(np.float32)
     rc = ad.read_h5ad(os.path.join(args.reference, "reference_cells.h5ad"))
+    if run_id is not None and rc.uns.get("reference_run_id") != run_id:
+        raise SystemExit(f"{args.reference} was rewritten by another training run while this slide was being "
+                         f"mapped (run {run_id} at the start, {rc.uns.get('reference_run_id')} now); the model "
+                         "and the reference latent coordinates no longer match. Rerun the mapping.")
     labels = {"state": rc.obs["cluster_number"].astype(str).to_numpy(),
               "cell_type": rc.obs["cell_type"].astype(str).to_numpy()}
     conf, knn_mean, knn_sd = knn_transfer(rc.obsm["latent"], labels, lat, args.k,
@@ -151,7 +156,8 @@ def main():
               "median_counts": float(np.median(np.asarray(q.X.sum(1)).ravel())),
               "transferred_cell_types": pd.Series(conf["pred_cell_type"]).value_counts().to_dict(),
               "median_state_agreement": float(np.median(conf["agree_state"])),
-              "median_knn_dist_pct": float(np.median(conf["knn_dist_pct"])), "scvi": str(scvi.__version__)}
+              "median_knn_dist_pct": float(np.median(conf["knn_dist_pct"])), "scvi": str(scvi.__version__),
+              "reference_run_id": run_id}
     with open(os.path.join(args.out, "mapping_report.json"), "w") as f:
         json.dump(report, f, indent=1, default=str)
     log(f"wrote {args.out}: transferred cell types {report['transferred_cell_types']}; median neighbor "

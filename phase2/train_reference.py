@@ -17,6 +17,7 @@ import json
 import os
 import sys
 import time
+import uuid
 
 import numpy as np
 import pandas as pd
@@ -72,8 +73,12 @@ def main():
     pd.concat({"reference": hist}).to_csv(os.path.join(args.out, "history.csv"))
     log(f"trained {len(model.history['elbo_train'])} epochs")
 
+    # one ID per training run, stored with the latent coordinates and in proteins.json, so a
+    # mapping job can tell if the reference folder was rewritten by another run meanwhile
+    run_id = uuid.uuid4().hex
     cells = ad.AnnData(obs=ref.obs[["sample", "donor", "cell_type", "cluster_number", "cluster_name",
                                     "CTAP", args.batch_key]].copy())
+    cells.uns["reference_run_id"] = run_id
     cells.obsm["latent"] = model.get_latent_representation(ref).astype(np.float32)
     cells.obsm["protein_clr"] = ref.obsm["protein_clr"][proteins].astype(np.float32)
     cells.write_h5ad(os.path.join(args.out, "reference_cells.h5ad"))
@@ -82,7 +87,8 @@ def main():
             "encoding_gene": dict(ref.uns.get("encoding_gene", {})),
             "n_cells": int(ref.n_obs), "n_donors": int(ref.obs.donor.nunique()),
             "epochs": len(model.history["elbo_train"]), "max_epochs": args.max_epochs,
-            "scvi": str(scvi.__version__), "seed": args.seed}
+            "scvi": str(scvi.__version__), "seed": args.seed, "reference_run_id": run_id,
+            "slurm_job": os.environ.get("SLURM_JOB_ID", "")}
     with open(os.path.join(args.out, "proteins.json"), "w") as f:
         json.dump(meta, f, indent=1)
     log(f"wrote {args.out}")
