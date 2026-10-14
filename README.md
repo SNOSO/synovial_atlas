@@ -106,6 +106,23 @@ python phase2/comet_diagnostics.py all --slide 100153F1S --slide PSRGEN_051_023P
 
 `comet_table.py` subtracts autofluorescence interpolated to each marker's cycle by default. With `--af-correction fitted --labels <slide>/imputed_totalvi.parquet` it subtracts a robust line fitted per marker in the calibration's anchor cells instead: each half of a 1000 µm checkerboard is corrected with the line fitted on the other half (what `comet_diagnostics.py affit` scores). That run writes `<slide>_comet_registered_affit.parquet` and the other outputs with `_affit` beside the default ones, so `--comet` can point the comparison, distributions and calibration at either table. The fitted values depend on the AMP transfer, which chooses the anchor cells. The fitted line runs through the middle of the negative cells, so about half of them fall below 0: read that table unclipped (`--comet-unclipped` in `cite_vs_comet.py`, `comet_distributions.py` and `calibrate_slide.py`). The figures then rank the values as they are for the AUC and draw them on an asinh scale whose cofactor is each marker's robust SD (MAD × 1.4826) in its anchor cells. `calibrate_slide.py --comet-background asinh` calibrates on asinh((COMET − b) / c), with b and c the anchor cells' median and robust SD, read unclipped and never floored. The negative cells then spread around 0, where the negative-median background puts half of them at its floor.
 
+**Autofluorescence correction: interpolated is the default, fitted a sensitivity analysis.** The fitted slopes exceed 1 in 19 of 20 marker and slide pairs, so the interpolated correction leaves extra signal in autofluorescent cells. On 100153F1S the fitted AUC gains hold whichever non-expressing lineage is left out (`comet_diagnostics.py leaveout`), except CD45's, a small net of a gain against vascular cells and a loss against stromal ones. On PSRGEN they come mostly from vascular cells moving down: without vascular cells, the gain for CD3 goes from +0.033 to +0.015, for CD45 from +0.043 to +0.018 and for CD68 from +0.026 to +0.001, and with stromal cells left out the fit lowers HLA-DR's AUC from 0.66 to 0.59. The fit also makes COMET depend on the AMP transfer. Under the asinh calibration the two corrections give τ within 0.03 of each other, so the choice matters for the descriptive figures and AUCs, not the calibration.
+
+**Calibration runs.** All use `--exclude-from-pool CD68 --fit-min-transcripts 100 --fit-min-agreement 0.8`; `<imputation>` is `totalvi` or `knn_mean`, and each folder holds its report, tables and `fig_calibration_<folder>.png` (COMET with the imputed values before and after correction).
+
+| Role | Folder | COMET scale (`--comet-background`) |
+|---|---|---|
+| Primary | `<slide>/calibration_asinh_<imputation>` | `asinh`: asinh((COMET − b) / c), unclipped, b and c the anchor cells' median and robust SD |
+| Sensitivity | `<slide>/calibration_bg_<imputation>` | `negative-median`: log1p(COMET minus the anchor cells' median), floored at 0, which puts half of each marker's negative cells at the floor |
+| Sensitivity | `<slide>/calibration_floor_<imputation>` | `none`: log1p(COMET), the floor kept |
+| Sensitivity (fitted autofluorescence) | `<slide>/calibration_affit_asinh_<imputation>` | `asinh`, on the `_affit` table |
+
+The other folders (`calibration_<imputation>` without a prefix, `*_bg_unclipped_*`, `*_affit_bg_unclipped_*`) are earlier checks. The primary run:
+
+```bash
+python phase2/calibrate_slide.py --imputed <slide>/imputed_totalvi.parquet --comet <slide>/comet/<slide>_comet_registered.parquet --markers phase2/comet_markers.json --exclude-from-pool CD68 --comet-background asinh --fit-min-transcripts 100 --fit-min-agreement 0.8 --out <slide>/calibration_asinh_totalvi
+```
+
 ## Running on Alpine
 
 1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).

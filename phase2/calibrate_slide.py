@@ -3,7 +3,11 @@
     python phase2/calibrate_slide.py \
         --imputed work/phase2/100153F1S/imputed_totalvi.parquet \
         --comet 100153F1S_comet_registered.parquet --markers phase2/comet_markers.json \
-        --out work/phase2/100153F1S/calibration_totalvi
+        --exclude-from-pool CD68 --comet-background asinh --fit-min-transcripts 100 \
+        --fit-min-agreement 0.8 --out work/phase2/100153F1S/calibration_asinh_totalvi
+
+    (the primary calibration; --comet-background negative-median and none, the floor kept,
+    are its sensitivity analyses)
 
 Inputs
   --imputed  one row per cell from phase2/map_xenium.py: cell_id, x, y (um), pred_cell_type,
@@ -70,7 +74,7 @@ autofluorescence; this option reads <column>_raw minus <column>_af instead, so c
 autofluorescence keep their negative values until the background step (negative-median) or the
 log (floored there).
 
-asinh background (--comet-background asinh). The negative-median background floors at 0 before
+asinh background (--comet-background asinh; the primary calibration). The negative-median background floors at 0 before
 the log, so half of every marker's negative cells sit at that floor in every run, and that point
 mass weighs on the shift and the ratio. This option reads COMET unclipped (<column>_raw minus
 <column>_af, as --comet-unclipped) and takes asinh((COMET - b) / c) instead, b and c the median and
