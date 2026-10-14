@@ -74,7 +74,8 @@ def main():
     gene = {short_name(p): g for p, g in ENCODING_GENE.items()}
     genes = sorted({gene[p] for p in prots if p in gene})
     counts = read_counts(args.counts, genes, d["cell_id"].to_numpy())
-    report = {"n_comet_cells": int(len(cm)), "n_joined_with_mapping": int(len(d)),
+    report = {"tile_um": args.tile_um, "min_transcripts": args.min_transcripts,
+              "n_comet_cells": int(len(cm)), "n_joined_with_mapping": int(len(d)),
               # checks 2 and 3 need the encoding gene on the Xenium panel (PTPRC and the HLA-DR
               # genes are not on Xenium Prime 5K), so these proteins rely on check 4 alone
               "no_encoding_gene_on_panel": [p for p in prots if gene.get(p) not in counts]}
