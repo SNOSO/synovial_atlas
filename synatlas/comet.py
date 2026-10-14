@@ -19,10 +19,11 @@ cell), and an inner zone (cell pixels within inner_um of its own nucleus). Ring 
 nucleus, outer = cell minus inner: the outer part of a nuclear expansion cell is where spill-over
 from neighbors lands, so lining cells can be checked on the inner signal.
 
-Autofluorescence. COMET images it in each filter before the first cycle and after the last, and
-comet_table.py interpolates it to each marker's cycle. Its fitted correction subtracts a robust
-line through the marker's anchor cells instead (crossfit_line), fitted on one half of the tissue
-and applied to the other.
+Background. COMET images each filter's background twice, before the first cycle and after the
+final elution (the *_AF and *_End_AF background images; the end image is 1.33 to 1.49 times the
+start), and comet_table.py interpolates between them to each marker's cycle. Its fitted and
+weighted versions take a robust line or weight through the marker's anchor cells instead
+(crossfit_line), fitted on one half of the tissue and applied to the other.
 """
 import json
 import xml.etree.ElementTree as ET

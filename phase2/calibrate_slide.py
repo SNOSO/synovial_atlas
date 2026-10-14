@@ -71,9 +71,9 @@ cells its anchor uses, then floors at 0 and takes log1p. The COMET anchor is the
 within half the gap between the two middle negative cells), and the shift compares imputed values with the signal above each marker's floor
 rather than with log intensity relative to the negative cells.
 
-Unclipped COMET (--comet-unclipped). comet_table.py floors each marker at 0 after subtracting
-autofluorescence; this option reads <column>_raw minus <column>_af instead, so cells below their
-autofluorescence keep their negative values until the background step (negative-median) or the
+Unclipped COMET (--comet-unclipped). comet_table.py floors each marker at 0 after subtracting the
+background (the background images, start and after final elution); this option reads <column>_raw
+minus <column>_af instead, so cells below their background keep their negative values until the background step (negative-median) or the
 log (floored there).
 
 asinh background (--comet-background asinh, the default; the primary calibration). The negative-median background floors at 0 before

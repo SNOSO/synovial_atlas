@@ -275,7 +275,9 @@ def test_comet_table_autofluorescence_corrections(tmp_path):
     measures the same raw values, recovers each line in the anchor cells, corrects each half of the
     checkerboard with the other half's line, and removes the offset in the nucleus too; the start
     image run (_afstart) subtracts the start image, and --af-columns writes both images, from which
-    the default run's interpolation is (1 - w) start + w end."""
+    the default run's interpolation is (1 - w) start + w end; the end run (_afend) subtracts the end
+    image from cycle 8 on; the weighted run (_afweighted) subtracts start + w (end - start) with each
+    half's w fitted on the other half."""
     import json
     import subprocess
     import pandas as pd
@@ -336,7 +338,8 @@ def test_comet_table_autofluorescence_corrections(tmp_path):
             "--raw-dir", str(raw_dir), "--level", "1", "--matches", str(tmp_path / "matches.csv"),
             "--matches-level", "1", "--xenium-um-per-px", "1", "--out", str(out)]
     for extra in ([], ["--af-correction", "fitted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"],
-                  ["--af-correction", "start", "--af-columns"]):
+                  ["--af-correction", "start", "--af-columns"], ["--af-correction", "end"],
+                  ["--af-correction", "weighted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"]):
         r = subprocess.run(base + extra, capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
 
@@ -377,6 +380,20 @@ def test_comet_table_autofluorescence_corrections(tmp_path):
         np.testing.assert_array_equal(d2[f"{col}_af"], d2[f"comet_{f}_AF"])        # the start image itself
         np.testing.assert_array_equal(d2[col], np.maximum(d2[f"{col}_raw"] - d2[f"{col}_af"], 0))
         np.testing.assert_allclose(d0[f"{col}_af"], (1 - k / 18) * d2[f"comet_{f}_AF"] + k / 18 * d2[f"comet_{f}_End_AF"])
+
+    d3, d4 = pd.read_parquet(out / "S_comet_registered_afend.parquet"), pd.read_parquet(out / "S_comet_registered_afweighted.parquet")
+    r4 = json.load(open(out / "comet_report_afweighted.json"))
+    assert json.load(open(out / "comet_report_afend.json"))["af_end_from_cycle"] == 8
+    for prot, cname in comet.SHARED.items():
+        col, (f, k) = f"comet_{prot}", cycle[cname]
+        start_img, end_img = d2[f"comet_{f}_AF"].to_numpy(), d2[f"comet_{f}_End_AF"].to_numpy()
+        np.testing.assert_array_equal(d3[f"{col}_af"], end_img if k >= 8 else d0[f"{col}_af"])
+        np.testing.assert_array_equal(d3[col], np.maximum(d3[f"{col}_raw"] - d3[f"{col}_af"], 0))
+        wt = r4["autofluorescence"][prot]["weight"]
+        for h in (0, 1):
+            np.testing.assert_allclose(d4[f"{col}_af"][half == h], start_img[half == h] + wt[f"applied_to_half_{h}"]["w"]
+                                       * (end_img - start_img)[half == h])
+        np.testing.assert_array_equal(d4[f"{col}_raw"], d0[f"{col}_raw"])
 
 
 def test_asinh_cofactor_is_the_anchor_cells_robust_sd():

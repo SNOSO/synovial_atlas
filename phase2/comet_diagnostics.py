@@ -40,12 +40,14 @@ the slow ones, autofluorescence and copy):
     anchors          each marker's anchor cells by their lineage (AMP transfer): median left after the
                      interpolated and after the fitted correction, autofluorescence level and slope per
                      lineage, and the spread across lineages under each (needs the _affit table too)
-    leaveout         COMET AUC under both corrections (unclipped) with each non-expressing lineage left
-                     out in turn (needs the _affit table too)
-    endaf            end against start autofluorescence per filter, overall and by lineage, and a test
-                     for antibody left in the end image (HuC5 and the late Cy5 markers, TRITC as the
-                     control; needs the _afstart table built with --af-columns, and comet_extra for HuC5)
-    startauc         COMET AUC with the start autofluorescence image subtracted (the _afstart table)
+    leaveout         COMET AUC under the interpolated correction and each sensitivity version whose table
+                     exists (fitted, weighted, end, start; unclipped) with each non-expressing lineage left
+                     out in turn, and the end image version's decision rule
+    endaf            the end background image (after the final elution) against the start one per filter,
+                     overall and by lineage; a test for antibody left in the end image (HuC5 and the late
+                     Cy5 markers, TRITC as the control); and the background each marker's cycle implies
+                     (needs the _afstart table built with --af-columns, and comet_extra for HuC5)
+    startauc         COMET AUC with the start background image subtracted (the _afstart table)
                      next to the interpolated correction, clipped and unclipped
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
@@ -105,6 +107,10 @@ class Slide:
         self.raw_dir = os.path.join(self.dir, "comet_level1")
         self.xenium_dir = os.path.join(self.dir, "xenium")
         self.registration_path = os.path.join(self.dir, "comet", "registration.json")
+
+    def variant_path(self, tag):
+        """A sensitivity version of the table (comet_table.py --af-correction; tag affit, afend, ...)."""
+        return os.path.join(self.dir, "comet", f"{self.name}_comet_registered_{tag}.parquet")
 
     def cells(self, genes=(), scored_only=False):
         """COMET cells with the slide's labels and the AMP transfer (lin, amp_lin added), optionally
@@ -734,41 +740,57 @@ def anchors(slides, out, min_cells=200):
 
 # ----------------------------------------------------------------------------- leaveout
 
+VARIANTS = {"fitted": "affit", "weighted": "afweighted", "end": "afend", "start": "afstart"}
+
+
 def leaveout(slides, out, min_cells=100):
-    """COMET AUC under the interpolated and the fitted correction (both unclipped), with all the
-    non-expressing cells and with each of their lineages (the slide's own) left out in turn. A fitted
-    gain that shrinks when one lineage is left out came from that lineage reading low."""
+    """COMET AUC under the interpolated correction and under each sensitivity version whose table
+    exists (comet_table.py --af-correction fitted, weighted, end, start), all unclipped, with all the
+    non-expressing cells and with each of their lineages (the slide's own) left out in turn. A gain
+    that shrinks when one lineage is left out came from that lineage reading low. The end image
+    version's decision rule, set before its results: it becomes the default if, on both slides, every
+    marker's AUC is within 0.01 of the interpolated one or above it, with all the non-expressing cells
+    and with each of their lineages left out."""
     rows = []
     for s in slides:
-        if not os.path.exists(s.affit_path):
-            print(f"{s.name}: no fitted table at {s.affit_path}; skipped")
+        tables = {v: s.variant_path(t) for v, t in VARIANTS.items() if os.path.exists(s.variant_path(t))}
+        if not tables:
+            print(f"{s.name}: no sensitivity tables; skipped")
             continue
         d = s.cells()
         cols = [c for _, c, _ in PROTEINS.values()]
-        fit = pd.read_parquet(s.affit_path, columns=["cell_id"] + [f"{c}{x}" for c in cols for x in ("_raw", "_af")])
-        fit = fit.set_index("cell_id").reindex(d["cell_id"])
+        alt = {}
+        for v, path in tables.items():
+            t = pd.read_parquet(path, columns=["cell_id"] + [f"{c}{x}" for c in cols for x in ("_raw", "_af")])
+            t = t.set_index("cell_id").reindex(d["cell_id"])
+            alt[v] = {c: (t[f"{c}_raw"] - t[f"{c}_af"]).to_numpy(float) for c in cols}
         lin = d["lin"].to_numpy()
         for prot, (_, col, _) in PROTEINS.items():
             pos, scored = groups(d, prot)
             p_, n_ = pos & scored, ~pos & scored
             vi = (d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy(float)
-            vf = (fit[f"{col}_raw"] - fit[f"{col}_af"]).to_numpy(float)
             for left in [None] + [g for g in LINEAGES if (n_ & (lin == g)).sum() >= min_cells]:
                 nn = n_ & (lin != left) if left else n_
-                ai, fi = mask_auc(vi, p_, nn)[0], mask_auc(vf, p_, nn)[0]
-                rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot), "left_out": left or "none",
-                             "n_expressing": int(p_.sum()), "n_rest": int(nn.sum()), "auc_interpolated": ai,
-                             "auc_fitted": fi, "fitted_gain": fi - ai})
+                ai = mask_auc(vi, p_, nn)[0]
+                for v in alt:
+                    av = mask_auc(alt[v][col], p_, nn)[0]
+                    rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot), "variant": v,
+                                 "left_out": left or "none", "n_expressing": int(p_.sum()), "n_rest": int(nn.sum()),
+                                 "auc_interpolated": ai, "auc_variant": av, "gain": av - ai})
     if not rows:
         return
     df = write(pd.DataFrame(rows), out, "auc_leave_one_lineage_out.csv")
-    for (sl, prot), g in df.groupby(["slide", "protein"], sort=False):
-        base = g[g["left_out"] == "none"].iloc[0]
-        rest = g[g["left_out"] != "none"]
-        if len(rest):
-            lo = rest.loc[rest["fitted_gain"].idxmin()]
-            print(f"{sl} {prot}: fitted gain {base.fitted_gain:+.3f} with all non-expressing cells, "
-                  f"{lo.fitted_gain:+.3f} without {lo.left_out} (AUC {lo.auc_interpolated:.3f} to {lo.auc_fitted:.3f})")
+    for (v, sl), g in df.groupby(["variant", "slide"], sort=False):
+        base, worst = g[g["left_out"] == "none"], g.loc[g["gain"].idxmin()]
+        print(f"{sl} {v}: gain {base['gain'].min():+.3f} to {base['gain'].max():+.3f} with all non-expressing cells; "
+              f"lowest {worst['gain']:+.3f} ({worst['protein']}, {worst['left_out']} left out)")
+    end = df[df["variant"] == "end"]
+    if len(end) and end["slide"].nunique() == len(slides):
+        worst = end.loc[end["gain"].idxmin()]
+        print(f"end image decision rule (every AUC within 0.01 of the interpolated one or above, both slides, each "
+              f"lineage left out): {'met' if (end['gain'] >= -0.01).all() else 'not met'}; lowest "
+              f"{worst['gain']:+.3f} ({worst['slide']}, {worst['protein']}, {worst['left_out']} left out)")
+
 
 # ------------------------------------------------------------------------------- endaf
 
@@ -776,7 +798,7 @@ LATE_CY5 = ["CD20", "CD8a", "CD3", "CD68"]               # the shared Cy5 marker
 
 
 def endaf(slides, out):
-    """The end autofluorescence image (after the last elution and quenching) against the start one
+    """The end background image (after the final elution and quenching) against the start one
     (before the first cycle). Per filter, the median ratio of end to start in each cell, overall and by
     the slide's own lineage. Then a test for antibody the elutions left behind in the end image: in
     Cy5, how the end image follows HuC5 (cycle 17, the last stain) and the start image, per cell and
@@ -834,16 +856,19 @@ def endaf(slides, out):
         corr.append(row)
         chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml")).set_index("name")
         cycles = chans["cycle"]
-        for prot, (_, col, _) in PROTEINS.items():
+        def implied(prot, m, cells):
+            col = PROTEINS[prot][1]
             channel = comet.SHARED[col[len("comet_"):]]
             f, k = chans.loc[channel, "filter"], int(cycles[channel])
-            m, _ = anchor_negatives(d, col[len("comet_"):])
             b = huber_fit(d[f"{col}_af"].to_numpy(float)[m], d[f"{col}_raw"].to_numpy(float)[m])[1]
-            r = float(np.median(end[f][m] / start[f][m]))
-            w = k / 18
-            trajectory.append({"slide": s.name, "protein": prot, "filter": f, "cycle": k, "straight_line_share": w,
-                               "slope": b, "anchor_end_over_start": r,
+            r, w = float(np.median(end[f][m] / start[f][m])), k / 18
+            trajectory.append({"slide": s.name, "protein": prot, "cells": cells, "filter": f, "cycle": k,
+                               "straight_line_share": w, "slope": b, "anchor_end_over_start": r,
                                "implied_share_of_rise": (b * (1 + w * (r - 1)) - 1) / (r - 1)})
+        for prot, (_, col, _) in PROTEINS.items():
+            implied(prot, anchor_negatives(d, col[len("comet_"):])[0], "anchor cells")
+        implied("HLA-DR", np.isin(d["type"].to_numpy(), AF_NEGATIVE["HLA-DR"]),   # a second set of negatives
+                "plasma cells and pericytes (slide labels)")
         for m in LATE_CY5:
             col = PROTEINS[m][1]
             pos, scored = groups(d, m)
@@ -868,7 +893,7 @@ def endaf(slides, out):
 # ----------------------------------------------------------------------------- startauc
 
 def startauc(slides, out):
-    """COMET AUC with the start autofluorescence image subtracted (the COMET paper's baseline,
+    """COMET AUC with the start background image subtracted (the COMET paper's baseline,
     comet_table.py --af-correction start) next to the interpolated correction: clipped at 0 as the
     tables store it, and unclipped."""
     rows = []
