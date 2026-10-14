@@ -2,6 +2,7 @@ import os
 import sys
 
 import numpy as np
+import pytest
 from scipy import stats
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -106,7 +107,7 @@ def test_anchor_removes_gain_on_log_scale():
     assert np.allclose(cal.anchor(y1, neg), cal.anchor(y2, neg))
 
 
-def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100):
+def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_ext=".csv"):
     """Synthetic slide where most cells labeled T or NK are really myeloid cells (HLA-DR high on
     COMET). Without depth: 52% of them, all with low label agreement. With depth: 1,500 with low
     agreement but normal depth, and 1,500 confidently labeled but near empty (40 transcripts),
@@ -149,15 +150,16 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100):
         if p != "CD44":  # CD44 stays unmeasured
             comet[f"{p}_int"] = np.expm1(2.0 + 1.5 * z + rng.normal(0, 0.2, n))  # gain: +2 on log1p
     imp.to_csv(tmp_path / "imp.csv", index=False)
-    comet.to_csv(tmp_path / "comet.csv", index=False)
+    comet_path = tmp_path / f"comet{comet_ext}"
+    comet.to_parquet(comet_path, index=False) if comet_ext == ".parquet" else comet.to_csv(comet_path, index=False)
     markers = {"HLA-DR": {"column": "HLA-DR_int", "negative": ["T cell", "NK"]},
                "CD3": {"column": "CD3_int", "negative": ["Myeloid", "B cell", "Fibroblast"]},
                "CD68": {"column": "CD68_int", "negative": ["T cell", "NK", "B cell"]}}
     (tmp_path / "markers.json").write_text(json.dumps(markers))
-    out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}"
+    out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}{comet_ext}"
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, os.path.join(repo, "phase2", "calibrate_slide.py"),
-                        "--imputed", str(tmp_path / "imp.csv"), "--comet", str(tmp_path / "comet.csv"),
+                        "--imputed", str(tmp_path / "imp.csv"), "--comet", str(comet_path),
                         "--markers", str(tmp_path / "markers.json"), "--out", str(out), "--n-boot", "60",
                         "--min-label-agreement", str(min_agree), "--min-anchor-transcripts", str(min_tx)],
                        capture_output=True, text=True)
@@ -194,4 +196,12 @@ def test_runner_depth_floor_and_confidence_both_needed(tmp_path):
     no_conf, _ = _run_calibration_runner(tmp_path, 0.0, depth=True)
     for r in (no_depth, no_conf):
         assert r["anchors"]["HLA-DR"]["comet_offset"] > a["comet_offset"] + 2.0
-    assert (tmp_path / "out_0.8_True_100" / "anchors.csv").exists()
+    assert (tmp_path / "out_0.8_True_100.csv" / "anchors.csv").exists()
+
+
+def test_runner_reads_a_parquet_comet_table(tmp_path):
+    # phase2/comet_table.py writes parquet; the result must not depend on the format
+    rep_csv, _ = _run_calibration_runner(tmp_path, 0.8, depth=True)
+    rep_pq, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, comet_ext=".parquet")
+    for p in ("HLA-DR", "CD3", "CD68"):
+        assert rep_pq["anchors"][p]["comet_offset"] == pytest.approx(rep_csv["anchors"][p]["comet_offset"])

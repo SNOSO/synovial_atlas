@@ -1,37 +1,37 @@
 {
- "_comment": "Shared proteins (reference names) -> COMET column in the registered per cell table. Fill in each column name from the regenerated COMET table. Negative cell types for anchoring come from phase2/negative_lineages.json; add a \"negative\" list here only to override one. CD68 is mostly intracellular; run with --exclude-from-pool CD68. HLA-DR overrides the default (Fibroblast, NK, T cell): in the AMP reference more than a quarter of fibroblasts have HLA-DR CLR above 1 in the M (35%), T + F (32%) and T + B (52%, median 1.29) CTAPs, while T and NK cells have median 0 and at most 15% and 4% above 1 in every CTAP.",
+ "_comment": "Shared proteins (reference names) -> COMET column in the registered per cell table. Columns are those phase2/comet_table.py writes: whole cell mean, autofluorescence subtracted. Negative cell types for anchoring come from phase2/negative_lineages.json; add a \"negative\" list here only to override one. CD68 is mostly intracellular; run with --exclude-from-pool CD68. HLA-DR overrides the default (Fibroblast, NK, T cell): in the AMP reference more than a quarter of fibroblasts have HLA-DR CLR above 1 in the M (35%), T + F (32%) and T + B (52%, median 1.29) CTAPs, while T and NK cells have median 0 and at most 15% and 4% above 1 in every CTAP.",
  "CD3": {
-  "column": "FILL_ME_CD3"
+  "column": "comet_CD3"
  },
  "CD4": {
-  "column": "FILL_ME_CD4"
+  "column": "comet_CD4"
  },
  "CD8a": {
-  "column": "FILL_ME_CD8"
+  "column": "comet_CD8a"
  },
  "CD14": {
-  "column": "FILL_ME_CD14"
+  "column": "comet_CD14"
  },
  "CD20": {
-  "column": "FILL_ME_CD20"
+  "column": "comet_CD20"
  },
  "CD45(2D1)": {
-  "column": "FILL_ME_CD45"
+  "column": "comet_CD45(2D1)"
  },
  "CD56": {
-  "column": "FILL_ME_CD56"
+  "column": "comet_CD56"
  },
  "CD68": {
-  "column": "FILL_ME_CD68"
+  "column": "comet_CD68"
  },
  "HLA-DR": {
-  "column": "FILL_ME_HLADR",
+  "column": "comet_HLA-DR",
   "negative": [
    "T cell",
    "NK"
   ]
  },
  "CD31": {
-  "column": "FILL_ME_CD31"
+  "column": "comet_CD31"
  }
 }

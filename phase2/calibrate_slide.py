@@ -2,7 +2,7 @@
 
     python phase2/calibrate_slide.py \
         --imputed work/phase2/100153F1S/imputed_totalvi.parquet \
-        --comet 100153F1S_comet_registered.csv --markers phase2/comet_markers.json \
+        --comet 100153F1S_comet_registered.parquet --markers phase2/comet_markers.json \
         --out work/phase2/100153F1S/calibration_totalvi
 
 Inputs
@@ -119,7 +119,7 @@ def main():
     rng = np.random.default_rng(args.seed)
 
     imp = read_table(args.imputed)
-    comet = pd.read_csv(args.comet)
+    comet = read_table(args.comet)
     markers = {k: v for k, v in json.load(open(args.markers)).items() if not k.startswith("_")}
     # columns that describe cells rather than proteins; any other numeric column is a protein
     meta_cols = {"cell_id", "x", "y", "pred_cell_type", "pred_state", "agree_state", "agree_cell_type",

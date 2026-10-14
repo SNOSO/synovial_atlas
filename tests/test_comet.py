@@ -1,0 +1,137 @@
+"""COMET measurement: compartments on a synthetic image, tile reassembly, registration, jobfile."""
+import os
+import sys
+import textwrap
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas import comet  # noqa: E402
+
+
+def square(x0, y0, x1, y1):
+    """Closed square polygon on half-integer coordinates, so it holds pixel centers x0..x1."""
+    return np.array([[x0 - .5, y0 - .5], [x1 + .5, y0 - .5], [x1 + .5, y1 + .5], [x0 - .5, y1 + .5],
+                     [x0 - .5, y0 - .5]])
+
+
+def concat(polys):
+    lens = np.array([len(p) for p in polys])
+    ends = np.cumsum(lens)
+    return np.vstack(polys), (ends - lens, ends)
+
+
+def brute_force(cells, nuclei, inner_px, img):
+    """Expected sums from explicit pixel sets (cells and nuclei given as inclusive boxes)."""
+    H, W = img.shape[1:]
+    yy, xx = np.mgrid[:H, :W]
+    out = []
+    for (cx0, cy0, cx1, cy1), (nx0, ny0, nx1, ny1) in zip(cells, nuclei):
+        cell = (xx >= cx0) & (xx <= cx1) & (yy >= cy0) & (yy <= cy1)
+        nuc = cell & (xx >= nx0) & (xx <= nx1) & (yy >= ny0) & (yy <= ny1)
+        ny, nx = np.nonzero(nuc)
+        d = np.sqrt((yy[..., None] - ny) ** 2 + (xx[..., None] - nx) ** 2).min(-1)
+        inner = cell & (d <= inner_px)
+        out.append({k: (m.sum(), img[:, m].sum(1)) for k, m in
+                    (("cell", cell), ("nucleus", nuc), ("inner", inner))})
+    return out
+
+
+@pytest.mark.parametrize("inner_px", [0.0, 2.0, 3.5])
+def test_measure_matches_brute_force_across_tile_rows(inner_px):
+    rng = np.random.default_rng(0)
+    H, W, T = 70, 96, 32                                 # three tile rows, the last one partial
+    img = rng.integers(0, 1000, size=(2, H, W)).astype(np.uint16)
+    cells = [(10, 10, 40, 40), (50, 20, 80, 55), (5, 50, 30, 69)]   # the second straddles rows 31/32
+    nuclei = [(20, 20, 30, 30), (60, 28, 70, 40), (12, 58, 20, 64)]
+    cxy, cse = concat([square(*b) for b in cells])
+    nxy, nse = concat([square(*b) for b in nuclei])
+    pad = np.zeros((2, 3 * T, W), np.uint16)
+    pad[:, :H] = img
+    m = comet.measure(cxy, cse, nxy, nse, np.arange(3), 3,
+                      lambda ty: pad[:, ty * T:(ty + 1) * T], 2, H, W, T, inner_px=inner_px, log=lambda s: None)
+    for i, exp in enumerate(brute_force(cells, nuclei, inner_px, img.astype(float))):
+        for part in ("cell", "nucleus", "inner"):
+            assert m[f"n_{part}"][i] == exp[part][0], (i, part)
+            np.testing.assert_allclose(m[f"s_{part}"][i], exp[part][1])
+    means = comet.compartment_means(m)
+    ring_n = m["n_inner"] - m["n_nucleus"]
+    if inner_px == 0:
+        assert (ring_n == 0).all() and np.isnan(means["ring"]).all()
+    else:
+        assert (ring_n > 0).all()
+    np.testing.assert_allclose(means["outer"] * (m["n_cell"] - m["n_inner"])[:, None]
+                               + means["inner"] * m["n_inner"][:, None], m["s_cell"])
+
+
+def test_tile_row_reassembles_the_image(tmp_path):
+    rng = np.random.default_rng(1)
+    H, W, T = 70, 100, 32
+    img = rng.integers(0, 65535, size=(H, W)).astype("<u2")
+    ty, tx = -(-H // T), -(-W // T)
+    padded = np.zeros((ty * T, tx * T), "<u2")
+    padded[:H, :W] = img
+    tiles = padded.reshape(ty, T, tx, T).transpose(0, 2, 1, 3)
+    path = tmp_path / "level.raw"
+    path.write_bytes(b"x" * 16 + tiles.tobytes())   # 16 bytes of header before the tiles
+    mm = comet.open_level(str(path), 16, (H, W), (T, T))
+    back = np.vstack([comet.tile_row(mm, r, W) for r in range(ty)])[:H]
+    np.testing.assert_array_equal(back, img)
+
+
+def test_convert_level_round_trip_and_binning():
+    # level 2 pixel 3 covers full resolution pixels 12..15, centered at 13.5
+    assert comet.convert_level([3.0], 2, 0)[0] == 13.5
+    x = np.array([0.0, 7.25, 1000.5])
+    np.testing.assert_allclose(comet.convert_level(comet.convert_level(x, 2, 1), 1, 2), x)
+
+
+def test_registration_recovers_affine_and_deformation():
+    rng = np.random.default_rng(2)
+    xen = rng.uniform(0, 6000, size=(40000, 2))
+    M = np.array([[1.79, -0.01, 120.0], [0.012, 1.785, -40.0]])
+
+    def warp(p):                                          # smooth deformation, up to ~3 px
+        return np.c_[3 * np.sin(p[:, 0] / 1800), 2.5 * np.cos(p[:, 1] / 1500)]
+
+    true = comet.apply_affine(M, xen) + warp(xen)
+    obs = true + rng.normal(0, 0.5, size=true.shape)
+    obs[:200] += rng.uniform(-40, 40, size=(200, 2))      # a few mismatched nuclei
+    reg, rep = comet.fit_registration(xen, obs)
+    assert rep["field_used"]
+    err = rep["cv_error_px"]
+    best = f"field_sigma{rep['field_sigma_bins']}"
+    assert err[best]["rms_trimmed"] < 0.6 * err["affine"]["rms_trimmed"]
+    new = rng.uniform(500, 5500, size=(2000, 2))
+    resid = reg(new) - (comet.apply_affine(M, new) + warp(new))
+    assert np.sqrt((resid ** 2).sum(1).mean()) < 0.5
+
+
+def test_jobfile_channels_and_autofluorescence_weights(tmp_path):
+    def cycle(i, chans):
+        metas = "".join(
+            f'<ChannelMeta><Channel Name="{n}" /><Plane ExposureTime="{e}" TheC="{c}" />'
+            f'<ChannelPriv FluorescenceChannel="{f}" LedCurrent="1" /></ChannelMeta>'
+            for c, n, f, e in chans)
+        return f'<CycleModels Index="{i}">{metas}</CycleModels>'
+    xml = "<Job>" + cycle(0, [(0, "DAPI", "DAPI", 25), (1, "TRITC_AF", "TRITC", 250), (2, "Cy5_AF", "Cy5", 400)]) \
+        + cycle(1, [(0, "DAPI", "DAPI", 25), (3, "HuHLADR", "TRITC", 250), (4, "huCD3-conc", "Cy5", 400)]) \
+        + cycle(4, [(0, "DAPI", "DAPI", 25), (5, "TRITC_End_AF", "TRITC", 250), (6, "Cy5_End_AF", "Cy5", 400)]) \
+        + "</Job>"
+    path = tmp_path / "jobfile.xml"
+    path.write_text(textwrap.dedent(xml))
+    chans = comet.jobfile_channels(str(path))
+    assert chans["channel"].tolist() == list(range(7))
+    assert chans.set_index("name").loc["huCD3-conc", "filter"] == "Cy5"
+    dapi, af, markers = comet.pick_channels(chans, all_markers=True)
+    assert dapi == 0 and len(af) == 4 and set(markers) == {"HuHLADR", "huCD3-conc"}
+    assert comet.af_for(chans, af, 4) == (2, 6, 0.25)       # Cy5 marker in cycle 1 of 4
+    assert comet.af_for(chans, af, 3) == (1, 5, 0.25)
+    with pytest.raises(SystemExit):
+        comet.pick_channels(chans, all_markers=False)        # the shared 10 are not all here
+
+
+def test_polygon_area():
+    xy, (s, e) = concat([square(0, 0, 9, 9), square(5, 5, 6, 8)])
+    np.testing.assert_allclose(comet.polygon_area(xy, s, e), [100.0, 8.0])
