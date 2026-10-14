@@ -11,7 +11,8 @@ Each --slide is a slide folder with comet/<slide>_comet_registered.parquet and i
 --highlight-amp and --highlight-slide draw one group of the other cells apart (AMP cell type, slide
 cell types), e.g. NK cells for CD3; the AUC still counts them among the other cells. Values are as
 in cite_vs_comet.py: CITE-seq is AMP's QC'd CLR (floored at 0), COMET ln(1 + background subtracted
-intensity). Cells at exactly 0 are drawn as a bar at 0 when over 5% of a group, cut off at the
+intensity) after the standard (interpolated) background correction; the CITE-seq panel notes that
+AMP defined its cell types with RNA and protein together. Cells at exactly 0 are drawn as a bar at 0 when over 5% of a group, cut off at the
 tallest curve when taller, and the curves show the other cells' density as a share of the group;
 without such a pile at 0 the axis starts at the 0.5th percentile (every cell still counts in the AUC).
 """
@@ -33,7 +34,7 @@ INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 COLORS = {"expressing": "#2a78d6", "highlight": "#eb6834", "other": "#52514e"}
 
 
-def panel(ax, groups, xlabel, title, note):
+def panel(ax, groups, xlabel, title, note, caveat=""):
     """Density of each group's values (dict name -> (values, color, style)) on one axis."""
     allv = np.concatenate([v for v, _, _ in groups.values()])
     floor = any(np.mean(v == 0) > 0.05 for v, _, _ in groups.values())    # a pile at 0: start the axis there
@@ -54,9 +55,10 @@ def panel(ax, groups, xlabel, title, note):
     for k, (name, at0, color) in enumerate(bars):          # side by side at 0
         x = (k - (len(bars) - 1) / 2) * w
         ax.bar(x, min(at0 / w, top), width=w, color=color, alpha=0.35, lw=0)
-    ax.set_ylim(0, top * 1.55)
+    ax.set_ylim(0, top * 1.75)
     zeros = "; ".join(f"{name} {at0:.0%} at 0{' (bar cut off)' if at0 / w > top else ''}" for name, at0, _ in bars)
-    ax.text(0.98, 0.97, note + (f"\n{zeros}" if zeros else ""), transform=ax.transAxes, ha="right", va="top",
+    ax.text(0.98, 0.97, note + (f"\n{zeros}" if zeros else "") + (f"\n{caveat}" if caveat else ""),
+            transform=ax.transAxes, ha="right", va="top",
             fontsize=8.5, color=INK, linespacing=1.4)
     ax.set_title(title, fontsize=11, color=INK, loc="left")
     ax.set_xlabel(xlabel, fontsize=9, color=INK2)
@@ -95,7 +97,8 @@ def main():
     pos, ok = amp_groups(prot, obs, obs["cell_type"].map(AMP_LINEAGE).to_numpy())
     hl = (obs["cell_type"] == args.highlight_amp).to_numpy() if args.highlight_amp else np.zeros(len(cv), bool)
     panels = [("CITE-seq (AMP synovial reference)", f"{prot} level, CLR (natural log)", cv, pos & ok, ~pos & ok, hl,
-               mask_auc(cv, pos & ok, ~pos & ok)[0], None)]
+               mask_auc(cv, pos & ok, ~pos & ok)[0], None,
+               "AMP's cell types were defined with RNA and protein\ntogether, so this AUC is partly circular")]
     hl_slide = [t for t in args.highlight_slide.split(",") if t]
     for folder in args.slide:
         name = os.path.basename(os.path.normpath(folder))
@@ -114,18 +117,18 @@ def main():
         W = np.stack([np.bincount(rng.integers(0, nb, nb), minlength=nb) for _ in range(args.n_boot)])
         lo, hi = np.nanquantile(block_bootstrap_auc(sv, p_, n_, blocks, W), [0.05, 0.95])
         hs = d["xenium_cell_type"].astype(str).isin(hl_slide).to_numpy()
-        panels.append((f"COMET, {name}", f"{prot} level, ln(1 + intensity)", sv, p_, n_, hs,
-                       mask_auc(sv, p_, n_)[0], (lo, hi)))
+        panels.append((f"COMET, {name}", f"{prot} level, ln(1 + intensity)\nafter the standard (interpolated) background correction",
+                       sv, p_, n_, hs, mask_auc(sv, p_, n_)[0], (lo, hi), ""))
 
     fig, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels), 4.6), squeeze=False)
-    for ax, (title, xlabel, v, p_, n_, h, auc, ci) in zip(axes[0], panels):
+    for ax, (title, xlabel, v, p_, n_, h, auc, ci, caveat) in zip(axes[0], panels):
         groups = {expressing: (v[p_], COLORS["expressing"], "-")}
         if h[n_].sum() >= 20:
             groups[f"{args.highlight_amp} cells" if args.highlight_amp else "highlighted"] = (v[n_ & h], COLORS["highlight"], "--")
         groups["all other cells" if not h[n_].any() else "other cells"] = (v[n_ & ~h], COLORS["other"], "-")
         note = f"AUC {auc:.2f}" + (f" (90% {ci[0]:.2f} to {ci[1]:.2f})" if ci else "") + \
             f"\n{int(p_.sum()):,} {expressing}, {int(n_.sum()):,} others"
-        panel(ax, groups, xlabel, title, note)
+        panel(ax, groups, xlabel, title, note, caveat)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper right", ncol=len(labels), frameon=False, fontsize=10,
                bbox_to_anchor=(0.995, 0.995))
@@ -134,7 +137,7 @@ def main():
     fig.tight_layout(rect=(0, 0, 1, 0.9))
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     fig.savefig(args.out, dpi=args.dpi)
-    for title, _, _, p_, n_, _, auc, ci in panels:
+    for title, _, _, p_, n_, _, auc, ci, _ in panels:
         print(f"{title}: AUC {auc:.3f}" + (f" (90% {ci[0]:.3f} to {ci[1]:.3f})" if ci else "") +
               f"; {int(p_.sum()):,} expressing, {int(n_.sum()):,} others")
     print(f"wrote {args.out}")
