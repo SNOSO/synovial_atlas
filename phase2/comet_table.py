@@ -24,8 +24,11 @@ Writes to --out:
         marker: comet_<protein> (whole cell, autofluorescence subtracted, floored at 0; the
         column for comet_markers.json), _nucleus / _ring / _outer (same correction), _raw and
         _af (whole cell before correction, and the subtracted autofluorescence); DAPI raw
+    <name>_comet_cell_status.parquet  every Xenium cell: status (kept; outside: no pixel in the
+        image; not_imaged: 5% or more of its pixels lie where some cycle was not imaged; edge: under
+        --min-coverage of its area inside the image), coverage, frac_not_imaged
     registration.json  affine, displacement field and cross validated errors
-    comet_report.json  channels used, level, pixel size, cells measured and kept
+    comet_report.json  channels used, level, pixel size, cells measured and kept, cells by status
 """
 import argparse
 import json
@@ -173,13 +176,18 @@ def main():
 
     touched = out["n_px_cell"] > 0
     kept = touched & (out["coverage"] >= args.min_coverage) & (out["frac_not_imaged"] < 0.05)
+    status = np.select([~touched, out["frac_not_imaged"] >= 0.05, out["coverage"] < args.min_coverage],
+                       ["outside", "not_imaged", "edge"], "kept")
+    out[["cell_id", "coverage", "frac_not_imaged"]].assign(status=status).to_parquet(
+        os.path.join(args.out, f"{args.name}_comet_cell_status.parquet"), index=False)
     table = out[kept].reset_index(drop=True)
     path = os.path.join(args.out, f"{args.name}_comet_registered.parquet")
     table.to_parquet(path, index=False)
     report = {"name": args.name, "source": args.tiff or args.raw_dir, "level": args.level,
               "um_per_px": um_px, "inner_um": args.inner_um, "min_coverage": args.min_coverage,
               "n_cells_xenium": int(len(cell_id)), "n_cells_touching_image": int(touched.sum()),
-              "n_cells_kept": int(kept.sum()), "autofluorescence": af_used,
+              "n_cells_kept": int(kept.sum()),
+              "cells_by_status": pd.Series(status).value_counts().to_dict(), "autofluorescence": af_used,
               "dapi_nucleus_over_outer_median": float(np.nanmedian(
                   table["comet_DAPI_nucleus"] / table["comet_DAPI_outer"])),
               "registration": reg_report}

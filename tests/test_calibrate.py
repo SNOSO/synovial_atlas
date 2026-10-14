@@ -2,6 +2,7 @@ import os
 import sys
 
 import numpy as np
+import pandas as pd
 import pytest
 from scipy import stats
 
@@ -107,7 +108,8 @@ def test_anchor_removes_gain_on_log_scale():
     assert np.allclose(cal.anchor(y1, neg), cal.anchor(y2, neg))
 
 
-def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_ext=".csv"):
+def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_ext=".csv", floor=0.0,
+                            extra=()):
     """Synthetic slide where most cells labeled T or NK are really myeloid cells (HLA-DR high on
     COMET). Without depth: 52% of them, all with low label agreement. With depth: 1,500 with low
     agreement but normal depth, and 1,500 confidently labeled but near empty (40 transcripts),
@@ -148,7 +150,7 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
         z_imp = np.array([lv[l] for l in label]) + rng.normal(0, 0.3, n)
         imp[p] = 0.6 * z_imp
         if p != "CD44":  # CD44 stays unmeasured
-            comet[f"{p}_int"] = np.expm1(2.0 + 1.5 * z + rng.normal(0, 0.2, n))  # gain: +2 on log1p
+            comet[f"{p}_int"] = np.expm1(2.0 + 1.5 * z + rng.normal(0, 0.2, n)) + floor  # gain: +2 on log1p
     imp.to_csv(tmp_path / "imp.csv", index=False)
     comet_path = tmp_path / f"comet{comet_ext}"
     comet.to_parquet(comet_path, index=False) if comet_ext == ".parquet" else comet.to_csv(comet_path, index=False)
@@ -156,12 +158,14 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
                "CD3": {"column": "CD3_int", "negative": ["Myeloid", "B cell", "Fibroblast"]},
                "CD68": {"column": "CD68_int", "negative": ["T cell", "NK", "B cell"]}}
     (tmp_path / "markers.json").write_text(json.dumps(markers))
-    out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}{comet_ext}"
+    out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}{comet_ext}" if not (floor or extra) else \
+        tmp_path / f"out_{min_agree}_{depth}_{min_tx}_{floor}_{'_'.join(extra)}"
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, os.path.join(repo, "phase2", "calibrate_slide.py"),
                         "--imputed", str(tmp_path / "imp.csv"), "--comet", str(comet_path),
                         "--markers", str(tmp_path / "markers.json"), "--out", str(out), "--n-boot", "60",
-                        "--min-label-agreement", str(min_agree), "--min-anchor-transcripts", str(min_tx)],
+                        "--min-label-agreement", str(min_agree), "--min-anchor-transcripts", str(min_tx),
+                        *extra],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     rep = json.loads((out / "calibration_report.json").read_text())
@@ -205,3 +209,39 @@ def test_runner_reads_a_parquet_comet_table(tmp_path):
     rep_pq, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, comet_ext=".parquet")
     for p in ("HLA-DR", "CD3", "CD68"):
         assert rep_pq["anchors"][p]["comet_offset"] == pytest.approx(rep_csv["anchors"][p]["comet_offset"])
+
+
+def _logr(rep):
+    out = os.path.dirname(rep["corrected"])
+    return pd.read_csv(os.path.join(out, "shift_ratio.csv")).set_index("protein")["logr"]
+
+
+def test_background_subtraction_undoes_a_floor(tmp_path):
+    # COMET = floor + gain x signal: the floor compresses the log scale, most for the marker
+    # with the least signal above it; subtracting each marker's negative median restores it
+    clean, _ = _run_calibration_runner(tmp_path, 0.8, depth=True)
+    floored, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, floor=300.0)
+    sub, cols = _run_calibration_runner(tmp_path, 0.8, depth=True, floor=300.0,
+                                        extra=("--comet-background", "negative-median"))
+    l0, lf, lb = _logr(clean), _logr(floored), _logr(sub)
+    for p in ("HLA-DR", "CD3", "CD68"):
+        assert lf[p] < l0[p] - 0.3                          # the floor shrinks the ratio
+        assert abs(lb[p] - l0[p]) < 0.5 * abs(lf[p] - l0[p])  # subtraction recovers most of it
+        a = sub["anchors"][p]
+        assert abs(a["comet_offset"]) < 0.01                # anchor 0 up to the median's half gap
+        assert 300 < a["comet_background"] < 330            # the floor plus the negatives' signal
+    assert sub["comet_background"] == "negative-median" and "floor" in sub["scale"]
+
+
+def test_fit_filter_and_fitted_values(tmp_path):
+    rep, _ = _run_calibration_runner(tmp_path, 0.8, depth=True,
+                                     extra=("--fit-min-transcripts", "100", "--fit-min-agreement", "0.8"))
+    assert rep["cells_joined"] == 7700
+    assert rep["cells_fit"] == 7700 - 1500 - 1500          # near empty and low agreement cells dropped
+    fv = pd.read_parquet(os.path.join(os.path.dirname(rep["corrected"]), "fit_values.parquet"))
+    assert len(fv) == rep["cells_fit"]
+    assert {"cell_id", "pred_cell_type", "x_CD3", "y_CD3", "x_HLA-DR", "y_HLA-DR"} <= set(fv.columns)
+    # the anchor cells already pass the atlas filter, so the anchors do not move
+    full, _ = _run_calibration_runner(tmp_path, 0.8, depth=True)
+    for p in ("HLA-DR", "CD3"):
+        assert rep["anchors"][p]["comet_offset"] == pytest.approx(full["anchors"][p]["comet_offset"])

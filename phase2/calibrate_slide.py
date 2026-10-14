@@ -56,8 +56,23 @@ Reading the output
     the COMET scale (positive fractions, thresholds, niche means), not as each cell's best
     estimate of its COMET intensity.
 
+Background (--comet-background negative-median). Anchoring on the log scale removes gain only
+if COMET reads gain x signal. COMET also has a floor (after autofluorescence subtraction, cells
+that do not express a marker still read about 75 on 100153F1S), so it reads log(floor + gain x
+signal), compressed by an amount that depends on each marker's signal relative to its floor. This
+option subtracts each marker's floor first: the median raw COMET intensity of the same negative
+cells its anchor uses, then floors at 0 and takes log1p. The COMET anchor is then 0 (to
+within half the gap between the two middle negative cells), and the shift compares imputed values with the signal above each marker's floor
+rather than with log intensity relative to the negative cells.
+
+Fit cells (--fit-min-transcripts, --fit-min-agreement). Shift and ratio are fitted on joined cells
+passing these (the atlas filter is 100 and 0.8); anchors always use their own filters above, and
+corrected values cover every imputed cell.
+
 Writes to --out: shift_ratio.csv, lopo.csv, heterogeneity.csv, pooled.json, anchors.csv,
-corrected.parquet (cell_id, then <protein>_cal_lo / _median / _cal_hi), calibration_report.json
+corrected.parquet (cell_id, then <protein>_cal_lo / _median / _cal_hi), fit_values.parquet
+(the fitted cells: cell_id, pred_cell_type, and per shared protein x_<p> anchored imputed and
+y_<p> anchored COMET, the exact values compared), calibration_report.json
 """
 import argparse
 import json
@@ -113,6 +128,13 @@ def main():
                     help="anchor only on negative cells whose transferred cell type is confident: at "
                          "least this share of their reference neighbors agree (agree_cell_type); "
                          "falls back to all negative cells when fewer than 100 are confident")
+    ap.add_argument("--comet-background", choices=["none", "negative-median"], default="none",
+                    help="negative-median: subtract each marker's median raw COMET in its anchor's "
+                         "negative cells, floor at 0, then log1p (see Background above)")
+    ap.add_argument("--fit-min-transcripts", type=int, default=0,
+                    help="fit shift and ratio only on joined cells with at least this many transcripts")
+    ap.add_argument("--fit-min-agreement", type=float, default=0.0,
+                    help="fit shift and ratio only on joined cells with agree_cell_type at least this")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -149,6 +171,20 @@ def main():
     df = df.dropna(subset=cols)
     print(f"{len(imp):,} imputed cells, {len(comet):,} COMET cells, {len(df):,} with both; "
           f"{len(shared)} shared proteins: {shared}")
+    n_joined = len(df)
+    if args.fit_min_transcripts or args.fit_min_agreement:
+        need = [c for c, v in (("xenium_transcript_counts", args.fit_min_transcripts),
+                               ("agree_cell_type", args.fit_min_agreement)) if v and c not in df]
+        if need:
+            raise SystemExit(f"fit filters need columns {need} in --imputed")
+        keep = np.ones(len(df), bool)
+        if args.fit_min_transcripts:
+            keep &= df["xenium_transcript_counts"].to_numpy(float) >= args.fit_min_transcripts
+        if args.fit_min_agreement:
+            keep &= df["agree_cell_type"].to_numpy(float) >= args.fit_min_agreement
+        df = df[keep].reset_index(drop=True)
+        print(f"fit on {len(df):,} of {n_joined:,} joined cells (at least {args.fit_min_transcripts} "
+              f"transcripts, label agreement at least {args.fit_min_agreement})")
     if len(df) < 1000:
         raise SystemExit("fewer than 1,000 cells with both measurements; check the cell_id join")
 
@@ -185,10 +221,10 @@ def main():
     deep_all, deep_df = deep(imp), deep(df)
     d_tag = "deep " if depth_on else ""
 
-    def anchor_offset(values, labels, negatives, conf, deep_mask):
-        """Value subtracted to put the negative cells at 0, how it was chosen, and the number
-        of cells at each filter (labeled negative, then the depth floor, then confidence).
-        With under 100 cells left, confidence is relaxed first, then the depth floor."""
+    def anchor_cells(labels, negatives, conf, deep_mask):
+        """The cells an anchor uses, how they were chosen, and the number of cells at each filter
+        (labeled negative, then the depth floor, then confidence). With under 100 cells left,
+        confidence is relaxed first, then the depth floor; None means too few negative cells."""
         neg = np.isin(labels, negatives) if negatives else np.zeros(len(labels), bool)
         n = {"labeled_negative": int(neg.sum()), "after_depth_floor": int((neg & deep_mask).sum()),
              "after_confidence": int((neg & deep_mask & conf).sum())}
@@ -199,9 +235,15 @@ def main():
                           (neg, "all labeled negative cells (under 100 deep)")):
             if mask.sum() >= 100:
                 n["used"] = int(mask.sum())
-                return float(np.median(values[mask])), how, n
-        n["used"] = int(len(values))
-        return float(np.quantile(values, 0.2)), "20th percentile (too few negative cells)", n
+                return mask, how, n
+        n["used"] = int(len(labels))
+        return None, "20th percentile (too few negative cells)", n
+
+    def anchor_offset(values, labels, negatives, conf, deep_mask):
+        """Value subtracted to put the negative cells at 0 (their median, or the 20th percentile
+        of all cells when there are too few), how it was chosen, and the cell counts."""
+        mask, how, n = anchor_cells(labels, negatives, conf, deep_mask)
+        return (float(np.median(values[mask])) if mask is not None else float(np.quantile(values, 0.2))), how, n
 
     # one anchor offset per protein for the imputed values, from ALL imputed cells, used both
     # for the fit (joined cells) and for the correction (all cells)
@@ -216,13 +258,21 @@ def main():
 
     # ---- 2. per protein shift and ratio, plus 3b. heterogeneity across cell types
     ests, rows, het_rows = {}, [], []
+    fit_values = {"cell_id": df["cell_id"].to_numpy(), "pred_cell_type": ctype}
     for p in shared:
         neg, _ = negative_set(p)
         x = df[p].to_numpy(float) - x_offset[p]
-        ylog = np.log1p(np.clip(df[markers[p]["column"]].to_numpy(float), 0, None))
+        raw = df[markers[p]["column"]].to_numpy(float)
+        if args.comet_background == "negative-median":
+            mask, how, n_bg = anchor_cells(ctype, neg, conf_df, deep_df)
+            bg = float(np.median(raw[mask])) if mask is not None else float(np.quantile(raw, 0.2))
+            raw = raw - bg
+            anchor_info[p].update(comet_background=bg, comet_background_cells=how)
+        ylog = np.log1p(np.clip(raw, 0, None))
         y_off, y_how, y_n = anchor_offset(ylog, ctype, neg, conf_df, deep_df)
         y = ylog - y_off
         anchor_info[p].update(comet_anchor=y_how, comet_offset=y_off, comet_anchor_cells=y_n)
+        fit_values[f"x_{p}"], fit_values[f"y_{p}"] = x, y
         e = shift_ratio(x, y, blocks, weights=w)
         ests[p] = e
         rows.append({"protein": p, "d": e.d, "se_d": e.se_d, "logr": e.logr, "se_logr": e.se_logr,
@@ -249,6 +299,7 @@ def main():
                                  "values": ";".join(f"{v:.3f}" for v in vals), **h})
     sr = pd.DataFrame(rows)
     sr.to_csv(os.path.join(args.out, "shift_ratio.csv"), index=False)
+    write_table(pd.DataFrame(fit_values), os.path.join(args.out, "fit_values"))
     pd.DataFrame(het_rows).to_csv(os.path.join(args.out, "heterogeneity.csv"), index=False)
 
     # ---- 3a. leave one protein out, 4. pooled model
@@ -294,13 +345,20 @@ def main():
     corrected_path = write_table(pd.DataFrame(out), os.path.join(args.out, "corrected"))
 
     report = {"imputed": os.path.abspath(args.imputed), "comet": os.path.abspath(args.comet),
-              "cells_joined": int(len(df)), "cells_corrected": int(len(imp)), "shared": shared,
+              "cells_joined": int(n_joined), "cells_fit": int(len(df)),
+              "fit_filter": {"min_transcripts": args.fit_min_transcripts, "min_agreement": args.fit_min_agreement},
+              "cells_corrected": int(len(imp)), "shared": shared,
               "pooled_over": pool, "block_um": args.block_um, "n_blocks": nb,
               "lopo_covered": {par: f"{int(g.covered.sum())} of {len(g)}" for par, g in lopo.groupby("param")},
               "corrected": corrected_path, "source": source, "anchors": anchor_info,
               "weak_anchor": [p for p, a in anchor_info.items() if (a.get("range") or 1) < 0.5
                               or a["imputed_anchor"].startswith("20th")],
-              "scale": "anchored log1p COMET; anchored imputed",
+              "comet_background": args.comet_background,
+              "scale": ("anchored log1p COMET; anchored imputed" if args.comet_background == "none" else
+                        "log1p(COMET minus each marker's negative cell median, floored at 0), whose anchor "
+                        "is then about 0; anchored imputed. The shift compares imputed values with "
+                        "COMET signal above each marker's floor, not log intensity relative to the "
+                        "negative cells as in the version without background subtraction"),
               "interval_meaning": "calibration uncertainty only; excludes imputation error",
               "anchor_label_agreement": args.min_label_agreement,
               "anchor_min_transcripts": args.min_anchor_transcripts if depth_on else None,

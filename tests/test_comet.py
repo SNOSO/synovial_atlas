@@ -135,3 +135,22 @@ def test_jobfile_channels_and_autofluorescence_weights(tmp_path):
 def test_polygon_area():
     xy, (s, e) = concat([square(0, 0, 9, 9), square(5, 5, 6, 8)])
     np.testing.assert_allclose(comet.polygon_area(xy, s, e), [100.0, 8.0])
+
+
+def test_gate_block_statistics_give_spearman():
+    """The gate's Spearman from per block sums equals scipy's, and a block bootstrap draw that
+    keeps every block once reproduces it."""
+    import importlib.util
+    from scipy.stats import rankdata, spearmanr
+    spec = importlib.util.spec_from_file_location(
+        "comet_gate", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "comet_gate.py"))
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    rng = np.random.default_rng(4)
+    x = rng.normal(size=3000)
+    y = 0.4 * x + rng.normal(size=3000)
+    y[:500] = 0.0                                          # ties, as COMET has at its floor
+    blk = rng.integers(0, 37, 3000)
+    s = gate.block_stats(rankdata(x), rankdata(y), blk, 37)
+    assert gate.corr(s.sum(axis=1)) == pytest.approx(spearmanr(x, y).statistic)
+    assert gate.corr(s @ np.ones(37)) == pytest.approx(spearmanr(x, y).statistic)
