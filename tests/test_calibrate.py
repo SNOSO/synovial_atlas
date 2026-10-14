@@ -109,11 +109,14 @@ def test_anchor_removes_gain_on_log_scale():
 
 
 def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_ext=".csv", floor=0.0,
-                            extra=(), af_columns=False):
+                            extra=(), af_columns=False, default_background=False, plasma=False):
     """Synthetic slide where most cells labeled T or NK are really myeloid cells (HLA-DR high on
     COMET). Without depth: 52% of them, all with low label agreement. With depth: 1,500 with low
     agreement but normal depth, and 1,500 confidently labeled but near empty (40 transcripts),
-    so each filter alone leaves a majority of contaminants. Returns (report, corrected columns)."""
+    so each filter alone leaves a majority of contaminants. Runs on the log1p scale (--comet-background
+    none) unless extra names a background or default_background is set. plasma: half the B cells are
+    HLA-DR negative plasma cells (pred_state B-8) and anchor HLA-DR through negative_column.
+    Returns (report, corrected columns)."""
     import json
     import os
     import subprocess
@@ -129,6 +132,7 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
              + ["B cell"] * 900 + ["Fibroblast"] * 1100)
     n = len(true)
     kind = np.array(["ok"] * 1200 + ["low_agree"] * n_mis[0] + ["shallow"] * n_mis[1] + ["ok"] * 3500)
+    state = np.where((np.array(label) == "B cell") & (np.arange(n) % 2 == 0), "B-8", "s") if plasma else "s"
     agree = np.where(kind == "low_agree", 0.5, 0.95)
     transcripts = np.where(kind == "shallow", 40, 300)
     level = {  # true protein level per cell type
@@ -139,7 +143,7 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
     }
     xy = rng.uniform(0, 6000, (n, 2))
     imp = pd.DataFrame({"cell_id": [f"c{i}" for i in range(n)], "x": xy[:, 0], "y": xy[:, 1],
-                        "pred_cell_type": label, "agree_cell_type": agree, "pred_state": "s",
+                        "pred_cell_type": label, "agree_cell_type": agree, "pred_state": state,
                         "agree_state": agree, "knn_dist_pct": 0.5, "xenium_lineage": "text label"})
     if depth:
         imp["xenium_transcript_counts"] = transcripts
@@ -148,6 +152,8 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
         z = np.array([lv[t] for t in true]) + rng.normal(0, 0.3, n)
         # mislabeled cells are imputed from their (wrong) neighbors: they look like their label
         z_imp = np.array([lv[l] for l in label]) + rng.normal(0, 0.3, n)
+        if plasma and p == "HLA-DR":                      # plasma cells: B lineage without HLA-DR
+            z[state == "B-8"], z_imp[state == "B-8"] = rng.normal(0, 0.3, (2, int((state == "B-8").sum())))
         imp[p] = 0.6 * z_imp
         if p != "CD44":  # CD44 stays unmeasured
             comet[f"{p}_int"] = np.expm1(2.0 + 1.5 * z + rng.normal(0, 0.2, n)) + floor  # gain: +2 on log1p
@@ -162,15 +168,19 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
     markers = {"HLA-DR": {"column": "HLA-DR_int", "negative": ["T cell", "NK"]},
                "CD3": {"column": "CD3_int", "negative": ["Myeloid", "B cell", "Fibroblast"]},
                "CD68": {"column": "CD68_int", "negative": ["T cell", "NK", "B cell"]}}
+    if plasma:
+        markers["HLA-DR"] = {"column": "HLA-DR_int", "negative": ["B-8"], "negative_column": "pred_state"}
     (tmp_path / "markers.json").write_text(json.dumps(markers))
     out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}{comet_ext}" if not (floor or extra or af_columns) else \
         tmp_path / f"out_{min_agree}_{depth}_{min_tx}_{floor}_{af_columns}_{'_'.join(extra)}"
+    out = out.with_name(out.name + ("_default" if default_background else "") + ("_plasma" if plasma else ""))
+    background = () if default_background or "--comet-background" in extra else ("--comet-background", "none")
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, os.path.join(repo, "phase2", "calibrate_slide.py"),
                         "--imputed", str(tmp_path / "imp.csv"), "--comet", str(comet_path),
                         "--markers", str(tmp_path / "markers.json"), "--out", str(out), "--n-boot", "60",
                         "--min-label-agreement", str(min_agree), "--min-anchor-transcripts", str(min_tx),
-                        *extra],
+                        *background, *extra],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     rep = json.loads((out / "calibration_report.json").read_text())
@@ -286,3 +296,24 @@ def test_asinh_background_spreads_negative_cells_around_0(tmp_path):
             else:
                 assert at_floor < 0.01 and abs(np.median(y)) < 0.02 and rep["anchors"][p]["comet_asinh_cofactor"] > 0
                 assert np.median(np.abs(y - np.median(y))) == pytest.approx(np.arcsinh(1 / 1.4826), abs=0.03)
+
+
+def test_asinh_is_the_default_background(tmp_path):
+    rep, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, af_columns=True, default_background=True)
+    assert rep["comet_background"] == "asinh" and rep["comet_unclipped"]
+
+
+def test_negative_column_anchors_on_another_label(tmp_path):
+    """HLA-DR anchored on plasma cells by AMP's fine state (pred_state B-8) instead of the cell type:
+    the anchor uses exactly the confident, deep B-8 cells, centers them at 0, and fit_values carries
+    the label so the figures split the cells the same way."""
+    fit = ("--fit-min-transcripts", "100", "--fit-min-agreement", "0.8")
+    rep, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, af_columns=True, plasma=True,
+                                     extra=("--comet-background", "asinh") + fit)
+    a = rep["anchors"]["HLA-DR"]
+    assert a["negative_column"] == "pred_state" and a["negative"] == ["B-8"]
+    assert "negative_column" not in rep["anchors"]["CD3"]
+    fv = pd.read_parquet(os.path.join(os.path.dirname(rep["corrected"]), "fit_values.parquet"))
+    plasma = (fv["pred_state"] == "B-8").to_numpy()
+    assert a["comet_anchor_cells"]["used"] == plasma.sum() > 100
+    assert abs(np.median(fv.loc[plasma, "y_HLA-DR"])) < 0.02

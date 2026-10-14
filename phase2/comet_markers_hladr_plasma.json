@@ -1,0 +1,38 @@
+{
+ "_comment": "Sensitivity analysis for the calibration: comet_markers.json with HLA-DR anchored on AMP's plasma states instead of T and NK cells. negative_column pred_state matches the negative list against the transferred AMP cluster: B-6 IgM+ plasma and B-8 IgG1+IgG3+ plasma; B-7, the HLA-DR+ IgG+ plasmablasts, is left out. Run calibrate_slide.py with --markers phase2/comet_markers_hladr_plasma.json.",
+ "CD3": {
+  "column": "comet_CD3"
+ },
+ "CD4": {
+  "column": "comet_CD4"
+ },
+ "CD8a": {
+  "column": "comet_CD8a"
+ },
+ "CD14": {
+  "column": "comet_CD14"
+ },
+ "CD20": {
+  "column": "comet_CD20"
+ },
+ "CD45(2D1)": {
+  "column": "comet_CD45(2D1)"
+ },
+ "CD56": {
+  "column": "comet_CD56"
+ },
+ "CD68": {
+  "column": "comet_CD68"
+ },
+ "HLA-DR": {
+  "column": "comet_HLA-DR",
+  "negative": [
+   "B-6",
+   "B-8"
+  ],
+  "negative_column": "pred_state"
+ },
+ "CD31": {
+  "column": "comet_CD31"
+ }
+}

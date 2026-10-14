@@ -108,7 +108,7 @@ python phase2/comet_diagnostics.py all --slide 100153F1S --slide PSRGEN_051_023P
 
 **Autofluorescence correction: interpolated is the default, fitted a sensitivity analysis.** The fitted slopes exceed 1 in 19 of 20 marker and slide pairs, so the interpolated correction leaves extra signal in autofluorescent cells. On 100153F1S the fitted AUC gains hold whichever non-expressing lineage is left out (`comet_diagnostics.py leaveout`), except CD45's, a small net of a gain against vascular cells and a loss against stromal ones. On PSRGEN they come mostly from vascular cells moving down: without vascular cells, the gain for CD3 goes from +0.033 to +0.015, for CD45 from +0.043 to +0.018 and for CD68 from +0.026 to +0.001, and with stromal cells left out the fit lowers HLA-DR's AUC from 0.66 to 0.59. The fit also makes COMET depend on the AMP transfer. Under the asinh calibration the two corrections give τ within 0.03 of each other, so the choice matters for the descriptive figures and AUCs, not the calibration.
 
-**Calibration runs.** All use `--exclude-from-pool CD68 --fit-min-transcripts 100 --fit-min-agreement 0.8`; `<imputation>` is `totalvi` or `knn_mean`, and each folder holds its report, tables and `fig_calibration_<folder>.png` (COMET with the imputed values before and after correction).
+**Calibration runs.** asinh is `calibrate_slide.py`'s default background. All runs use `--exclude-from-pool CD68 --fit-min-transcripts 100 --fit-min-agreement 0.8`; `<imputation>` is `totalvi` or `knn_mean`, and each folder holds its report, tables and `fig_calibration_<folder>.png` (COMET with the imputed values before and after correction).
 
 | Role | Folder | COMET scale (`--comet-background`) |
 |---|---|---|
@@ -116,8 +116,9 @@ python phase2/comet_diagnostics.py all --slide 100153F1S --slide PSRGEN_051_023P
 | Sensitivity | `<slide>/calibration_bg_<imputation>` | `negative-median`: log1p(COMET minus the anchor cells' median), floored at 0, which puts half of each marker's negative cells at the floor |
 | Sensitivity | `<slide>/calibration_floor_<imputation>` | `none`: log1p(COMET), the floor kept |
 | Sensitivity (fitted autofluorescence) | `<slide>/calibration_affit_asinh_<imputation>` | `asinh`, on the `_affit` table |
+| Sensitivity (HLA-DR anchored on plasma cells) | `<slide>/calibration_asinh_hladr_plasma_<imputation>` | `asinh`, with `--markers phase2/comet_markers_hladr_plasma.json`: HLA-DR's anchor cells are AMP's plasma states (B-6, B-8; the HLA-DR+ plasmablasts, B-7, left out) instead of T and NK cells |
 
-The other folders (`calibration_<imputation>` without a prefix, `*_bg_unclipped_*`, `*_affit_bg_unclipped_*`) are earlier checks. The primary run:
+The other folders (`calibration_<imputation>` without a prefix, `*_bg_unclipped_*`, `*_affit_bg_unclipped_*`) are earlier checks. `calibration_figures.py` also writes `sd_by_group.csv` into each folder: the SD of COMET and of the corrected imputed values within the positive and the negative lineages, which the calibration matches only over all cells. A compact version of the figure, for slides: `--proteins CD3,CD4,CD8a,CD14,CD68,HLA-DR --groups positive,negative --text-scale 1.6 --intervals` (the last prints the 90% interval for an unmeasured protein's shift and ratio beneath). The primary run:
 
 ```bash
 python phase2/calibrate_slide.py --imputed <slide>/imputed_totalvi.parquet --comet <slide>/comet/<slide>_comet_registered.parquet --markers phase2/comet_markers.json --exclude-from-pool CD68 --comet-background asinh --fit-min-transcripts 100 --fit-min-agreement 0.8 --out <slide>/calibration_asinh_totalvi
