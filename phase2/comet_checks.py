@@ -61,6 +61,7 @@ def main():
     ap.add_argument("--min-transcripts", type=int, default=100)
     ap.add_argument("--tile-um", type=float, default=100.0)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--dpi", type=int, default=600, help="figure resolution")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
@@ -146,7 +147,7 @@ def main():
     ax[2].set_xlim(0.3, 1)
     ax[2].set_title(f"AUC, RNA ≥2 vs 0 counts (cells ≥{args.min_transcripts} transcripts)")
     fig.tight_layout()
-    fig.savefig(os.path.join(args.out, "fig_comet_checks.png"), dpi=120)
+    fig.savefig(os.path.join(args.out, "fig_comet_checks.png"), dpi=args.dpi)
     print(json.dumps(report, indent=1))
 
 

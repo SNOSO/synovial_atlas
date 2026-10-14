@@ -64,6 +64,7 @@ def main():
     ap.add_argument("--slide", default=None, help="slide name for the title and legend (default: from --comet)")
     ap.add_argument("--title", default=None)
     ap.add_argument("--out", required=True, help="output path without extension")
+    ap.add_argument("--dpi", type=int, default=600, help="figure resolution")
     args = ap.parse_args()
 
     slide = args.slide or os.path.basename(args.comet).split("_comet_registered")[0]
@@ -139,7 +140,7 @@ def main():
              "Cells at 0 count toward μ and sd but are not drawn. Dashed lines: μ; arrows: μ ± sd.",
              fontsize=8, color=INK2, va="bottom")
     fig.tight_layout(rect=(0, 0.025, 1, 0.97))
-    fig.savefig(args.out + ".png", dpi=110)
+    fig.savefig(args.out + ".png", dpi=args.dpi)
     pd.DataFrame(rows).to_csv(args.out + "_summary.csv", index=False)
     print(f"wrote {args.out}.png and {args.out}_summary.csv")
 

@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--calibration", required=True, help="calibrate_slide.py output folder")
     ap.add_argument("--title", default="")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--dpi", type=int, default=600, help="figure resolution")
     args = ap.parse_args()
     rep = json.load(open(os.path.join(args.calibration, "calibration_report.json")))
     fit = read_table(args.calibration, "fit_values")
@@ -103,7 +104,7 @@ def main():
                  color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.97))
     out = args.out or os.path.join(args.calibration, f"fig_calibration_{os.path.basename(args.calibration)}.png")
-    fig.savefig(out, dpi=110)
+    fig.savefig(out, dpi=args.dpi)
     print(f"wrote {out}")
 
 

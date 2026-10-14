@@ -35,6 +35,7 @@ def main():
     ap.add_argument("--kind", choices=["density", "violin"], default="density")
     ap.add_argument("--title", default="")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--dpi", type=int, default=600, help="figure resolution")
     args = ap.parse_args()
 
     markers = {k: v["column"] for k, v in json.load(open(args.markers)).items() if not k.startswith("_")}
@@ -61,7 +62,7 @@ def main():
                  x=0.02, ha="left", fontsize=12, color=INK)
     fig.text(0.02, 0.005, what + "\nCells: " + counts, fontsize=8, color=INK2, va="bottom")
     fig.tight_layout(rect=(0, 0.035, 1, 0.975))
-    fig.savefig(args.out, dpi=120)
+    fig.savefig(args.out, dpi=args.dpi)
     print(f"wrote {args.out}")
 
 
