@@ -9,8 +9,8 @@ Each --slide is a slide folder laid out as on the Mac:
     <slide>/xenium/                                   cell_feature_matrix.h5 and the boundary parquets
     <slide>/comet_level1/                             comet_fetch.py output (raw channels, manifest.json)
 
-Analyses (all writes one CSV per table into --out, with a slide column; "all" runs every analysis
-except the slow ones, autofluorescence and copy):
+Analyses (each writes its CSVs into --out with a slide column; "all" runs every analysis except
+the slow ones, autofluorescence and copy):
     zeros            share of cells at 0 after autofluorescence subtraction, per marker; raw against
                      subtracted --marker (default HLA-DR) in all, myeloid and non mast myeloid cells;
                      a map of where its zeros fall (500 um tiles)
@@ -21,8 +21,14 @@ except the slow ones, autofluorescence and copy):
                      label COMET backs when they disagree (CD31 for vascular, CD14 for myeloid)
     mast             where mast cells sit in each scoring rule, their KIT / MS4A2 / HDC counts, their
                      rank across COMET channels (signal and autofluorescence), AUC without them
-    vascular         vascular cells split at the valley between their two CD31 peaks, with endothelial
-                     and mural gene counts per group
+    vascular         vascular cells split at the valley between their two CD31 peaks, with endothelial,
+                     mural, lymphatic and macrophage gene counts per group, and each group broken down
+                     by the slide's label and by the AMP transfer
+    cycle            for each marker, its imaging cycle and the median raw minus the subtracted
+                     autofluorescence in its calibration anchor cells (negative lineage by the AMP
+                     transfer, label agreement at least 0.8, at least 100 transcripts), plotted by cycle
+    raw              every COMET AUC on raw intensity (no autofluorescence subtraction) next to the
+                     subtracted values
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -59,7 +65,9 @@ AF_NEGATIVE = {"CD3": ["Stromal", "Plasma_cell", "Endothelial", "Pericyte_SMC", 
                "HLA-DR": ["Plasma_cell", "Pericyte_SMC"],
                "CD31": ["Stromal", "Plasma_cell", "Pericyte_SMC", "Macrophage"]}
 VASCULAR_GENES = ["PECAM1", "CDH5", "VWF", "PLVAP", "RGS5", "PDGFRB", "MYH11", "NOTCH3", "MCAM", "CSPG4", "KCNJ8",
-                  "DES", "ACTA2", "TAGLN"]
+                  "DES", "ACTA2", "TAGLN", "PROX1", "FLT4", "LYVE1", "CD163", "MRC1", "FOLR2"]
+BREAKDOWN_GENES = ["PROX1", "FLT4", "LYVE1", "CD163", "MRC1", "FOLR2", "PECAM1", "CDH5"]
+HERE = os.path.dirname(os.path.abspath(__file__))
 MAST_GENES = ["KIT", "MS4A2", "HDC", "TPSAB1", "CPA3"]
 
 
@@ -281,7 +289,7 @@ def vascular(slides, out, lineage="Vascular", marker="CD31"):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from scipy.stats import gaussian_kde
-    rows = []
+    rows, breakdown = [], []
     for s in slides:
         d = s.cells(genes=VASCULAR_GENES)
         v = d[d["lin"] == lineage].copy()
@@ -308,6 +316,15 @@ def vascular(slides, out, lineage="Vascular", marker="CD31"):
             for g in genes:
                 row[f"{g}_mean"], row[f"{g}_share"] = frame[g].mean(), (frame[g] > 0).mean()
             rows.append(row)
+        for grp, frame in v.groupby("group"):
+            for by, col in (("slide label", "type"), ("AMP transfer", "pred_cell_type")):
+                for lab, sub in frame.groupby(frame[col].astype(str)):
+                    if len(sub) < 50:
+                        continue
+                    r = {"slide": s.name, "group": grp, "split_by": by, "label": lab, "n": len(sub),
+                         "share_of_group": len(sub) / len(frame)}
+                    r.update({f"{g}_detected": (sub[g] > 0).mean() for g in BREAKDOWN_GENES if g in sub})
+                    breakdown.append(r)
         print(f"{s.name}: genes off the panel: {[g for g in VASCULAR_GENES if g not in v]}")
         fig, ax = plt.subplots(figsize=(6, 3.6))
         ax.plot(np.expm1(grid), dens, color="#2a78d6")
@@ -322,6 +339,7 @@ def vascular(slides, out, lineage="Vascular", marker="CD31"):
         plt.close(fig)
         print(f"wrote {path}")
     write(pd.DataFrame(rows), out, f"{lineage.lower()}_split.csv")
+    write(pd.DataFrame(breakdown), out, f"{lineage.lower()}_split_by_label.csv")
 
 
 # ------------------------------------------------------------------------------ registration
@@ -489,8 +507,81 @@ def copy(slides, out, tiles_per_channel=12, seed=0, tiff=None):
     write(pd.DataFrame(pyr), out, "pyramid_check.csv")
 
 
+# ------------------------------------------------------------------------------------- cycle
+
+def anchor_negatives(d, prot, min_agreement=0.8, min_transcripts=100):
+    """The calibration's anchor cells for one protein: negative lineage by the AMP transfer (the
+    markers file's override, else negative_lineages.json), confident label, enough transcripts."""
+    key = PROTEINS[prot][1][len("comet_"):]
+    markers = json.load(open(os.path.join(HERE, "comet_markers.json")))
+    negs = json.load(open(os.path.join(HERE, "negative_lineages.json")))
+    neg = markers.get(key, {}).get("negative") or negs[key]["negative"]
+    m = (d["pred_cell_type"].astype(str).isin(neg) & (d["agree_cell_type"] >= min_agreement)
+         & (d["xenium_transcript_counts"] >= min_transcripts)).to_numpy()
+    return m, neg
+
+
+def cycle(slides, out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    rows = []
+    for s in slides:
+        d = s.cells()
+        chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml")).set_index("name")
+        report = json.load(open(os.path.join(os.path.dirname(s.comet_path), "comet_report.json")))
+        for prot, (_, col, _) in PROTEINS.items():
+            m, neg = anchor_negatives(d, prot)
+            key = col[len("comet_"):]
+            cname = report["autofluorescence"][key]["channel"]
+            resid = (d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy()[m]
+            rows.append({"slide": s.name, "protein": prot, "channel": cname, "filter": chans.loc[cname, "filter"],
+                         "cycle": int(chans.loc[cname, "cycle"]),
+                         "weight_on_end_autofluorescence": report["autofluorescence"][key]["weight_end"],
+                         "anchor_negative": ", ".join(neg), "n_anchor_cells": int(m.sum()),
+                         "median_raw": float(np.median(d[f"{col}_raw"].to_numpy()[m])),
+                         "median_autofluorescence": float(np.median(d[f"{col}_af"].to_numpy()[m])),
+                         "median_raw_minus_autofluorescence": float(np.median(resid)),
+                         "share_below_autofluorescence": float(np.mean(resid < 0))})
+    df = write(pd.DataFrame(rows), out, "autofluorescence_by_cycle.csv")
+    fig, ax = plt.subplots(figsize=(8.5, 5))
+    colors = {sl: c for sl, c in zip(df["slide"].unique(), ["#2a78d6", "#d1603d", "#1baf7a"])}
+    for (sl, filt), g in df.groupby(["slide", "filter"]):
+        ax.scatter(g["cycle"], g["median_raw_minus_autofluorescence"], color=colors[sl],
+                   marker="o" if filt == "TRITC" else "s", s=45, label=f"{sl}, {filt}", zorder=3)
+        for _, r in g.iterrows():
+            ax.annotate(r["protein"], (r["cycle"], r["median_raw_minus_autofluorescence"]), fontsize=7,
+                        xytext=(4, 3), textcoords="offset points", color=colors[sl])
+    ax.axhline(0, color="#52514e", lw=0.8)
+    ax.set_xlabel("imaging cycle (autofluorescence imaged at 0 and 18)")
+    ax.set_ylabel("median raw minus subtracted autofluorescence,\nanchor negative cells (intensity)")
+    ax.legend(fontsize=7.5, frameon=False)
+    ax.grid(color="#e4e3df", lw=0.6)
+    ax.set_axisbelow(True)
+    fig.tight_layout()
+    path = os.path.join(out, "fig_autofluorescence_by_cycle.png")
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    print(f"wrote {path}")
+
+
+# --------------------------------------------------------------------------------------- raw
+
+def raw(slides, out):
+    rows = []
+    for s in slides:
+        d = s.cells()
+        for prot, (_, col, _) in PROTEINS.items():
+            pos, scored = groups(d, prot)
+            a_sub, n_p, n_n = mask_auc(log1p0(d[col]), pos & scored, ~pos & scored)
+            a_raw = mask_auc(log1p0(d[f"{col}_raw"]), pos & scored, ~pos & scored)[0]
+            rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot), "n_expressing": n_p,
+                         "n_rest": n_n, "auc_subtracted": a_sub, "auc_raw": a_raw, "raw_minus_subtracted": a_raw - a_sub})
+    write(pd.DataFrame(rows), out, "auc_raw_vs_subtracted.csv")
+
+
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
-            "autofluorescence": autofluorescence, "copy": copy}
+            "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw}
 
 
 def main():
@@ -514,7 +605,8 @@ def main():
           "shift": {"shifts": tuple(tuple(float(v) for v in p.split(",")) for p in args.shifts.split(";")),
                     "rows": None if args.rows is None else range(int(args.rows.split(",")[0]), int(args.rows.split(",")[1]) + 1)},
           "copy": {"tiff": args.tiff}}
-    todo = ["zeros", "depth", "labels", "mast", "vascular", "shift"] if args.analysis == "all" else [args.analysis]
+    todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "shift"] if args.analysis == "all"
+            else [args.analysis])
     for a in todo:
         print(f"== {a}")
         ANALYSES[a](slides, args.out, **kw.get(a, {}))
