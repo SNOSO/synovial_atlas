@@ -94,6 +94,7 @@ Check the neighbor distance percentile first: 0.5 means a slide's cells sit as c
 | Check the table: DAPI registration, protein against RNA, cell types | `phase2/comet_checks.py` |
 | Each marker's distribution by the slide's own lineages | `phase2/comet_distributions.py` |
 | Measured protein on both platforms (densities, AUC with spatial block intervals) | `phase2/cite_vs_comet.py` |
+| One protein's separation of its expressing cells from the rest on both platforms, drawn (e.g. CD3: T cells against all other cells, NK cells apart) | `phase2/marker_separation.py` |
 | Imputed protein against COMET within cell types (the Phase 2 gate) | `phase2/comet_gate.py` |
 | Calibration to the COMET scale, and its figures | `phase2/calibrate_slide.py`, `phase2/calibration_figures.py` |
 | Diagnostics behind the comparison (zeros, depth, labels, mast cells, vascular split, autofluorescence by cycle, AUC raw and unclipped, autofluorescence fitted per marker, anchor cells by lineage under both corrections, AUC with each lineage left out, end against start autofluorescence and leftover antibody, AUC with the start image only, registration shift, autofluorescence model, copy check) | `phase2/comet_diagnostics.py` |
