@@ -11,7 +11,11 @@ means differ partly by composition). Each panel shows the density of CITE-seq (A
 at 0 by AMP) and of COMET (natural log of 1 + each cell's mean intensity after autofluorescence
 subtraction), each with its mean (mu) and standard deviation. Both are natural log scales, so the
 standard deviations compare directly while the means also differ by each antibody's arbitrary
-gain. CITE-seq lineages come from AMP's cell types, COMET lineages from the slide's own annotation
+gain. (AMP's released CLR does not state its base; a per cell CLR recomputed from AMP's counts with
+the natural log matches it with slope 1.09, against 0.76 with log2 and 2.5 with log10.)
+Cells at exactly 0 on either platform (AMP's floor, or COMET below its autofluorescence) count
+toward mu and sd; when they are over 5% of a curve they are left off the drawn curve, which then
+shows the density of the nonzero cells as a share of all cells, and the panel states the share. CITE-seq lineages come from AMP's cell types, COMET lineages from the slide's own annotation
 (--label-column), mapped onto: T / NK, B / plasma, Myeloid, Stromal, Vascular.
 
 Writes <out>.png and <out>_summary.csv (per protein and population: mu, sd, cells and share at 0
@@ -89,13 +93,11 @@ def main():
             bins = np.linspace(0, hi, 90)
             top = 0.0
             for v, st, color, name in ((cv, sc, CITE_COLOR, "CITE-seq"), (sv, ss, COMET_COLOR, "COMET")):
-                h, edges = np.histogram(v, bins=bins, density=True)
+                counts, edges = np.histogram(v, bins=bins)
                 centers = (edges[:-1] + edges[1:]) / 2
-                if st["at_0"] > 0.05:          # AMP's CLR floor: report it, keep it off the scale
-                    h_plot = h.copy()
-                    h_plot[0] = np.nan
-                else:
-                    h_plot = h
+                if st["at_0"] > 0.05:          # a floor at 0: keep the zeros, not the first bin, off the curve
+                    counts[0] = np.sum((v > 0) & (v < edges[1]))
+                h_plot = counts / (len(v) * (edges[1] - edges[0]))     # density relative to all cells
                 ax.plot(centers, h_plot, color=color, lw=1.6, label=name)
                 top = max(top, float(np.nanmax(h_plot)))
             for st, color in ((sc, CITE_COLOR), (ss, COMET_COLOR)):
@@ -105,10 +107,11 @@ def main():
                 ax.annotate("", xy=(st["mu"] + st["sd"], top * frac), xytext=(st["mu"] - st["sd"], top * frac),
                             arrowprops=dict(arrowstyle="<->", color=color, lw=1))
             ax.set_ylim(0, top * 1.62)
-            zero = f", {sc['at_0']:.0%} at 0 (not drawn)" if sc["at_0"] > 0.05 else ""
-            ax.text(0.01, 0.985, f"CITE-seq μ {sc['mu']:.2f}, sd {sc['sd']:.2f}{zero}", transform=ax.transAxes,
+            def zero(st):
+                return f", {st['at_0']:.0%} at 0 (not drawn)" if st["at_0"] > 0.05 else ""
+            ax.text(0.01, 0.985, f"CITE-seq μ {sc['mu']:.2f}, sd {sc['sd']:.2f}{zero(sc)}", transform=ax.transAxes,
                     ha="left", va="top", fontsize=7, color=CITE_COLOR)
-            ax.text(0.01, 0.915, f"COMET μ {ss['mu']:.2f}, sd {ss['sd']:.2f}", transform=ax.transAxes,
+            ax.text(0.01, 0.915, f"COMET μ {ss['mu']:.2f}, sd {ss['sd']:.2f}{zero(ss)}", transform=ax.transAxes,
                     ha="left", va="top", fontsize=7, color=COMET_COLOR)
             ax.text(0.01, 0.845, f"Δμ {ss['mu'] - sc['mu']:+.2f}, sd ratio {ss['sd'] / sc['sd']:.2f}",
                     transform=ax.transAxes, ha="left", va="top", fontsize=7, color=INK)
@@ -127,11 +130,12 @@ def main():
     handles = [plt.Line2D([], [], color=CITE_COLOR, lw=2), plt.Line2D([], [], color=COMET_COLOR, lw=2)]
     fig.legend(handles, ["CITE-seq (AMP synovial reference)", "COMET (100153F1S)"], loc="upper right",
                ncol=2, frameon=False, fontsize=10, bbox_to_anchor=(0.99, 0.995))
-    fig.text(0.01, 0.004, f"CITE-seq: AMP synovial reference, {len(cite):,} cells, AMP's CLR (floored at 0; the "
-             "cells at 0 count toward μ and sd but are not drawn). COMET: "
+    fig.text(0.01, 0.004, f"CITE-seq: AMP synovial reference, {len(cite):,} cells, AMP's released CLR (per cell, floored "
+             "at 0 by AMP; natural log, inferred from AMP's counts).\nCOMET: "
              f"{len(comet):,} cells, ln(1 + mean intensity per cell) after autofluorescence subtraction. "
-             "Dashed lines: μ; arrows: μ ± sd.", fontsize=8, color=INK2, va="bottom")
-    fig.tight_layout(rect=(0, 0.015, 1, 0.97))
+             "Cells at 0 count toward μ and sd but are not drawn. Dashed lines: μ; arrows: μ ± sd.",
+             fontsize=8, color=INK2, va="bottom")
+    fig.tight_layout(rect=(0, 0.025, 1, 0.97))
     fig.savefig(args.out + ".png", dpi=110)
     pd.DataFrame(rows).to_csv(args.out + "_summary.csv", index=False)
     print(f"wrote {args.out}.png and {args.out}_summary.csv")
