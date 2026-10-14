@@ -26,10 +26,15 @@ the expressing lineage against the other four lineages (the probability that a c
 expressing lineage reads higher; 0.5 is no separation). Ranks ignore units, log transforms and
 a background shared by all cells, and comparing lineage against lineage removes the dependence on
 how many cells each lineage has. It does not remove differences in the mix of cell types inside a
-lineage, so CD8a, CD20 and CD56 are scored on their own cell type against all other cells: plasma
-cells (CD20 negative) are 30% of AMP's B cells but 89% of 100153F1S's B / plasma, and CD8 T and
-NK cells are 25% and 8% of AMP's T / NK against 14% and 2% on that slide. COMET cells labeled
-Proliferating or Unassigned are left out.
+lineage, so CD4, CD8a, CD20 and CD56 are scored on their own cell type against all other cells:
+plasma cells (CD20 negative) are 30% of AMP's B cells but 89% of 100153F1S's B / plasma, and CD8 T
+and NK cells (CD4 negative) are 25% and 8% of AMP's T / NK against 14% and 2% on that slide. For
+CD4 and CD8a, T cells without a CD4 or CD8 label are left out of both groups (the slide's T_cell
+and TRM, over a third of its T / NK; AMP's proliferating, low quality, CD38+ and innate-like T
+clusters). COMET cells labeled Proliferating or Unassigned are left out throughout.
+CITE-seq's groups are partly circular: AMP defined its lineages and T and B cell states with RNA
+and surface protein together, including these proteins, while the slide's labels come from Xenium
+RNA alone. That favors CITE-seq in this comparison.
 
 Writes <out>.png, <out>_summary.csv (per protein and population: mu, sd, cells and share at 0 on
 each platform, mu_comet - mu_cite, sd_comet / sd_cite), <out>_auc.png and <out>_auc.csv.
@@ -63,13 +68,23 @@ AMP_LINEAGE = {"T cell": "T / NK", "NK": "T / NK", "B cell": "B / plasma", "Myel
 SLIDE_LINEAGE = {"T / NK lymphoid": "T / NK", "B / plasma": "B / plasma", "Myeloid": "Myeloid",
                  "Stromal": "Stromal", "Vascular": "Vascular"}
 LINEAGES = ["T / NK", "B / plasma", "Myeloid", "Stromal", "Vascular"]
-# AUC on the cell type itself: (label, AMP cells of that type, the slide's own cell type labels)
+# AUC on the cell type itself: (label, AMP cells of that type, the slide's own types, AMP cells and
+# slide types left out of both groups because their CD4 or CD8 status is unknown)
+T_SUBSET = ["CD4+", "CD8+", "Vdelta"]                      # AMP T clusters with a known subset
+
+
+def amp_t_unknown(o):
+    return (o["cell_type"] == "T cell") & ~o["cluster_name"].str.contains("|".join(T_SUBSET), regex=True)
+
+
 FINE = {
-    "CD8a": ("CD8 T cells", lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD8"),
-             ["CD8_T_cell"]),
+    "CD4": ("CD4 T cells, Tregs included", lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD4+", regex=False),
+            ["CD4_T_cell", "Treg", "Th1", "Th17"], amp_t_unknown, ["T_cell", "TRM"]),
+    "CD8a": ("CD8 T cells", lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD8+", regex=False),
+             ["CD8_T_cell"], amp_t_unknown, ["T_cell", "TRM"]),
     "CD20": ("B cells, not plasma", lambda o: (o["cell_type"] == "B cell")
-             & ~o["cluster_name"].str.contains("plasma", case=False), ["B_cell"]),
-    "CD56": ("NK cells", lambda o: o["cell_type"] == "NK", ["NK_cell"]),
+             & ~o["cluster_name"].str.contains("plasma", case=False), ["B_cell"], None, []),
+    "CD56": ("NK cells", lambda o: o["cell_type"] == "NK", ["NK_cell"], None, []),
 }
 
 
@@ -200,11 +215,12 @@ def main():
     for prot, (_, col, lineages) in PROTEINS.items():
         cv, sv = cite[prot].to_numpy(), np.log1p(np.clip(comet[col].to_numpy(float), 0, None))
         if prot in FINE:
-            label, amp_mask, slide_types = FINE[prot]
+            label, amp_mask, slide_types, amp_unknown, slide_unknown = FINE[prot]
             pc = amp_mask(amp_obs).to_numpy()
+            ok_c = ~amp_unknown(amp_obs).to_numpy() if amp_unknown else np.ones(len(pc), bool)
             ps = np.isin(comet_type, slide_types)
-            ok_s = np.isin(comet_lin, LINEAGES)
-            (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = mask_auc(cv, pc, ~pc), mask_auc(sv, ps & ok_s, ~ps & ok_s)
+            ok_s = np.isin(comet_lin, LINEAGES) & ~np.isin(comet_type, slide_unknown)
+            (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = mask_auc(cv, pc & ok_c, ~pc & ok_c), mask_auc(sv, ps & ok_s, ~ps & ok_s)
             scored = f"{label} vs all other cells"
         else:
             (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = lineage_auc(cv, cite_lin, lineages), lineage_auc(sv, comet_lin, lineages)
@@ -213,7 +229,7 @@ def main():
                       "n_cite_expressing": n_cp, "n_cite_other": n_cn, "n_comet_expressing": n_sp, "n_comet_other": n_sn})
     auc = pd.DataFrame(arows)
     auc.to_csv(args.out + "_auc.csv", index=False)
-    fig, ax = plt.subplots(figsize=(9.5, 6.4))
+    fig, ax = plt.subplots(figsize=(9.5, 6.9))
     y = np.arange(len(auc))[::-1]
     for dy, colname, color, name in ((0.19, "auc_cite", CITE_COLOR, "CITE-seq (AMP synovial reference)"),
                                      (-0.19, "auc_comet", COMET_COLOR, f"COMET ({slide})")):
@@ -234,10 +250,14 @@ def main():
     ax.legend(fontsize=8.5, frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2)
     fig.suptitle(f"How well each platform separates the cells that express each protein, {slide}", fontsize=10.5,
                  color=INK, x=0.01, ha="left")
-    fig.text(0.01, 0.005, "Rank based, so units, log transforms, a shared background and group sizes do not affect it.\n"
-             "Lineages: T / NK, B / plasma, Myeloid, Stromal, Vascular. CD8a, CD20 and CD56 use their own cell type, "
-             "because the cell mix inside T / NK and B / plasma differs between the platforms.", fontsize=6.5, color=INK2)
-    fig.tight_layout(rect=(0, 0.05, 1, 0.96))
+    fig.text(0.01, 0.005, "Rank based, so units, log transforms, a shared background and group sizes do not affect it. "
+             "Lineages: T / NK, B / plasma, Myeloid, Stromal, Vascular.\nCD4, CD8a, CD20 and CD56 use their own cell type, "
+             "because the cell mix inside T / NK and B / plasma differs between the platforms; for CD4 and CD8a, T cells "
+             "without a CD4 or CD8 label are left out.\nCITE-seq's groups are partly circular: AMP defined its lineages and "
+             "T and B cell states using RNA and surface protein together, including these proteins. The slide's labels "
+             "come from Xenium RNA alone,\nso COMET's AUCs are an independent test, and the gap between the platforms is "
+             "probably smaller than shown.", fontsize=6.3, color=INK2)
+    fig.tight_layout(rect=(0, 0.09, 1, 0.96))
     fig.savefig(args.out + "_auc.png", dpi=args.dpi)
     print(f"wrote {args.out}.png, {args.out}_summary.csv, {args.out}_auc.png and {args.out}_auc.csv")
 
