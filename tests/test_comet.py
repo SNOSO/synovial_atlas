@@ -154,3 +154,26 @@ def test_gate_block_statistics_give_spearman():
     s = gate.block_stats(rankdata(x), rankdata(y), blk, 37)
     assert gate.corr(s.sum(axis=1)) == pytest.approx(spearmanr(x, y).statistic)
     assert gate.corr(s @ np.ones(37)) == pytest.approx(spearmanr(x, y).statistic)
+
+
+@pytest.mark.parametrize("k,flip", [(0, False), (1, False), (2, True), (3, True)])
+def test_init_alignment_recovers_orientation_and_shift(k, flip):
+    """A COMET-like point set in its own image axes, rotated, flipped and shifted onto a Xenium-like
+    set that also covers tissue COMET did not image: the search finds the orientation and shift."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "comet_init_alignment",
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "comet_init_alignment.py"))
+    ia = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ia)
+    rng = np.random.default_rng(5)
+    xen = rng.uniform(0, 6000, size=(40000, 2))
+    xen = xen[(xen[:, 0] - 3000) ** 2 / 2.5e6 + (xen[:, 1] - 3000) ** 2 / 6e6 < 1]    # an irregular tissue
+    shift = np.array([1234.0, -567.0])
+    O = ia.orientation_matrix(k, flip)
+    covered = xen[xen[:, 1] < 3500]                                          # COMET sees part of it
+    comet_um = (covered - shift) @ O                                         # O orthogonal: inverse = O.T
+    comet_um += rng.normal(0, 1.0, comet_um.shape)
+    best, scores = ia.find_orientation(comet_um, xen, bin_um=20.0)
+    assert ia.ORIENTATIONS[best] == (k, flip)
+    np.testing.assert_allclose(scores[best]["shift_um"], shift, atol=25)

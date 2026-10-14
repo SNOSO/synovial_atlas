@@ -61,10 +61,13 @@ def main():
     ap.add_argument("--comet", required=True)
     ap.add_argument("--labels", required=True, help="table with cell_id and the slide's own labels")
     ap.add_argument("--label-column", default="xenium_lineage")
-    ap.add_argument("--title", default="Measured protein: AMP CITE-seq against COMET on 100153F1S")
+    ap.add_argument("--slide", default=None, help="slide name for the title and legend (default: from --comet)")
+    ap.add_argument("--title", default=None)
     ap.add_argument("--out", required=True, help="output path without extension")
     args = ap.parse_args()
 
+    slide = args.slide or os.path.basename(args.comet).split("_comet_registered")[0]
+    title = args.title or f"Measured protein: AMP CITE-seq against COMET on {slide}"
     import anndata as ad
     amp = ad.read_h5ad(args.amp, backed="r")
     cite = pd.DataFrame({p: np.asarray(amp.obsm["protein_clr"][a], float) for p, (a, _, _) in PROTEINS.items()})
@@ -126,9 +129,9 @@ def main():
                 ax.spines[side].set_visible(False)
             for side in ("left", "bottom"):
                 ax.spines[side].set_color(GRID)
-    fig.suptitle(args.title, x=0.01, ha="left", fontsize=13, color=INK)
+    fig.suptitle(title, x=0.01, ha="left", fontsize=13, color=INK)
     handles = [plt.Line2D([], [], color=CITE_COLOR, lw=2), plt.Line2D([], [], color=COMET_COLOR, lw=2)]
-    fig.legend(handles, ["CITE-seq (AMP synovial reference)", "COMET (100153F1S)"], loc="upper right",
+    fig.legend(handles, ["CITE-seq (AMP synovial reference)", f"COMET ({slide})"], loc="upper right",
                ncol=2, frameon=False, fontsize=10, bbox_to_anchor=(0.99, 0.995))
     fig.text(0.01, 0.004, f"CITE-seq: AMP synovial reference, {len(cite):,} cells, AMP's released CLR (per cell, floored "
              "at 0 by AMP; natural log, inferred from AMP's counts).\nCOMET: "
