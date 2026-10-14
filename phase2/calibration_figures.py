@@ -81,7 +81,9 @@ def main():
                         va="top", fontsize=6.5, color=INK)
             ax.set_yticks([])
             ax.set_ylabel("density", fontsize=7, color=INK2)
-            ax.set_xlabel("protein level, log scale (0 = negative cells' median)", fontsize=7, color=INK2)
+            ax.set_xlabel("protein level, COMET asinh, imputed log (0 = negatives' median)"
+                          if rep.get("comet_background") == "asinh" else
+                          "protein level, log scale (0 = negative cells' median)", fontsize=7, color=INK2)
             ax.tick_params(labelsize=7, colors=INK2)
             for side in ("top", "right", "left"):
                 ax.spines[side].set_visible(False)

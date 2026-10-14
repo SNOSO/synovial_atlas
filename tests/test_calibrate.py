@@ -264,3 +264,25 @@ def test_unclipped_comet_keeps_values_below_autofluorescence(tmp_path):
         bc, bu = clipped["anchors"][p]["comet_background"], unclipped["anchors"][p]["comet_background"]
         assert bc >= 0 and bu < 0            # negatives sit about 33 below their autofluorescence here
         assert abs(unclipped["anchors"][p]["comet_offset"]) < 0.01
+
+
+def test_asinh_background_spreads_negative_cells_around_0(tmp_path):
+    """--comet-background asinh reads raw minus autofluorescence unclipped, centers it on the anchor's
+    negative cells and scales by their robust SD: those cells spread around 0 (median 0, MAD equal to
+    asinh(1 / 1.4826)) instead of half of them sitting at the floor, as with negative-median."""
+    fit = ("--fit-min-transcripts", "100", "--fit-min-agreement", "0.8")
+    asinh, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, af_columns=True,
+                                       extra=("--comet-background", "asinh") + fit)
+    median, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, af_columns=True,
+                                        extra=("--comet-background", "negative-median", "--comet-unclipped") + fit)
+    assert asinh["comet_background"] == "asinh" and asinh["comet_unclipped"]
+    for rep, floored in ((asinh, False), (median, True)):
+        fv = pd.read_parquet(os.path.join(os.path.dirname(rep["corrected"]), "fit_values.parquet"))
+        for p in ("HLA-DR", "CD3", "CD68"):
+            y = fv.loc[fv["pred_cell_type"].isin(rep["anchors"][p]["negative"]), f"y_{p}"].to_numpy()
+            at_floor = np.mean(y <= y.min() + 1e-9)
+            if floored:
+                assert at_floor > 0.45
+            else:
+                assert at_floor < 0.01 and abs(np.median(y)) < 0.02 and rep["anchors"][p]["comet_asinh_cofactor"] > 0
+                assert np.median(np.abs(y - np.median(y))) == pytest.approx(np.arcsinh(1 / 1.4826), abs=0.03)

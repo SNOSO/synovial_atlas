@@ -70,6 +70,13 @@ autofluorescence; this option reads <column>_raw minus <column>_af instead, so c
 autofluorescence keep their negative values until the background step (negative-median) or the
 log (floored there).
 
+asinh background (--comet-background asinh). The negative-median background floors at 0 before
+the log, so half of every marker's negative cells sit at that floor in every run, and that point
+mass weighs on the shift and the ratio. This option reads COMET unclipped (<column>_raw minus
+<column>_af, as --comet-unclipped) and takes asinh((COMET - b) / c) instead, b and c the median and
+robust SD (MAD x 1.4826) of the same negative cells its anchor uses: linear within the negative
+cells' noise, logarithmic above it and never floored, so the negative cells spread around 0.
+
 Fit cells (--fit-min-transcripts, --fit-min-agreement). Shift and ratio are fitted on joined cells
 passing these (the atlas filter is 100 and 0.8); anchors always use their own filters above, and
 corrected values cover every imputed cell.
@@ -91,6 +98,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas.calibrate import (anchor, apply_correction, boot_weights, fit_pooled,  # noqa: E402
                                 heterogeneity, joint_covariance, leave_one_protein_out,
                                 shift_ratio, spatial_blocks)
+from synatlas.scoring import asinh_cofactor  # noqa: E402
 
 
 def read_table(path):
@@ -133,9 +141,11 @@ def main():
                     help="anchor only on negative cells whose transferred cell type is confident: at "
                          "least this share of their reference neighbors agree (agree_cell_type); "
                          "falls back to all negative cells when fewer than 100 are confident")
-    ap.add_argument("--comet-background", choices=["none", "negative-median"], default="none",
+    ap.add_argument("--comet-background", choices=["none", "negative-median", "asinh"], default="none",
                     help="negative-median: subtract each marker's median raw COMET in its anchor's "
-                         "negative cells, floor at 0, then log1p (see Background above)")
+                         "negative cells, floor at 0, then log1p (see Background above); asinh: "
+                         "asinh((COMET - b) / c), b and c those cells' median and robust SD, read unclipped "
+                         "and never floored (see asinh background above)")
     ap.add_argument("--comet-unclipped", action="store_true",
                     help="use <column>_raw minus <column>_af (not floored at 0) as COMET")
     ap.add_argument("--fit-min-transcripts", type=int, default=0,
@@ -170,6 +180,9 @@ def main():
     imp["cell_id"] = imp["cell_id"].astype(str)
     comet["cell_id"] = comet["cell_id"].astype(str)
     cols = [markers[p]["column"] for p in shared]
+    if args.comet_background == "asinh" and not args.comet_unclipped:
+        args.comet_unclipped = True                    # asinh keeps the values the table floors at 0
+        print("--comet-background asinh reads COMET unclipped (<column>_raw minus <column>_af)")
     if args.comet_unclipped:
         need = [f"{c}{x}" for c in cols for x in ("_raw", "_af") if f"{c}{x}" not in comet.columns]
         if need:
@@ -281,7 +294,19 @@ def main():
             bg = float(np.median(raw[mask])) if mask is not None else float(np.quantile(raw, 0.2))
             raw = raw - bg
             anchor_info[p].update(comet_background=bg, comet_background_cells=how)
-        ylog = np.log1p(np.clip(raw, 0, None))
+        if args.comet_background == "asinh":           # centered and scaled on the negative cells, no floor
+            mask, how, n_bg = anchor_cells(ctype, neg, conf_df, deep_df)
+            if mask is None:
+                ref, how = np.sort(raw)[:max(int(0.4 * len(raw)), 2)], "lowest 40% of cells (too few negative cells)"
+            else:
+                ref = raw[mask]
+            bg, cof = float(np.median(ref)), asinh_cofactor(ref, np.ones(len(ref), bool))
+            if not cof > 0:
+                raise SystemExit(f"{p}: the negative cells' robust SD is {cof}; asinh needs it above 0")
+            ylog = np.arcsinh((raw - bg) / cof)
+            anchor_info[p].update(comet_background=bg, comet_asinh_cofactor=cof, comet_background_cells=how)
+        else:
+            ylog = np.log1p(np.clip(raw, 0, None))
         y_off, y_how, y_n = anchor_offset(ylog, ctype, neg, conf_df, deep_df)
         y = ylog - y_off
         anchor_info[p].update(comet_anchor=y_how, comet_offset=y_off, comet_anchor_cells=y_n)
@@ -371,7 +396,10 @@ def main():
                         "log1p(COMET minus each marker's negative cell median, floored at 0), whose anchor "
                         "is then about 0; anchored imputed. The shift compares imputed values with "
                         "COMET signal above each marker's floor, not log intensity relative to the "
-                        "negative cells as in the version without background subtraction"),
+                        "negative cells as in the version without background subtraction"
+                        if args.comet_background == "negative-median" else
+                        "asinh((COMET minus each marker's negative cell median) / their robust SD, MAD x "
+                        "1.4826), unclipped and never floored, whose anchor is then 0; anchored imputed"),
               "interval_meaning": "calibration uncertainty only; excludes imputation error",
               "anchor_label_agreement": args.min_label_agreement,
               "anchor_min_transcripts": args.min_anchor_transcripts if depth_on else None,

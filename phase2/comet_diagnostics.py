@@ -5,6 +5,7 @@
 
 Each --slide is a slide folder laid out as on the Mac:
     <slide>/comet/<slide>_comet_registered.parquet   comet_table.py output (also registration.json)
+    <slide>/comet/<slide>_comet_registered_affit.parquet   comet_table.py --af-correction fitted (anchors, leaveout)
     <slide>/imputed_totalvi.parquet                   the slide's own labels (xenium_*) and the AMP transfer
     <slide>/xenium/                                   cell_feature_matrix.h5 and the boundary parquets
     <slide>/comet_level1/                             comet_fetch.py output (raw channels, manifest.json)
@@ -36,6 +37,11 @@ the slow ones, autofluorescence and copy):
                      and scored on the other, then swapped (comet_table.py --af-correction fitted);
                      intercepts, autofluorescence level and leftover in the anchors, and with two
                      slides the leftover's difference split into intercepts, slopes and that level
+    anchors          each marker's anchor cells by their lineage (AMP transfer): median left after the
+                     interpolated and after the fitted correction, autofluorescence level and slope per
+                     lineage, and the spread across lineages under each (needs the _affit table too)
+    leaveout         COMET AUC under both corrections (unclipped) with each non-expressing lineage left
+                     out in turn (needs the _affit table too)
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -86,6 +92,7 @@ class Slide:
         self.dir = os.path.normpath(folder)
         self.name = os.path.basename(self.dir)
         self.comet_path = os.path.join(self.dir, "comet", f"{self.name}_comet_registered.parquet")
+        self.affit_path = os.path.join(self.dir, "comet", f"{self.name}_comet_registered_affit.parquet")
         self.labels_path = os.path.join(self.dir, "imputed_totalvi.parquet")
         self.counts_path = os.path.join(self.dir, "xenium", "cell_feature_matrix.h5")
         self.raw_dir = os.path.join(self.dir, "comet_level1")
@@ -662,8 +669,104 @@ def affit(slides, out, block_um=1000.0):
         write(split.reset_index(), out, "autofluorescence_fit_slide_split.csv")
 
 
+# ----------------------------------------------------------------------------- anchors
+
+def anchors(slides, out, min_cells=200):
+    """Each marker's anchor cells (the calibration's confident negatives) by their lineage in the AMP
+    transfer: median interpolated autofluorescence, the median left after the interpolated and after
+    the fitted correction (raw minus each subtracted background, unclipped), and a robust slope of raw
+    on autofluorescence inside the lineage; then the spread of those medians across the lineages with
+    at least min_cells anchors, under each correction. Also every non-expressing cell by the slide's
+    own lineage, under both corrections."""
+    rows, own = [], []
+    for s in slides:
+        if not os.path.exists(s.affit_path):
+            print(f"{s.name}: no fitted table at {s.affit_path}; skipped")
+            continue
+        d = s.cells()
+        fit = pd.read_parquet(s.affit_path, columns=["cell_id"] + [f"{c}_af" for _, c, _ in PROTEINS.values()])
+        fit = fit.set_index("cell_id").reindex(d["cell_id"])
+        amp = d["pred_cell_type"].astype(str).to_numpy()
+        for prot, (_, col, expressing) in PROTEINS.items():
+            m, _ = anchor_negatives(d, col[len("comet_"):])
+            raw, af = d[f"{col}_raw"].to_numpy(float), d[f"{col}_af"].to_numpy(float)
+            left_i, left_f = raw - af, raw - fit[f"{col}_af"].to_numpy(float)
+            for lin in sorted(pd.unique(amp[m])):
+                k = m & (amp == lin)
+                rows.append({"slide": s.name, "protein": prot, "lineage": lin, "n_anchor_cells": int(k.sum()),
+                             "median_autofluorescence": float(np.median(af[k])),
+                             "median_left_interpolated": float(np.median(left_i[k])),
+                             "median_left_fitted": float(np.median(left_f[k])),
+                             "slope_in_lineage": huber_fit(af[k], raw[k])[1] if k.sum() >= min_cells else np.nan})
+            for lin in LINEAGES:
+                k = (d["lin"] == lin).to_numpy()
+                if lin not in expressing and k.sum() >= min_cells:
+                    own.append({"slide": s.name, "protein": prot, "slide_lineage": lin, "n_cells": int(k.sum()),
+                                "median_interpolated": float(np.median(left_i[k])),
+                                "median_fitted": float(np.median(left_f[k]))})
+    if not rows:
+        return
+    df = write(pd.DataFrame(rows), out, "anchors_by_lineage.csv")
+    write(pd.DataFrame(own), out, "nonexpressing_by_slide_lineage.csv")
+    spread = []
+    for (sl, prot), g in df[df["n_anchor_cells"] >= min_cells].groupby(["slide", "protein"], sort=False):
+        g = g.set_index("lineage")
+        row = {"slide": sl, "protein": prot, "lineages": ", ".join(g.index)}
+        for corr in ("interpolated", "fitted"):
+            v = g[f"median_left_{corr}"]
+            row.update({f"spread_{corr}": float(v.max() - v.min()), f"lowest_{corr}": f"{v.idxmin()} {v.min():.0f}",
+                        f"highest_{corr}": f"{v.idxmax()} {v.max():.0f}"})
+        a = g["median_autofluorescence"]
+        row["autofluorescence"] = f"{a.idxmin()} {a.min():.0f} to {a.idxmax()} {a.max():.0f}"
+        row["slopes"] = ", ".join(f"{k} {v:.2f}" for k, v in g["slope_in_lineage"].items())
+        spread.append(row)
+    sp = write(pd.DataFrame(spread), out, "anchors_by_lineage_spread.csv")
+    print(sp[["slide", "protein", "spread_interpolated", "spread_fitted", "lowest_fitted", "highest_fitted"]]
+          .round(0).to_string(index=False))
+
+
+# ----------------------------------------------------------------------------- leaveout
+
+def leaveout(slides, out, min_cells=100):
+    """COMET AUC under the interpolated and the fitted correction (both unclipped), with all the
+    non-expressing cells and with each of their lineages (the slide's own) left out in turn. A fitted
+    gain that shrinks when one lineage is left out came from that lineage reading low."""
+    rows = []
+    for s in slides:
+        if not os.path.exists(s.affit_path):
+            print(f"{s.name}: no fitted table at {s.affit_path}; skipped")
+            continue
+        d = s.cells()
+        cols = [c for _, c, _ in PROTEINS.values()]
+        fit = pd.read_parquet(s.affit_path, columns=["cell_id"] + [f"{c}{x}" for c in cols for x in ("_raw", "_af")])
+        fit = fit.set_index("cell_id").reindex(d["cell_id"])
+        lin = d["lin"].to_numpy()
+        for prot, (_, col, _) in PROTEINS.items():
+            pos, scored = groups(d, prot)
+            p_, n_ = pos & scored, ~pos & scored
+            vi = (d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy(float)
+            vf = (fit[f"{col}_raw"] - fit[f"{col}_af"]).to_numpy(float)
+            for left in [None] + [g for g in LINEAGES if (n_ & (lin == g)).sum() >= min_cells]:
+                nn = n_ & (lin != left) if left else n_
+                ai, fi = mask_auc(vi, p_, nn)[0], mask_auc(vf, p_, nn)[0]
+                rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot), "left_out": left or "none",
+                             "n_expressing": int(p_.sum()), "n_rest": int(nn.sum()), "auc_interpolated": ai,
+                             "auc_fitted": fi, "fitted_gain": fi - ai})
+    if not rows:
+        return
+    df = write(pd.DataFrame(rows), out, "auc_leave_one_lineage_out.csv")
+    for (sl, prot), g in df.groupby(["slide", "protein"], sort=False):
+        base = g[g["left_out"] == "none"].iloc[0]
+        rest = g[g["left_out"] != "none"]
+        if len(rest):
+            lo = rest.loc[rest["fitted_gain"].idxmin()]
+            print(f"{sl} {prot}: fitted gain {base.fitted_gain:+.3f} with all non-expressing cells, "
+                  f"{lo.fitted_gain:+.3f} without {lo.left_out} (AUC {lo.auc_interpolated:.3f} to {lo.auc_fitted:.3f})")
+
+
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
-            "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit}
+            "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit,
+            "anchors": anchors, "leaveout": leaveout}
 
 
 def main():
@@ -687,7 +790,7 @@ def main():
           "shift": {"shifts": tuple(tuple(float(v) for v in p.split(",")) for p in args.shifts.split(";")),
                     "rows": None if args.rows is None else range(int(args.rows.split(",")[0]), int(args.rows.split(",")[1]) + 1)},
           "copy": {"tiff": args.tiff}}
-    todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "affit", "shift"] if args.analysis == "all"
+    todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "affit", "anchors", "leaveout", "shift"] if args.analysis == "all"
             else [args.analysis])
     for a in todo:
         print(f"== {a}")
