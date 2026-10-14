@@ -42,6 +42,11 @@ the slow ones, autofluorescence and copy):
                      lineage, and the spread across lineages under each (needs the _affit table too)
     leaveout         COMET AUC under both corrections (unclipped) with each non-expressing lineage left
                      out in turn (needs the _affit table too)
+    endaf            end against start autofluorescence per filter, overall and by lineage, and a test
+                     for antibody left in the end image (HuC5 and the late Cy5 markers, TRITC as the
+                     control; needs the _afstart table built with --af-columns, and comet_extra for HuC5)
+    startauc         COMET AUC with the start autofluorescence image subtracted (the _afstart table)
+                     next to the interpolated correction, clipped and unclipped
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -93,6 +98,8 @@ class Slide:
         self.name = os.path.basename(self.dir)
         self.comet_path = os.path.join(self.dir, "comet", f"{self.name}_comet_registered.parquet")
         self.affit_path = os.path.join(self.dir, "comet", f"{self.name}_comet_registered_affit.parquet")
+        self.afstart_path = os.path.join(self.dir, "comet", f"{self.name}_comet_registered_afstart.parquet")
+        self.extra_path = os.path.join(self.dir, "comet_extra", f"{self.name}_comet_registered.parquet")
         self.labels_path = os.path.join(self.dir, "imputed_totalvi.parquet")
         self.counts_path = os.path.join(self.dir, "xenium", "cell_feature_matrix.h5")
         self.raw_dir = os.path.join(self.dir, "comet_level1")
@@ -763,10 +770,133 @@ def leaveout(slides, out, min_cells=100):
             print(f"{sl} {prot}: fitted gain {base.fitted_gain:+.3f} with all non-expressing cells, "
                   f"{lo.fitted_gain:+.3f} without {lo.left_out} (AUC {lo.auc_interpolated:.3f} to {lo.auc_fitted:.3f})")
 
+# ------------------------------------------------------------------------------- endaf
+
+LATE_CY5 = ["CD20", "CD8a", "CD3", "CD68"]               # the shared Cy5 markers, cycles 11 to 14
+
+
+def endaf(slides, out):
+    """The end autofluorescence image (after the last elution and quenching) against the start one
+    (before the first cycle). Per filter, the median ratio of end to start in each cell, overall and by
+    the slide's own lineage. Then a test for antibody the elutions left behind in the end image: in
+    Cy5, how the end image follows HuC5 (cycle 17, the last stain) and the start image, per cell and
+    after removing what the start image predicts, with TRITC (where no Cy5 antibody can show) as the
+    control; and for each late Cy5 marker, whether its expressing cells (the scoring rule's, e.g. B
+    cells for CD20) are brighter in the end image than the start image predicts, compared with the
+    other cells, in Cy5 against TRITC. Expressing cells come from the labels, not from the images:
+    ranking cells by their signal over the start image picks out cells whose background rose more
+    than the start image predicts instead (on PSRGEN, the same few tissue blocks for every marker).
+    Needs the _afstart table built with --af-columns and, for HuC5,
+    comet_extra/<slide>_comet_registered.parquet (comet_table.py --all-markers --only HuC5).
+    Last, the background each marker's cycle implies: if the anchor cells read raw = a + b x the
+    interpolated autofluorescence and their end image is r times their start, the background at
+    cycle k has risen a share g = (b (1 + w (r - 1)) - 1) / (r - 1) of the way from start to end,
+    against w = k / 18 for the straight line the correction assumes."""
+    from scipy.stats import spearmanr
+    ratios, corr, left, trajectory = [], [], [], []
+    for s in slides:
+        if not os.path.exists(s.afstart_path):
+            print(f"{s.name}: no {s.afstart_path}; skipped")
+            continue
+        d = s.cells()
+        st = pd.read_parquet(s.afstart_path, columns=["cell_id"] + [f"comet_{f}{e}" for f in ("TRITC", "Cy5")
+                                                                    for e in ("_AF", "_End_AF")])
+        st = st.set_index("cell_id").reindex(d["cell_id"])
+        start = {f: st[f"comet_{f}_AF"].to_numpy(float) for f in ("TRITC", "Cy5")}
+        end = {f: st[f"comet_{f}_End_AF"].to_numpy(float) for f in ("TRITC", "Cy5")}
+        lin = d["lin"].to_numpy()
+        for f in ("TRITC", "Cy5"):
+            ratio = end[f] / start[f]
+            for g in ["all cells"] + LINEAGES:
+                m = np.ones(len(d), bool) if g == "all cells" else lin == g
+                if m.sum() >= 100:
+                    ratios.append({"slide": s.name, "filter": f, "cells": g, "n_cells": int(m.sum()),
+                                   "median_start": float(np.median(start[f][m])), "median_end": float(np.median(end[f][m])),
+                                   "median_end_over_start": float(np.median(ratio[m]))})
+        resid = {}                                         # the end image less what the start image predicts
+        for f in ("TRITC", "Cy5"):
+            a, b = huber_fit(start[f], end[f])
+            resid[f] = end[f] - (a + b * start[f])
+        row = {"slide": s.name, "rho_TRITC_end_with_start": spearmanr(end["TRITC"], start["TRITC"])[0],
+               "rho_Cy5_end_with_start": spearmanr(end["Cy5"], start["Cy5"])[0]}
+        if os.path.exists(s.extra_path):
+            c5 = pd.read_parquet(s.extra_path, columns=["cell_id", "comet_HuC5_raw"]).set_index("cell_id")
+            c5 = c5.reindex(d["cell_id"])["comet_HuC5_raw"].to_numpy(float)
+            ok = np.isfinite(c5)
+            a, b = huber_fit(start["Cy5"][ok], c5[ok])
+            c5_left = c5 - (a + b * start["Cy5"])
+            row.update({"rho_Cy5_end_with_HuC5": spearmanr(end["Cy5"][ok], c5[ok])[0],
+                        "rho_HuC5_with_Cy5_start": spearmanr(c5[ok], start["Cy5"][ok])[0],
+                        "partial_Cy5_end_with_HuC5": spearmanr(resid["Cy5"][ok], c5_left[ok])[0],
+                        "partial_TRITC_end_with_HuC5_control": spearmanr(resid["TRITC"][ok], c5_left[ok])[0]})
+        else:
+            print(f"{s.name}: no {s.extra_path}; HuC5 left out")
+        corr.append(row)
+        chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml")).set_index("name")
+        cycles = chans["cycle"]
+        for prot, (_, col, _) in PROTEINS.items():
+            channel = comet.SHARED[col[len("comet_"):]]
+            f, k = chans.loc[channel, "filter"], int(cycles[channel])
+            m, _ = anchor_negatives(d, col[len("comet_"):])
+            b = huber_fit(d[f"{col}_af"].to_numpy(float)[m], d[f"{col}_raw"].to_numpy(float)[m])[1]
+            r = float(np.median(end[f][m] / start[f][m]))
+            w = k / 18
+            trajectory.append({"slide": s.name, "protein": prot, "filter": f, "cycle": k, "straight_line_share": w,
+                               "slope": b, "anchor_end_over_start": r,
+                               "implied_share_of_rise": (b * (1 + w * (r - 1)) - 1) / (r - 1)})
+        for m in LATE_CY5:
+            col = PROTEINS[m][1]
+            pos, scored = groups(d, m)
+            p_, n_ = pos & scored, ~pos & scored
+            sig = (d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy(float)       # the table's signal
+            dsig = float(np.median(sig[p_]) - np.median(sig[n_]))
+            dc, dt = (float(np.median(resid[f][p_]) - np.median(resid[f][n_])) for f in ("Cy5", "TRITC"))
+            left.append({"slide": s.name, "marker": m, "cycle": int(cycles[comet.SHARED[col[len("comet_"):]]]),
+                         "expressing": describe(m), "n_expressing": int(p_.sum()), "n_rest": int(n_.sum()),
+                         "signal_expressing_minus_rest": dsig, "end_excess_Cy5": dc, "end_excess_TRITC_control": dt,
+                         "Cy5_minus_TRITC": dc - dt, "as_share_of_signal": (dc - dt) / dsig if dsig else np.nan})
+    if not ratios:
+        return
+    write(pd.DataFrame(ratios), out, "end_over_start_autofluorescence.csv")
+    write(pd.DataFrame(corr), out, "end_autofluorescence_correlation.csv")
+    lf = write(pd.DataFrame(left), out, "end_autofluorescence_leftover.csv")
+    print(lf.round(3).to_string(index=False))
+    tr = write(pd.DataFrame(trajectory).sort_values(["slide", "filter", "cycle"]), out, "background_by_cycle.csv")
+    print(tr.round(2).to_string(index=False))
+
+
+# ----------------------------------------------------------------------------- startauc
+
+def startauc(slides, out):
+    """COMET AUC with the start autofluorescence image subtracted (the COMET paper's baseline,
+    comet_table.py --af-correction start) next to the interpolated correction: clipped at 0 as the
+    tables store it, and unclipped."""
+    rows = []
+    for s in slides:
+        if not os.path.exists(s.afstart_path):
+            print(f"{s.name}: no {s.afstart_path}; skipped")
+            continue
+        d = s.cells()
+        cols = [c for _, c, _ in PROTEINS.values()]
+        st = pd.read_parquet(s.afstart_path, columns=["cell_id"] + [f"{c}{x}" for c in cols for x in ("", "_raw", "_af")])
+        st = st.set_index("cell_id").reindex(d["cell_id"])
+        for prot, (_, col, _) in PROTEINS.items():
+            pos, scored = groups(d, prot)
+            p_, n_ = pos & scored, ~pos & scored
+            rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot),
+                         "auc_interpolated": mask_auc(log1p0(d[col]), p_, n_)[0],
+                         "auc_interpolated_unclipped": mask_auc((d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy(float), p_, n_)[0],
+                         "auc_start": mask_auc(log1p0(st[col]), p_, n_)[0],
+                         "auc_start_unclipped": mask_auc((st[f"{col}_raw"] - st[f"{col}_af"]).to_numpy(float), p_, n_)[0],
+                         "share_at_0_interpolated": float((d[col].to_numpy()[p_ | n_] == 0).mean()),
+                         "share_at_0_start": float((st[col].to_numpy()[p_ | n_] == 0).mean())})
+    if rows:
+        write(pd.DataFrame(rows), out, "auc_start_image.csv")
+
 
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
             "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit,
-            "anchors": anchors, "leaveout": leaveout}
+            "anchors": anchors, "leaveout": leaveout, "endaf": endaf, "startauc": startauc}
 
 
 def main():
@@ -790,7 +920,8 @@ def main():
           "shift": {"shifts": tuple(tuple(float(v) for v in p.split(",")) for p in args.shifts.split(";")),
                     "rows": None if args.rows is None else range(int(args.rows.split(",")[0]), int(args.rows.split(",")[1]) + 1)},
           "copy": {"tiff": args.tiff}}
-    todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "affit", "anchors", "leaveout", "shift"] if args.analysis == "all"
+    todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "affit", "anchors", "leaveout", "endaf",
+             "startauc", "shift"] if args.analysis == "all"
             else [args.analysis])
     for a in todo:
         print(f"== {a}")

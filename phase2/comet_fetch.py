@@ -9,6 +9,7 @@ Partial files resume and a dropped connection is retried, so rerun it after an i
 Pause other transfers from the same share first: they take nearly all of a VPN link.
 
 Writes ch<NN>_L<level>.raw per channel and manifest.json, for comet_table.py --raw-dir.
+--extra copies more channels by their jobfile name (e.g. HuC5) next to the ones already there.
 """
 import argparse
 import json
@@ -33,6 +34,7 @@ def main():
     ap.add_argument("--jobfile", required=True)
     ap.add_argument("--level", type=int, default=1)
     ap.add_argument("--all-markers", action="store_true")
+    ap.add_argument("--extra", default="", help="comma separated jobfile channel names to copy as well, e.g. HuC5")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -45,7 +47,12 @@ def main():
     chans = comet.jobfile_channels(args.jobfile)
     dapi, af, markers = comet.pick_channels(chans, args.all_markers)
     by_name = dict(zip(chans["name"], chans["channel"]))
-    read = list(dict.fromkeys([dapi] + sorted(af["channel"]) + [by_name[n] for n in markers.values()]))
+    extra = [n.strip() for n in args.extra.split(",") if n.strip()]
+    unknown = [n for n in extra if n not in by_name]
+    if unknown:
+        sys.exit(f"channels {unknown} not in the jobfile; it has {chans['name'].tolist()}")
+    read = list(dict.fromkeys([dapi] + sorted(af["channel"]) + [by_name[n] for n in markers.values()]
+                              + [by_name[n] for n in extra]))
     lv = str(args.level)
 
     if "full_um_per_px" not in manifest:

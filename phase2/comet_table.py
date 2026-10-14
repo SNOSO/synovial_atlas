@@ -29,6 +29,10 @@ blocks splits the tissue into two halves, and each half is corrected with the li
 other (comet_diagnostics.py affit scores the same correction). A cell's line corrects all four of
 its compartments. The COMET values then depend on the AMP transfer, which picks the anchor cells.
 
+Start image only (--af-correction start): subtract the autofluorescence imaged before the first
+cycle, without interpolating toward the end image (the COMET paper's baseline), as a sensitivity
+analysis. --af-columns also writes each cell's mean in the four autofluorescence images.
+
 Writes to --out:
     <name>_comet_registered.parquet  cell_id, x, y (µm), area and pixel counts, coverage, and per
         marker: comet_<protein> (whole cell, autofluorescence subtracted, floored at 0; the
@@ -42,7 +46,9 @@ Writes to --out:
     comet_report.json  channels used, level, pixel size, cells measured and kept, cells by status,
         the correction (af_correction) and, fitted, each marker's lines and anchor cells
 A fitted run adds _affit to every file name (<name>_comet_registered_affit.parquet,
-comet_report_affit.json, ...), so it never overwrites the default run's files.
+comet_report_affit.json, ...), and a start image run _afstart, so neither overwrites the default
+run's files. With --af-columns: comet_<image> (comet_TRITC_AF, comet_Cy5_AF, comet_TRITC_End_AF,
+comet_Cy5_End_AF), each cell's mean in that autofluorescence image.
 """
 import argparse
 import json
@@ -100,10 +106,13 @@ def main():
                     help="keep cells with at least this share of their area inside the image")
     ap.add_argument("--all-markers", action="store_true", help="every marker, not only the shared 10")
     ap.add_argument("--only", default="", help="comma separated shared proteins to measure (default all)")
-    ap.add_argument("--af-correction", choices=["interpolated", "fitted"], default="interpolated",
+    ap.add_argument("--af-correction", choices=["interpolated", "fitted", "start"], default="interpolated",
                     help="interpolated (default): subtract the autofluorescence interpolated to each marker's "
                          "cycle; fitted: subtract a robust line a + b x that, fitted per marker in its anchor "
-                         "cells and cross fitted on two halves of the tissue (needs --labels; files get _affit)")
+                         "cells and cross fitted on two halves of the tissue (needs --labels; files get _affit); "
+                         "start: subtract the autofluorescence imaged before the first cycle (files get _afstart)")
+    ap.add_argument("--af-columns", action="store_true",
+                    help="also write each cell's mean in the four autofluorescence images (comet_<image>)")
     ap.add_argument("--labels", default=None,
                     help="fitted: cell_id, pred_cell_type, agree_cell_type and xenium_transcript_counts per cell "
                          "(the slide's imputed_totalvi.parquet)")
@@ -120,7 +129,7 @@ def main():
     if args.only:
         markers = {p: markers[p] for p in args.only.split(",")}
     fitted = args.af_correction == "fitted"
-    tag = "_affit" if fitted else ""
+    tag = {"interpolated": "", "fitted": "_affit", "start": "_afstart"}[args.af_correction]
     if fitted:
         if not args.labels:
             raise SystemExit("--af-correction fitted needs --labels (the slide's imputed_totalvi.parquet)")
@@ -231,6 +240,8 @@ def main():
         af_used[prot] = {"channel": cname, "af_start": name_of[a0], "af_end": name_of[a1], "weight_end": w}
         interp = {part: (1 - w) * means[part][:, col[a0]] + w * means[part][:, col[a1]] for part in comet.PARTS}
         bg = interp
+        if args.af_correction == "start":            # the image before the first cycle, not interpolated
+            bg = {part: means[part][:, col[a0]] for part in comet.PARTS}
         if fitted:
             anchors, neg = anchor_negatives(lab, prot, args.fit_min_agreement, args.fit_min_transcripts)
             fit_on = anchors & kept.to_numpy()
@@ -258,6 +269,10 @@ def main():
                 out[f"comet_{prot}_raw"], out[f"comet_{prot}_af"] = raw, bg[part]
                 if fitted:
                     out[f"comet_{prot}_af_interp"] = interp[part]
+
+    if args.af_columns:
+        for c in sorted(af["channel"]):
+            out[f"comet_{name_of[c]}"] = means["cell"][:, col[c]]
 
     status = np.select([~touched, out["frac_not_imaged"] >= 0.05, out["coverage"] < args.min_coverage],
                        ["outside", "not_imaged", "edge"], "kept")

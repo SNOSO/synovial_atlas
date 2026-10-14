@@ -269,11 +269,13 @@ def _write_boundaries(path, ids, boxes):
     pd.DataFrame({"cell_id": np.repeat(ids, 5), "vertex_x": xy[:, 0], "vertex_y": xy[:, 1]}).to_parquet(path)
 
 
-def test_comet_table_fitted_autofluorescence(tmp_path):
+def test_comet_table_autofluorescence_corrections(tmp_path):
     """comet_table.py on a synthetic slide where every marker reads a + b x its interpolated
     autofluorescence: the default run subtracts the interpolation; the fitted run (files with _affit)
     measures the same raw values, recovers each line in the anchor cells, corrects each half of the
-    checkerboard with the other half's line, and removes the offset in the nucleus too."""
+    checkerboard with the other half's line, and removes the offset in the nucleus too; the start
+    image run (_afstart) subtracts the start image, and --af-columns writes both images, from which
+    the default run's interpolation is (1 - w) start + w end."""
     import json
     import subprocess
     import pandas as pd
@@ -333,7 +335,8 @@ def test_comet_table_fitted_autofluorescence(tmp_path):
     base = [sys.executable, script, "--name", "S", "--xenium", str(xen), "--jobfile", str(tmp_path / "jobfile.xml"),
             "--raw-dir", str(raw_dir), "--level", "1", "--matches", str(tmp_path / "matches.csv"),
             "--matches-level", "1", "--xenium-um-per-px", "1", "--out", str(out)]
-    for extra in ([], ["--af-correction", "fitted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"]):
+    for extra in ([], ["--af-correction", "fitted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"],
+                  ["--af-correction", "start", "--af-columns"]):
         r = subprocess.run(base + extra, capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
 
@@ -363,6 +366,17 @@ def test_comet_table_fitted_autofluorescence(tmp_path):
                                        line["intercept"] + line["slope"] * d1[f"{col}_af_interp"][half == h])
         # the interpolation leaves a + (b - 1) x autofluorescence in the anchors' nuclei; the line removes it
         assert np.median(d1[f"{col}_nucleus"][anchors]) < 2 and np.median(d0[f"{col}_nucleus"][anchors]) > 30
+
+    d2 = pd.read_parquet(out / "S_comet_registered_afstart.parquet")
+    assert json.load(open(out / "comet_report_afstart.json"))["af_correction"] == "start"
+    assert not any(c.endswith("_AF") for c in d0.columns)                        # opt in only
+    cycle = {n: (f, k) for n, f, k in chans}
+    for prot, cname in comet.SHARED.items():
+        col, (f, k) = f"comet_{prot}", cycle[cname]
+        np.testing.assert_array_equal(d2[f"{col}_raw"], d0[f"{col}_raw"])
+        np.testing.assert_array_equal(d2[f"{col}_af"], d2[f"comet_{f}_AF"])        # the start image itself
+        np.testing.assert_array_equal(d2[col], np.maximum(d2[f"{col}_raw"] - d2[f"{col}_af"], 0))
+        np.testing.assert_allclose(d0[f"{col}_af"], (1 - k / 18) * d2[f"comet_{f}_AF"] + k / 18 * d2[f"comet_{f}_End_AF"])
 
 
 def test_asinh_cofactor_is_the_anchor_cells_robust_sd():
