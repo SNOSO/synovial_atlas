@@ -106,9 +106,11 @@ def test_anchor_removes_gain_on_log_scale():
     assert np.allclose(cal.anchor(y1, neg), cal.anchor(y2, neg))
 
 
-def _run_calibration_runner(tmp_path, min_agree):
-    """Synthetic slide where 52% of the cells labeled T or NK are really myeloid cells with low
-    label agreement and high HLA-DR on COMET. Returns the calibration report."""
+def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100):
+    """Synthetic slide where most cells labeled T or NK are really myeloid cells (HLA-DR high on
+    COMET). Without depth: 52% of them, all with low label agreement. With depth: 1,500 with low
+    agreement but normal depth, and 1,500 confidently labeled but near empty (40 transcripts),
+    so each filter alone leaves a majority of contaminants. Returns (report, corrected columns)."""
     import json
     import os
     import subprocess
@@ -117,12 +119,15 @@ def _run_calibration_runner(tmp_path, min_agree):
     import pandas as pd
 
     rng = np.random.default_rng(3)
-    true = (["T cell"] * 1000 + ["NK"] * 200 + ["Myeloid"] * 1300 + ["Myeloid"] * 1500
+    n_mis = (1500, 1500) if depth else (1300, 0)   # (low agreement, confident but near empty)
+    true = (["T cell"] * 1000 + ["NK"] * 200 + ["Myeloid"] * sum(n_mis) + ["Myeloid"] * 1500
             + ["B cell"] * 900 + ["Fibroblast"] * 1100)
-    label = (["T cell"] * 1000 + ["NK"] * 200 + ["T cell"] * 1300 + ["Myeloid"] * 1500
+    label = (["T cell"] * 1000 + ["NK"] * 200 + ["T cell"] * sum(n_mis) + ["Myeloid"] * 1500
              + ["B cell"] * 900 + ["Fibroblast"] * 1100)
     n = len(true)
-    agree = np.where(np.array(true) == np.array(label), 0.95, 0.5)
+    kind = np.array(["ok"] * 1200 + ["low_agree"] * n_mis[0] + ["shallow"] * n_mis[1] + ["ok"] * 3500)
+    agree = np.where(kind == "low_agree", 0.5, 0.95)
+    transcripts = np.where(kind == "shallow", 40, 300)
     level = {  # true protein level per cell type
         "HLA-DR": {"T cell": 0, "NK": 0, "Myeloid": 3, "B cell": 2, "Fibroblast": 0.5},
         "CD3": {"T cell": 3, "NK": 0, "Myeloid": 0, "B cell": 0, "Fibroblast": 0},
@@ -133,6 +138,8 @@ def _run_calibration_runner(tmp_path, min_agree):
     imp = pd.DataFrame({"cell_id": [f"c{i}" for i in range(n)], "x": xy[:, 0], "y": xy[:, 1],
                         "pred_cell_type": label, "agree_cell_type": agree, "pred_state": "s",
                         "agree_state": agree, "knn_dist_pct": 0.5, "xenium_lineage": "text label"})
+    if depth:
+        imp["xenium_transcript_counts"] = transcripts
     comet = pd.DataFrame({"cell_id": imp.cell_id})
     for p, lv in level.items():
         z = np.array([lv[t] for t in true]) + rng.normal(0, 0.3, n)
@@ -147,12 +154,13 @@ def _run_calibration_runner(tmp_path, min_agree):
                "CD3": {"column": "CD3_int", "negative": ["Myeloid", "B cell", "Fibroblast"]},
                "CD68": {"column": "CD68_int", "negative": ["T cell", "NK", "B cell"]}}
     (tmp_path / "markers.json").write_text(json.dumps(markers))
-    out = tmp_path / f"out_{min_agree}"
+    out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}"
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, os.path.join(repo, "phase2", "calibrate_slide.py"),
                         "--imputed", str(tmp_path / "imp.csv"), "--comet", str(tmp_path / "comet.csv"),
                         "--markers", str(tmp_path / "markers.json"), "--out", str(out), "--n-boot", "60",
-                        "--min-label-agreement", str(min_agree)], capture_output=True, text=True)
+                        "--min-label-agreement", str(min_agree), "--min-anchor-transcripts", str(min_tx)],
+                       capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     rep = json.loads((out / "calibration_report.json").read_text())
     corrected = rep["corrected"]
@@ -163,10 +171,27 @@ def _run_calibration_runner(tmp_path, min_agree):
 def test_runner_anchors_on_confident_labels(tmp_path):
     rep, cols = _run_calibration_runner(tmp_path, 0.8)
     a = rep["anchors"]["HLA-DR"]
-    assert a["comet_anchor"] == "confident negative cells"
+    assert a["comet_anchor"] == "confident negative cells"      # no transcript column: no depth floor
     assert abs(a["comet_offset"] - 2.0) < 0.3               # the true background (gain only)
     # label and confidence columns are never treated as proteins
     assert "CD44_median" in cols and not any(c.startswith(("agree_cell_type", "xenium_")) for c in cols)
     # without the filter, mislabeled myeloid cells (52% of the T and NK labels) pull the anchor up
     rep0, _ = _run_calibration_runner(tmp_path, 0.0)
     assert rep0["anchors"]["HLA-DR"]["comet_offset"] > a["comet_offset"] + 2.0
+
+
+def test_runner_depth_floor_and_confidence_both_needed(tmp_path):
+    rep, cols = _run_calibration_runner(tmp_path, 0.8, depth=True)
+    a = rep["anchors"]["HLA-DR"]
+    assert a["comet_anchor"] == "deep confident negative cells"
+    assert abs(a["comet_offset"] - 2.0) < 0.3                       # true background
+    n = a["comet_anchor_cells"]                                     # what each filter removed
+    assert (n["labeled_negative"], n["removed_by_depth_floor"], n["removed_by_confidence"], n["used"]) == (4200, 1500, 1500, 1200)
+    assert rep["anchor_min_transcripts"] == 100
+    assert not any(c.startswith("xenium_") for c in cols)
+    # either filter alone leaves a majority of contaminants, and the anchor moves up
+    no_depth, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, min_tx=0)
+    no_conf, _ = _run_calibration_runner(tmp_path, 0.0, depth=True)
+    for r in (no_depth, no_conf):
+        assert r["anchors"]["HLA-DR"]["comet_offset"] > a["comet_offset"] + 2.0
+    assert (tmp_path / "out_0.8_True_100" / "anchors.csv").exists()

@@ -21,10 +21,12 @@ Scale. COMET is used as log1p(intensity). On a log scale an antibody's arbitrary
 negative population; the scale ratio is unaffected by gain. Imputed values are anchored
 the same way, with the same negative sets for shared and unmeasured proteins, so the
 pooled shift is applied from the same reference point it was estimated at. Negative cells
-are those whose transferred label is confident (agree_cell_type at or above
---min-label-agreement), so mislabeled positive cells do not pull the anchor up; with under
-100 confident ones all labeled negative cells are used, and with under 100 of those the
-protein falls back to its 20th percentile. With both sides anchored, the negative
+are those with at least --min-anchor-transcripts transcripts (near empty cells are labeled
+T cell by default) and a confident transferred label (agree_cell_type at or above
+--min-label-agreement), so mislabeled positive cells do not pull the anchor up. With under
+100 such cells the confidence filter is relaxed first, then the depth floor, and with under
+100 labeled negative cells the protein falls back to its 20th percentile. anchors.csv and
+calibration_report.json record how many cells each filter removed. With both sides anchored, the negative
 population sits at 0 on both platforms, so most of the correction is carried by the scale
 ratio; the shift then only captures how the bulk of cells sits relative to the negatives.
 
@@ -54,7 +56,7 @@ Reading the output
     the COMET scale (positive fractions, thresholds, niche means), not as each cell's best
     estimate of its COMET intensity.
 
-Writes to --out: shift_ratio.csv, lopo.csv, heterogeneity.csv, pooled.json,
+Writes to --out: shift_ratio.csv, lopo.csv, heterogeneity.csv, pooled.json, anchors.csv,
 corrected.parquet (cell_id, then <protein>_cal_lo / _median / _cal_hi), calibration_report.json
 """
 import argparse
@@ -103,6 +105,10 @@ def main():
                     help="comma separated shared proteins kept out of the pooled model (e.g. CD68, "
                          "mostly intracellular); they are still corrected from their own estimates")
     ap.add_argument("--min-cells-per-type", type=int, default=500)
+    ap.add_argument("--min-anchor-transcripts", type=int, default=100,
+                    help="anchor only on negative cells with at least this many transcripts "
+                         "(xenium_transcript_counts): near empty cells map confidently but wrongly, "
+                         "mostly to the T cell label")
     ap.add_argument("--min-label-agreement", type=float, default=0.8,
                     help="anchor only on negative cells whose transferred cell type is confident: at "
                          "least this share of their reference neighbors agree (agree_cell_type); "
@@ -164,14 +170,38 @@ def main():
               "labeled negative cells")
     conf_all, conf_df = confident(imp), confident(df)
 
-    def anchor_offset(values, labels, negatives, conf):
-        """Value subtracted to put the negative cells at 0, how it was chosen, and n cells."""
-        neg_mask = np.isin(labels, negatives) if negatives else np.zeros(len(labels), bool)
-        for mask, how in ((neg_mask & conf, "confident negative cells"),
-                          (neg_mask, "negative cells (under 100 confident; all labels used)")):
+    # Near empty cells are labeled T cell by default, confidently, whatever they are, so the
+    # anchor cells also need enough transcripts (on both slides, label agreement with the
+    # slide's own annotation is about 41% under 50 transcripts and 86% above 500).
+    depth_on = "xenium_transcript_counts" in imp
+    if not depth_on:
+        print("WARNING: no xenium_transcript_counts column; add it with phase2/attach_labels.py "
+              "--mapping <folder>. Anchoring without a depth floor.")
+
+    def deep(frame):
+        if not depth_on:
+            return np.ones(len(frame), bool)
+        return frame["xenium_transcript_counts"].to_numpy(float) >= args.min_anchor_transcripts
+    deep_all, deep_df = deep(imp), deep(df)
+    d_tag = "deep " if depth_on else ""
+
+    def anchor_offset(values, labels, negatives, conf, deep_mask):
+        """Value subtracted to put the negative cells at 0, how it was chosen, and the number
+        of cells at each filter (labeled negative, then the depth floor, then confidence).
+        With under 100 cells left, confidence is relaxed first, then the depth floor."""
+        neg = np.isin(labels, negatives) if negatives else np.zeros(len(labels), bool)
+        n = {"labeled_negative": int(neg.sum()), "after_depth_floor": int((neg & deep_mask).sum()),
+             "after_confidence": int((neg & deep_mask & conf).sum())}
+        n["removed_by_depth_floor"] = n["labeled_negative"] - n["after_depth_floor"]
+        n["removed_by_confidence"] = n["after_depth_floor"] - n["after_confidence"]
+        for mask, how in ((neg & deep_mask & conf, f"{d_tag}confident negative cells"),
+                          (neg & deep_mask, f"{d_tag}negative cells (under 100 also confident)"),
+                          (neg, "all labeled negative cells (under 100 deep)")):
             if mask.sum() >= 100:
-                return float(np.median(values[mask])), how, int(mask.sum())
-        return float(np.quantile(values, 0.2)), "20th percentile (too few negative cells)", int(len(values))
+                n["used"] = int(mask.sum())
+                return float(np.median(values[mask])), how, n
+        n["used"] = int(len(values))
+        return float(np.quantile(values, 0.2)), "20th percentile (too few negative cells)", n
 
     # one anchor offset per protein for the imputed values, from ALL imputed cells, used both
     # for the fit (joined cells) and for the correction (all cells)
@@ -179,7 +209,7 @@ def main():
     x_offset, anchor_info = {}, {}
     for p in proteins:
         neg, src = negative_set(p)
-        x_offset[p], how, n_anchor = anchor_offset(imp[p].to_numpy(float), ctype_all, neg, conf_all)
+        x_offset[p], how, n_anchor = anchor_offset(imp[p].to_numpy(float), ctype_all, neg, conf_all, deep_all)
         anchor_info[p] = {"negative": neg, "from": src, "imputed_anchor": how,
                           "imputed_offset": x_offset[p], "imputed_anchor_cells": n_anchor,
                           "range": negs.get(p, {}).get("range")}
@@ -190,7 +220,7 @@ def main():
         neg, _ = negative_set(p)
         x = df[p].to_numpy(float) - x_offset[p]
         ylog = np.log1p(np.clip(df[markers[p]["column"]].to_numpy(float), 0, None))
-        y_off, y_how, y_n = anchor_offset(ylog, ctype, neg, conf_df)
+        y_off, y_how, y_n = anchor_offset(ylog, ctype, neg, conf_df, deep_df)
         y = ylog - y_off
         anchor_info[p].update(comet_anchor=y_how, comet_offset=y_off, comet_anchor_cells=y_n)
         e = shift_ratio(x, y, blocks, weights=w)
@@ -273,9 +303,17 @@ def main():
               "scale": "anchored log1p COMET; anchored imputed",
               "interval_meaning": "calibration uncertainty only; excludes imputation error",
               "anchor_label_agreement": args.min_label_agreement,
+              "anchor_min_transcripts": args.min_anchor_transcripts if depth_on else None,
               "note": ("Unmeasured proteins carry the spread between the shared proteins; with about 10 "
                        "shared proteins and one slide their intervals are wide by design.")}
     json.dump(report, open(os.path.join(args.out, "calibration_report.json"), "w"), indent=1)
+    arows = []
+    for p, a in anchor_info.items():
+        for side in ("imputed", "comet"):
+            if f"{side}_anchor" in a:
+                arows.append({"protein": p, "side": side, "negative": ";".join(a["negative"]),
+                              "rule": a[f"{side}_anchor"], "offset": a[f"{side}_offset"], **a[f"{side}_anchor_cells"]})
+    pd.DataFrame(arows).to_csv(os.path.join(args.out, "anchors.csv"), index=False)
     print(sr.round(3).to_string(index=False))
     print(f"leave one protein out covered: {report['lopo_covered']}")
     print(f"pooled: {json.dumps(pooled_summary)}")

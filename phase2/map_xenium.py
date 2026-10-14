@@ -146,7 +146,8 @@ def main():
     out.uns["proteins"] = proteins
     out.write_h5ad(os.path.join(args.out, "imputed.h5ad"))
     base = obs[["cell_id", "x", "y", "pred_cell_type", "agree_cell_type", "pred_state", "agree_state",
-                "knn_dist_pct"] + [c for c in ["xenium_cell_type", "xenium_lineage"] if c in obs]]
+                "knn_dist_pct"] + [c for c in ["xenium_cell_type", "xenium_lineage", "xenium_transcript_counts"]
+                                   if c in obs]]
     for m in ["totalvi", "knn_mean"]:
         pd.concat([base, out.obsm[m]], axis=1).to_parquet(os.path.join(args.out, f"imputed_{m}.parquet"),
                                                            index=False)
