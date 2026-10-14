@@ -53,15 +53,9 @@ def main():
         density_panels(axes, d, markers, groups, args.label_column, ticks, rng)
     else:
         violin_panels(axes, d, markers, groups, names, args.label_column, ticks, rng)
-    counts = ", ".join(f"{g} {int((d[args.label_column] == g).sum()):,}" for g in groups)
-    what = ("Density of each cell's mean intensity after autofluorescence subtraction (log scale)."
-            if args.kind == "density" else
-            "Whole cell mean intensity after autofluorescence subtraction (log scale). "
-            "Violins: distribution; bar: middle half; dot: median.")
     fig.suptitle(args.title or f"COMET protein by the slide's own lineages ({len(d):,} cells)",
                  x=0.02, ha="left", fontsize=12, color=INK)
-    fig.text(0.02, 0.005, what + "\nCells: " + counts, fontsize=8, color=INK2, va="bottom")
-    fig.tight_layout(rect=(0, 0.035, 1, 0.975))
+    fig.tight_layout(rect=(0, 0, 1, 0.975))
     fig.savefig(args.out, dpi=args.dpi)
     print(f"wrote {args.out}")
 

@@ -193,3 +193,26 @@ def test_lineage_auc_is_rank_based_and_ignores_other_labels():
     # a monotone transform plus a shared background leaves it unchanged
     auc2, _, _ = cv.lineage_auc(np.log1p(np.repeat(v, 10) + 75), np.repeat(lin, 10), ["T / NK"])
     assert auc2 == pytest.approx(auc)
+
+
+def test_block_bootstrap_auc_is_exact():
+    """Each draw equals the AUC of the data with every cell repeated as often as its block was drawn."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "cite_vs_comet", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "cite_vs_comet.py"))
+    cv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cv)
+    rng = np.random.default_rng(6)
+    n = 3000
+    v = np.round(rng.normal(size=n), 1)                 # rounded, so there are ties
+    blocks = rng.integers(0, 9, n)
+    pos = rng.random(n) < 0.3
+    v[pos] += 0.7
+    neg = ~pos
+    W = np.vstack([np.ones(9, int), rng.integers(0, 3, 9), rng.integers(0, 4, 9)])
+    W[1:, 0] = np.maximum(W[1:, 0], 1)                  # keep both groups present
+    got = cv.block_bootstrap_auc(v, pos, neg, blocks, W)
+    for d in range(len(W)):
+        rep = np.repeat(np.arange(n), W[d][blocks])
+        exp, _, _ = cv.mask_auc(v[rep], pos[rep], neg[rep])
+        assert got[d] == pytest.approx(exp, rel=1e-5)
