@@ -2,9 +2,10 @@
 rank based scores (AUC) used to compare the platforms.
 
 Most proteins are scored on lineages: the lineages that express the protein against the other four.
-CD4, CD8a, CD20 and CD56 are scored on their own cell type against all other cells, because the mix
-of cell types inside T / NK and B / plasma differs between AMP and the slides (plasma cells are 30% of
-AMP's B cells but 89% of 100153F1S's B / plasma). For CD4 and CD8a, T cells without a CD4 or CD8
+CD3, CD4, CD8a, CD20 and CD56 are scored on their own cell type against all other cells: CD3 on T
+cells, since the NK cells inside T / NK lack it, and the others because the mix of cell types inside
+T / NK and B / plasma differs between AMP and the slides (plasma cells are 30% of AMP's B cells but
+89% of 100153F1S's B / plasma). For CD4 and CD8a, T cells without a CD4 or CD8
 label are left out of both groups on both platforms.
 
 Slide labels are the slide's own annotation (xenium_lineage, xenium_cell_type); AMP labels are its
@@ -54,6 +55,8 @@ def amp_t_unknown(o):
 # Scored on the cell type itself: (label, AMP cells of that type, the slide's own types, AMP cells and
 # slide types left out of both groups because their CD4 or CD8 status is unknown)
 FINE = {
+    "CD3": ("T cells", lambda o: o["cell_type"] == "T cell",
+            ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "Th1", "Th17", "TRM", "gamma_delta_T_cell"], None, []),
     "CD4": ("CD4 T cells, Tregs included",
             lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD4+", regex=False),
             ["CD4_T_cell", "Treg", "Th1", "Th17"], amp_t_unknown, ["T_cell", "TRM"]),

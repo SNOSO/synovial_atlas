@@ -26,8 +26,8 @@ the expressing lineage against the other four lineages (the probability that a c
 expressing lineage reads higher; 0.5 is no separation). Ranks ignore units, log transforms and
 a background shared by all cells, and comparing lineage against lineage removes the dependence on
 how many cells each lineage has. It does not remove differences in the mix of cell types inside a
-lineage, so CD4, CD8a, CD20 and CD56 are scored on their own cell type against all other cells:
-plasma cells (CD20 negative) are 30% of AMP's B cells but 89% of 100153F1S's B / plasma, and CD8 T
+lineage, so CD3, CD4, CD8a, CD20 and CD56 are scored on their own cell type against all other cells.
+CD3 is scored on T cells, with NK cells (which lack CD3) among the others; plasma cells (CD20 negative) are 30% of AMP's B cells but 89% of 100153F1S's B / plasma, and CD8 T
 and NK cells (CD4 negative) are 25% and 8% of AMP's T / NK against 14% and 2% on that slide. For
 CD4 and CD8a, T cells without a CD4 or CD8 label are left out of both groups (the slide's T_cell
 and TRM, over a third of its T / NK; AMP's proliferating, low quality, CD38+ and innate-like T
