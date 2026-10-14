@@ -55,9 +55,9 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas import comet  # noqa: E402
-from synatlas.scoring import anchor_negatives, huber_fit, negative_types  # noqa: E402
+from synatlas.scoring import ANCHOR_COLUMNS, anchor_negatives, huber_fit, negative_types  # noqa: E402
 
-LABEL_COLUMNS = ["cell_id", "pred_cell_type", "agree_cell_type", "xenium_transcript_counts"]
+LABEL_COLUMNS = ["cell_id"] + ANCHOR_COLUMNS
 MIN_ANCHORS_PER_HALF = 100
 
 

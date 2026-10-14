@@ -94,6 +94,9 @@ def slide_groups(prot, slide_lin, slide_type):
     return np.isin(slide_lin, PROTEINS[prot][2]), scored
 
 
+ANCHOR_COLUMNS = ["pred_cell_type", "agree_cell_type", "xenium_transcript_counts"]   # the AMP transfer
+
+
 def negative_types(key, markers_path=None, negatives_path=None):
     """AMP cell types that should not express a protein (key: its name in the COMET table, e.g.
     CD45(2D1)), as the calibration chooses them: phase2/comet_markers.json's override, else
@@ -111,6 +114,14 @@ def anchor_negatives(cells, key, min_agreement=0.8, min_transcripts=100):
     m = (cells["pred_cell_type"].astype(str).isin(neg) & (cells["agree_cell_type"] >= min_agreement)
          & (cells["xenium_transcript_counts"] >= min_transcripts)).to_numpy()
     return m, neg
+
+
+def asinh_cofactor(values, anchors):
+    """asinh cofactor for one marker on one slide: the robust SD (MAD x 1.4826) of its anchor cells'
+    values, so asinh(value / cofactor) is linear within the negative cells' noise and logarithmic above."""
+    v = np.asarray(values, float)[anchors]
+    v = v[np.isfinite(v)]
+    return float(1.4826 * np.median(np.abs(v - np.median(v))))
 
 
 def mask_auc(v, pos, neg):

@@ -40,8 +40,17 @@ COMET AUCs carry 90% spatial block bootstrap intervals: --block-um blocks of the
 resampled with replacement and each cell is weighted by its block's multiplicity (exact, ties
 counted half), so the correlation between neighboring cells widens the interval as it should.
 
+Unclipped COMET (--comet-unclipped, for the fitted autofluorescence table, whose line runs through
+the middle of the negative cells): COMET is read as <column>_raw minus <column>_af, the value before
+comet_table.py floors it at 0. The AUC ranks those values, and the densities show asinh(value /
+cofactor), the cofactor being the marker's robust SD (MAD x 1.4826) in its anchor cells on that slide
+(the calibration's confident negatives by the AMP transfer, so --labels must carry pred_cell_type,
+agree_cell_type and xenium_transcript_counts): linear within the negatives' noise, logarithmic
+above it. CITE-seq is unchanged.
+
 Writes <out>.png, <out>_summary.csv (per protein and population: mu, sd, cells and share at 0 on
-each platform, mu_comet - mu_cite, sd_comet / sd_cite), <out>_auc.png and <out>_auc.csv.
+each platform, mu_comet - mu_cite, sd_comet / sd_cite; unclipped also the asinh cofactor),
+<out>_auc.png and <out>_auc.csv.
 """
 import argparse
 import os
@@ -54,11 +63,14 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from synatlas.scoring import (AMP_LINEAGE, PROTEINS, SLIDE_LINEAGE, amp_groups,  # noqa: E402
-                              block_bootstrap_auc, describe, mask_auc, slide_groups, spatial_blocks)
+from synatlas.scoring import (AMP_LINEAGE, ANCHOR_COLUMNS, PROTEINS, SLIDE_LINEAGE, amp_groups,  # noqa: E402
+                              anchor_negatives, asinh_cofactor, block_bootstrap_auc, describe, mask_auc,
+                              slide_groups, spatial_blocks)
 
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 CITE_COLOR, COMET_COLOR = "#2a78d6", "#9b59b6"
+
+
 def stats(v):
     return {"mu": float(np.mean(v)), "sd": float(np.std(v)), "n": int(len(v)), "at_0": float(np.mean(v == 0))}
 
@@ -77,6 +89,9 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True, help="output path without extension")
     ap.add_argument("--dpi", type=int, default=600, help="figure resolution")
+    ap.add_argument("--comet-unclipped", action="store_true",
+                    help="COMET as <column>_raw minus <column>_af, not floored at 0: the AUC on those values, the "
+                         "densities on asinh(value / the marker's anchor cell robust SD)")
     args = ap.parse_args()
 
     slide = args.slide or os.path.basename(args.comet).split("_comet_registered")[0]
@@ -85,16 +100,33 @@ def main():
     amp = ad.read_h5ad(args.amp, backed="r")
     cite = pd.DataFrame({p: np.asarray(amp.obsm["protein_clr"][a], float) for p, (a, _, _) in PROTEINS.items()})
     cite_lin = amp.obs["cell_type"].astype(str).map(AMP_LINEAGE).to_numpy()
-    comet = pd.read_parquet(args.comet, columns=["cell_id", "x", "y"] + [c for _, c, _ in PROTEINS.values()])
-    lab = pd.read_parquet(args.labels, columns=["cell_id", args.label_column, args.type_column])
+    cols = [c for _, c, _ in PROTEINS.values()]
+    extra = [f"{c}{x}" for c in cols for x in ("_raw", "_af")] if args.comet_unclipped else []
+    comet = pd.read_parquet(args.comet, columns=["cell_id", "x", "y"] + cols + extra)
+    lab = pd.read_parquet(args.labels, columns=["cell_id", args.label_column, args.type_column]
+                          + (ANCHOR_COLUMNS if args.comet_unclipped else []))
     comet = comet.merge(lab, on="cell_id", how="inner")
     comet_lin = comet[args.label_column].astype(str).map(SLIDE_LINEAGE).to_numpy()
+    cofactor = {}
+    if args.comet_unclipped:
+        for prot, (_, col, _) in PROTEINS.items():
+            anchors, _ = anchor_negatives(comet, col[len("comet_"):])
+            cofactor[prot] = asinh_cofactor(comet[f"{col}_raw"] - comet[f"{col}_af"], anchors)
+        print("asinh cofactors (anchor cell MAD x 1.4826): " + ", ".join(f"{p} {c:.1f}" for p, c in cofactor.items()))
+
+    def comet_values(prot, col):
+        """COMET for one protein: the values the AUC ranks, and the values the densities show."""
+        if args.comet_unclipped:
+            u = (comet[f"{col}_raw"] - comet[f"{col}_af"]).to_numpy(float)
+            return u, np.arcsinh(u / cofactor[prot])
+        v = np.log1p(np.clip(comet[col].to_numpy(float), 0, None))
+        return v, v
 
     rows = []
     fig, axes = plt.subplots(5, 4, figsize=(17, 16))
     for k, (prot, (_, col, lineages)) in enumerate(PROTEINS.items()):
         c_all = cite[prot].to_numpy()
-        s_all = np.log1p(np.clip(comet[col].to_numpy(float), 0, None))
+        s_all = comet_values(prot, col)[1]
         pops = (("all cells", c_all, s_all),
                 (" + ".join(lineages) + " only", c_all[np.isin(cite_lin, lineages)],
                  s_all[np.isin(comet_lin, lineages)]))
@@ -105,14 +137,17 @@ def main():
                          "n_cite": sc["n"], "cite_at_0": sc["at_0"], "mu_comet": ss["mu"], "sd_comet": ss["sd"],
                          "n_comet": ss["n"], "comet_at_0": ss["at_0"], "mu_comet_minus_cite": ss["mu"] - sc["mu"],
                          "sd_comet_over_cite": ss["sd"] / sc["sd"] if sc["sd"] else np.nan})
+            if args.comet_unclipped:
+                rows[-1]["comet_asinh_cofactor"] = cofactor[prot]
             hi = max(np.quantile(cv, 0.999), np.quantile(sv, 0.999))
-            bins = np.linspace(0, hi, 90)
+            lo = min(0.0, float(np.quantile(sv, 0.001))) if args.comet_unclipped else 0.0
+            bins = np.linspace(lo, hi, 90)
             top = 0.0
             for v, st, color, name in ((cv, sc, CITE_COLOR, "CITE-seq"), (sv, ss, COMET_COLOR, "COMET")):
                 counts, edges = np.histogram(v, bins=bins)
                 centers = (edges[:-1] + edges[1:]) / 2
-                if st["at_0"] > 0.05:          # a floor at 0: keep the zeros, not the first bin, off the curve
-                    counts[0] = np.sum((v > 0) & (v < edges[1]))
+                if st["at_0"] > 0.05:          # a floor at 0: keep the zeros (the bar) off the curve
+                    counts[np.searchsorted(edges, 0.0, side="right") - 1] -= int(np.sum(v == 0))
                 h_plot = counts / (len(v) * (edges[1] - edges[0]))     # density relative to all cells
                 ax.plot(centers, h_plot, color=color, lw=1.6, label=name)
                 top = max(top, float(np.nanmax(h_plot)))
@@ -135,13 +170,15 @@ def main():
                 return f", {st['at_0']:.0%} at 0 (bar{', cut off' if st['bar_cut'] else ''})"
             ax.text(0.01, 0.985, f"CITE-seq μ {sc['mu']:.2f}, sd {sc['sd']:.2f}{zero(sc)}", transform=ax.transAxes,
                     ha="left", va="top", fontsize=7, color=CITE_COLOR)
-            ax.text(0.01, 0.915, f"COMET μ {ss['mu']:.2f}, sd {ss['sd']:.2f}{zero(ss)}", transform=ax.transAxes,
+            asinh = f", asinh cofactor {cofactor[prot]:.0f}" if args.comet_unclipped else ""
+            ax.text(0.01, 0.915, f"COMET μ {ss['mu']:.2f}, sd {ss['sd']:.2f}{zero(ss)}{asinh}", transform=ax.transAxes,
                     ha="left", va="top", fontsize=7, color=COMET_COLOR)
             ax.text(0.01, 0.845, f"Δμ {ss['mu'] - sc['mu']:+.2f}, sd ratio {ss['sd'] / sc['sd']:.2f}",
                     transform=ax.transAxes, ha="left", va="top", fontsize=7, color=INK)
-            ax.set_xlim(min(0.0, sc["mu"] - sc["sd"], ss["mu"] - ss["sd"]) - 0.15, hi * 1.02)
+            ax.set_xlim(min(lo, sc["mu"] - sc["sd"], ss["mu"] - ss["sd"]) - 0.15, hi * 1.02)
             ax.set_title(f"{prot}, {pop}", fontsize=9.5, color=INK, loc="left")
-            ax.set_xlabel("protein level, natural log scale", fontsize=7.5, color=INK2)
+            ax.set_xlabel("protein level: CITE-seq natural log, COMET asinh" if args.comet_unclipped
+                          else "protein level, natural log scale", fontsize=7.5, color=INK2)
             ax.set_ylabel("density", fontsize=7.5, color=INK2)
             ax.tick_params(labelsize=7, colors=INK2)
             ax.grid(color=GRID, lw=0.6)
@@ -150,11 +187,15 @@ def main():
                 ax.spines[side].set_visible(False)
             for side in ("left", "bottom"):
                 ax.spines[side].set_color(GRID)
-    fig.suptitle(title, x=0.01, ha="left", fontsize=13, color=INK)
+    sup = fig.suptitle(title, x=0.01, ha="left", fontsize=13, color=INK)
     handles = [plt.Line2D([], [], color=CITE_COLOR, lw=2), plt.Line2D([], [], color=COMET_COLOR, lw=2)]
-    fig.legend(handles, ["CITE-seq (AMP synovial reference)", f"COMET ({slide})"], loc="upper right",
-               ncol=2, frameon=False, fontsize=10, bbox_to_anchor=(0.99, 0.995))
+    leg = fig.legend(handles, ["CITE-seq (AMP synovial reference)", f"COMET ({slide})"], loc="upper right",
+                     ncol=2, frameon=False, fontsize=10, bbox_to_anchor=(0.99, 0.995))
     fig.tight_layout(rect=(0, 0, 1, 0.97))
+    renderer = fig.canvas.get_renderer()
+    if leg.get_window_extent(renderer).overlaps(sup.get_window_extent(renderer)):   # long title: legend below it
+        leg.set_bbox_to_anchor((0.99, 0.972))
+        fig.tight_layout(rect=(0, 0, 1, 0.952))
     fig.savefig(args.out + ".png", dpi=args.dpi)
     pd.DataFrame(rows).to_csv(args.out + "_summary.csv", index=False)
 
@@ -167,7 +208,7 @@ def main():
     W = np.stack([np.bincount(rng_b.integers(0, nb, nb), minlength=nb) for _ in range(args.n_boot)])
     comet_type = comet[args.type_column].astype(str).to_numpy()
     for prot, (_, col, lineages) in PROTEINS.items():
-        cv, sv = cite[prot].to_numpy(), np.log1p(np.clip(comet[col].to_numpy(float), 0, None))
+        cv, sv = cite[prot].to_numpy(), comet_values(prot, col)[0]
         pc, ok_c = amp_groups(prot, amp_obs, cite_lin)
         ps, ok_s = slide_groups(prot, comet_lin, comet_type)
         s_pos, s_neg = ps & ok_s, ~ps & ok_s

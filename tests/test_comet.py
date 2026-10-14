@@ -363,3 +363,30 @@ def test_comet_table_fitted_autofluorescence(tmp_path):
                                        line["intercept"] + line["slope"] * d1[f"{col}_af_interp"][half == h])
         # the interpolation leaves a + (b - 1) x autofluorescence in the anchors' nuclei; the line removes it
         assert np.median(d1[f"{col}_nucleus"][anchors]) < 2 and np.median(d0[f"{col}_nucleus"][anchors]) > 30
+
+
+def test_asinh_cofactor_is_the_anchor_cells_robust_sd():
+    from synatlas.scoring import asinh_cofactor
+    v = np.array([-3.0, -1, 0, 1, 3, 100, 1000])
+    anchors = np.array([True, True, True, True, True, False, False])   # MAD of the first five is 1
+    assert asinh_cofactor(v, anchors) == pytest.approx(1.4826)
+    rng = np.random.default_rng(3)
+    assert asinh_cofactor(rng.normal(-5, 12, 50000), np.ones(50000, bool)) == pytest.approx(12, rel=0.03)
+
+
+def test_asinh_scale_ticks_thin_out_near_zero():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "comet_distributions",
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "comet_distributions.py"))
+    cd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cd)
+    rng = np.random.default_rng(4)
+    u = np.r_[rng.normal(0, 60, 20000), rng.uniform(100, 3000, 2000)]
+    wide, narrow = cd.asinh_scale(u, 86.0), cd.asinh_scale(u, 6.5)
+    for sc in (wide, narrow):
+        t, (lo, hi) = np.asarray(sc["ticks"]), sc["lim"]
+        assert "0" in sc["labels"] and np.all(np.diff(t) >= 0.06 * (hi - lo)) and lo <= t.min() and t.max() <= hi
+        np.testing.assert_allclose(sc["v"], np.arcsinh(u / (86.0 if sc is wide else 6.5)))
+    assert "10" not in wide["labels"] and "−30" not in wide["labels"] and "−100" in wide["labels"]
+    assert {"10", "30", "−10"} <= set(narrow["labels"])
