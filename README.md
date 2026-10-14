@@ -96,7 +96,7 @@ Check the neighbor distance percentile first: 0.5 means a slide's cells sit as c
 | Measured protein on both platforms (densities, AUC with spatial block intervals) | `phase2/cite_vs_comet.py` |
 | Imputed protein against COMET within cell types (the Phase 2 gate) | `phase2/comet_gate.py` |
 | Calibration to the COMET scale, and its figures | `phase2/calibrate_slide.py`, `phase2/calibration_figures.py` |
-| Diagnostics behind the comparison (zeros, depth, labels, mast cells, vascular split, registration shift, autofluorescence model, copy check) | `phase2/comet_diagnostics.py` |
+| Diagnostics behind the comparison (zeros, depth, labels, mast cells, vascular split, autofluorescence by cycle, AUC raw and unclipped, autofluorescence fitted per marker, registration shift, autofluorescence model, copy check) | `phase2/comet_diagnostics.py` |
 
 The scoring rules shared by the comparison and the diagnostics are in `synatlas/scoring.py`, and the 31 COMET antibodies (vendor, clone, catalog) are in `phase2/comet_antibodies.csv`. The diagnostics expect each slide folder to hold `comet/<slide>_comet_registered.parquet`, `imputed_totalvi.parquet`, `xenium/` and `comet_level1/`, for example:
 

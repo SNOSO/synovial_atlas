@@ -208,3 +208,15 @@ def test_block_bootstrap_auc_is_exact():
         rep = np.repeat(np.arange(n), W[d][blocks])
         exp, _, _ = cv.mask_auc(v[rep], pos[rep], neg[rep])
         assert got[d] == pytest.approx(exp, rel=1e-5)
+
+
+def test_huber_fit_ignores_positive_cells_among_negatives():
+    """The autofluorescence fit: a straight line through negative cells, unmoved by the 8% of them
+    that express the marker after all (OLS would lift the intercept)."""
+    from synatlas.scoring import huber_fit
+    rng = np.random.default_rng(7)
+    af = rng.uniform(300, 900, 50000)
+    raw = 40 + 0.85 * af + rng.normal(0, 15, af.size)
+    raw[:4000] += rng.uniform(100, 800, 4000)
+    a, b = huber_fit(af, raw)
+    assert b == pytest.approx(0.85, abs=0.01) and a == pytest.approx(40, abs=6)

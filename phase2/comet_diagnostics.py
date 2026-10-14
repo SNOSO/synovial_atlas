@@ -26,9 +26,14 @@ the slow ones, autofluorescence and copy):
                      by the slide's label and by the AMP transfer
     cycle            for each marker, its imaging cycle and the median raw minus the subtracted
                      autofluorescence in its calibration anchor cells (negative lineage by the AMP
-                     transfer, label agreement at least 0.8, at least 100 transcripts), plotted by cycle
-    raw              every COMET AUC on raw intensity (no autofluorescence subtraction) next to the
-                     subtracted values
+                     transfer, label agreement at least 0.8, at least 100 transcripts), plotted by cycle;
+                     also in the slide's own negative cell types (the autofluorescence check's cells)
+    raw              every COMET AUC three ways: autofluorescence subtracted and clipped at 0 (the
+                     table's values), subtracted without clipping, and raw intensity
+    affit            the autofluorescence correction fitted per marker and slide: a robust line of raw on
+                     the interpolated autofluorescence in the anchor cells; AUC after subtracting the
+                     fitted line, fitted on one half of the tissue (a checkerboard of 1000 um blocks)
+                     and scored on the other, then swapped
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -48,8 +53,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas import comet  # noqa: E402
-from synatlas.scoring import (AMP_LINEAGE, LINEAGES, PROTEINS, SLIDE_LINEAGE, describe, mask_auc,  # noqa: E402
-                              slide_groups)
+from synatlas.scoring import (AMP_LINEAGE, LINEAGES, PROTEINS, SLIDE_LINEAGE, describe, huber_fit,  # noqa: E402
+                              mask_auc, slide_groups)
 
 LABEL_COLUMNS = ["cell_id", "xenium_lineage", "xenium_cell_type", "xenium_transcript_counts", "pred_cell_type",
                  "agree_cell_type"]
@@ -289,7 +294,7 @@ def vascular(slides, out, lineage="Vascular", marker="CD31"):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from scipy.stats import gaussian_kde
-    rows, breakdown = [], []
+    rows, breakdown, mix = [], [], []
     for s in slides:
         d = s.cells(genes=VASCULAR_GENES)
         v = d[d["lin"] == lineage].copy()
@@ -325,6 +330,16 @@ def vascular(slides, out, lineage="Vascular", marker="CD31"):
                          "share_of_group": len(sub) / len(frame)}
                     r.update({f"{g}_detected": (sub[g] > 0).mean() for g in BREAKDOWN_GENES if g in sub})
                     breakdown.append(r)
+            for lab, sub in frame.groupby("type"):
+                if len(sub) < 50 or not {"PROX1", "FLT4", "CD163", "FOLR2"} <= set(sub.columns):
+                    continue
+                lym = (sub[["PROX1", "FLT4"]].sum(1) > 0).to_numpy()
+                mac = (sub[["CD163", "FOLR2"]].sum(1) > 0).to_numpy()
+                mix.append({"slide": s.name, "group": grp, "slide_label": lab, "n": len(sub),
+                            "lymphatic_gene_only": int((lym & ~mac).sum()),
+                            "macrophage_gene_only": int((mac & ~lym).sum()),
+                            "both": int((lym & mac).sum()), "neither": int((~lym & ~mac).sum()),
+                            "median_transcripts": float(sub["xenium_transcript_counts"].median())})
         print(f"{s.name}: genes off the panel: {[g for g in VASCULAR_GENES if g not in v]}")
         fig, ax = plt.subplots(figsize=(6, 3.6))
         ax.plot(np.expm1(grid), dens, color="#2a78d6")
@@ -340,6 +355,7 @@ def vascular(slides, out, lineage="Vascular", marker="CD31"):
         print(f"wrote {path}")
     write(pd.DataFrame(rows), out, f"{lineage.lower()}_split.csv")
     write(pd.DataFrame(breakdown), out, f"{lineage.lower()}_split_by_label.csv")
+    write(pd.DataFrame(mix), out, f"{lineage.lower()}_split_gene_mix.csv")
 
 
 # ------------------------------------------------------------------------------ registration
@@ -528,6 +544,7 @@ def cycle(slides, out):
     rows = []
     for s in slides:
         d = s.cells()
+        own = d["type"].to_numpy()
         chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml")).set_index("name")
         report = json.load(open(os.path.join(os.path.dirname(s.comet_path), "comet_report.json")))
         for prot, (_, col, _) in PROTEINS.items():
@@ -542,7 +559,11 @@ def cycle(slides, out):
                          "median_raw": float(np.median(d[f"{col}_raw"].to_numpy()[m])),
                          "median_autofluorescence": float(np.median(d[f"{col}_af"].to_numpy()[m])),
                          "median_raw_minus_autofluorescence": float(np.median(resid)),
-                         "share_below_autofluorescence": float(np.mean(resid < 0))})
+                         "share_below_autofluorescence": float(np.mean(resid < 0)),
+                         "slide_negative_types": ", ".join(AF_NEGATIVE[prot]),
+                         "n_slide_negative": int(np.isin(own, AF_NEGATIVE[prot]).sum()),
+                         "median_raw_minus_autofluorescence_slide_negative": float(np.median(
+                             (d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy()[np.isin(own, AF_NEGATIVE[prot])]))})
     df = write(pd.DataFrame(rows), out, "autofluorescence_by_cycle.csv")
     fig, ax = plt.subplots(figsize=(8.5, 5))
     colors = {sl: c for sl, c in zip(df["slide"].unique(), ["#2a78d6", "#d1603d", "#1baf7a"])}
@@ -573,15 +594,63 @@ def raw(slides, out):
         d = s.cells()
         for prot, (_, col, _) in PROTEINS.items():
             pos, scored = groups(d, prot)
-            a_sub, n_p, n_n = mask_auc(log1p0(d[col]), pos & scored, ~pos & scored)
-            a_raw = mask_auc(log1p0(d[f"{col}_raw"]), pos & scored, ~pos & scored)[0]
+            p_, n_ = pos & scored, ~pos & scored
+            a_sub, n_p, n_n = mask_auc(log1p0(d[col]), p_, n_)
+            a_unclip = mask_auc((d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy(float), p_, n_)[0]
+            a_raw = mask_auc(log1p0(d[f"{col}_raw"]), p_, n_)[0]
             rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot), "n_expressing": n_p,
-                         "n_rest": n_n, "auc_subtracted": a_sub, "auc_raw": a_raw, "raw_minus_subtracted": a_raw - a_sub})
+                         "n_rest": n_n, "share_clipped": float((d[col].to_numpy()[p_ | n_] == 0).mean()),
+                         "auc_subtracted_clipped": a_sub, "auc_subtracted_unclipped": a_unclip, "auc_raw": a_raw})
     write(pd.DataFrame(rows), out, "auc_raw_vs_subtracted.csv")
 
 
+# ------------------------------------------------------------------------------------- affit
+
+def affit(slides, out, block_um=1000.0):
+    """Fit raw = a + b * interpolated autofluorescence in each marker's anchor cells (robust), and
+    score the marker after subtracting the fitted line instead of the interpolation itself. Cross
+    fitted: 1000 um blocks alternate between two halves of the tissue like a checkerboard; each half
+    is corrected with the line fitted on the other."""
+    rows = []
+    for s in slides:
+        d = s.cells()
+        b = np.floor(d[["x", "y"]].to_numpy(float) / block_um).astype(int)
+        half = (b[:, 0] + b[:, 1]) % 2
+        chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml")).set_index("name")
+        report = json.load(open(os.path.join(os.path.dirname(s.comet_path), "comet_report.json")))
+        for prot, (_, col, _) in PROTEINS.items():
+            m, _ = anchor_negatives(d, prot)
+            raw, af = d[f"{col}_raw"].to_numpy(float), d[f"{col}_af"].to_numpy(float)
+            a_all, b_all = huber_fit(af[m], raw[m])
+            corrected = np.empty(len(d))
+            fits = {}
+            for h in (0, 1):
+                fits[h] = huber_fit(af[m & (half != h)], raw[m & (half != h)])   # fitted on the other half
+                corrected[half == h] = raw[half == h] - (fits[h][0] + fits[h][1] * af[half == h])
+            pos, scored = groups(d, prot)
+            p_, n_ = pos & scored, ~pos & scored
+            key = col[len("comet_"):]
+            cname = report["autofluorescence"][key]["channel"]
+            rows.append({"slide": s.name, "protein": prot, "filter": chans.loc[cname, "filter"],
+                         "cycle": int(chans.loc[cname, "cycle"]), "n_anchor_cells": int(m.sum()),
+                         "intercept": a_all, "slope": b_all,
+                         "slope_fitted_on_half_1": fits[0][1], "slope_fitted_on_half_0": fits[1][1],
+                         "median_left_in_anchors_after_fit": float(np.median(corrected[m])),
+                         "auc_interpolated_unclipped": mask_auc(raw - af, p_, n_)[0],
+                         "auc_fitted_crossfit": mask_auc(corrected, p_, n_)[0]})
+    df = write(pd.DataFrame(rows), out, "autofluorescence_fit.csv")
+    if df["slide"].nunique() == 2:
+        first, second = df["slide"].unique()
+        w = df.pivot(index="protein", columns="slide", values="slope")
+        f = df.drop_duplicates("protein").set_index("protein")["filter"]
+        for filt in ("TRITC", "Cy5"):
+            pr = f[f == filt].index
+            print(f"{filt}: slope on {second} minus {first}: "
+                  + ", ".join(f"{p} {w.loc[p, second] - w.loc[p, first]:+.3f}" for p in pr))
+
+
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
-            "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw}
+            "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit}
 
 
 def main():
@@ -605,7 +674,7 @@ def main():
           "shift": {"shifts": tuple(tuple(float(v) for v in p.split(",")) for p in args.shifts.split(";")),
                     "rows": None if args.rows is None else range(int(args.rows.split(",")[0]), int(args.rows.split(",")[1]) + 1)},
           "copy": {"tiff": args.tiff}}
-    todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "shift"] if args.analysis == "all"
+    todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "affit", "shift"] if args.analysis == "all"
             else [args.analysis])
     for a in todo:
         print(f"== {a}")

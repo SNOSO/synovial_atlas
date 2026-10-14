@@ -120,6 +120,24 @@ def block_bootstrap_auc(v, pos, neg, blocks, W, chunk=100):
     return np.concatenate(out)
 
 
+def huber_fit(x, y, k=1.345, iters=50):
+    """Robust straight line y = a + b x (Huber weights by iterative reweighting, scale from the
+    residuals' MAD). Returns (a, b). Cells that do express the marker after all get down weighted."""
+    X = np.c_[np.ones(len(x)), np.asarray(x, float)]
+    y = np.asarray(y, float)
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    for _ in range(iters):
+        r = y - X @ beta
+        scale = np.median(np.abs(r - np.median(r))) * 1.4826 + 1e-12
+        w = np.sqrt(np.minimum(1.0, k * scale / np.maximum(np.abs(r), 1e-12)))
+        new = np.linalg.lstsq(X * w[:, None], y * w, rcond=None)[0]
+        done = np.allclose(new, beta, rtol=0, atol=1e-9)
+        beta = new
+        if done:
+            break
+    return float(beta[0]), float(beta[1])
+
+
 def spatial_blocks(xy_um, block_um):
     """Index of each cell's block on a block_um grid."""
     b = np.floor(np.asarray(xy_um, float) / block_um).astype(np.int64)

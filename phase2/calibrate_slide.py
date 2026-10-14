@@ -65,6 +65,11 @@ cells its anchor uses, then floors at 0 and takes log1p. The COMET anchor is the
 within half the gap between the two middle negative cells), and the shift compares imputed values with the signal above each marker's floor
 rather than with log intensity relative to the negative cells.
 
+Unclipped COMET (--comet-unclipped). comet_table.py floors each marker at 0 after subtracting
+autofluorescence; this option reads <column>_raw minus <column>_af instead, so cells below their
+autofluorescence keep their negative values until the background step (negative-median) or the
+log (floored there).
+
 Fit cells (--fit-min-transcripts, --fit-min-agreement). Shift and ratio are fitted on joined cells
 passing these (the atlas filter is 100 and 0.8); anchors always use their own filters above, and
 corrected values cover every imputed cell.
@@ -131,6 +136,8 @@ def main():
     ap.add_argument("--comet-background", choices=["none", "negative-median"], default="none",
                     help="negative-median: subtract each marker's median raw COMET in its anchor's "
                          "negative cells, floor at 0, then log1p (see Background above)")
+    ap.add_argument("--comet-unclipped", action="store_true",
+                    help="use <column>_raw minus <column>_af (not floored at 0) as COMET")
     ap.add_argument("--fit-min-transcripts", type=int, default=0,
                     help="fit shift and ratio only on joined cells with at least this many transcripts")
     ap.add_argument("--fit-min-agreement", type=float, default=0.0,
@@ -163,6 +170,12 @@ def main():
     imp["cell_id"] = imp["cell_id"].astype(str)
     comet["cell_id"] = comet["cell_id"].astype(str)
     cols = [markers[p]["column"] for p in shared]
+    if args.comet_unclipped:
+        need = [f"{c}{x}" for c in cols for x in ("_raw", "_af") if f"{c}{x}" not in comet.columns]
+        if need:
+            raise SystemExit(f"--comet-unclipped needs columns {need} (comet_table.py writes them)")
+        for c in cols:
+            comet[c] = comet[f"{c}_raw"].to_numpy(float) - comet[f"{c}_af"].to_numpy(float)
     absent = [c for c in cols if c not in comet.columns]
     if absent:
         raise SystemExit(f"COMET table lacks columns {absent}; set them in {args.markers}. "
@@ -353,7 +366,7 @@ def main():
               "corrected": corrected_path, "source": source, "anchors": anchor_info,
               "weak_anchor": [p for p, a in anchor_info.items() if (a.get("range") or 1) < 0.5
                               or a["imputed_anchor"].startswith("20th")],
-              "comet_background": args.comet_background,
+              "comet_background": args.comet_background, "comet_unclipped": bool(args.comet_unclipped),
               "scale": ("anchored log1p COMET; anchored imputed" if args.comet_background == "none" else
                         "log1p(COMET minus each marker's negative cell median, floored at 0), whose anchor "
                         "is then about 0; anchored imputed. The shift compares imputed values with "

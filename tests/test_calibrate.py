@@ -109,7 +109,7 @@ def test_anchor_removes_gain_on_log_scale():
 
 
 def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_ext=".csv", floor=0.0,
-                            extra=()):
+                            extra=(), af_columns=False):
     """Synthetic slide where most cells labeled T or NK are really myeloid cells (HLA-DR high on
     COMET). Without depth: 52% of them, all with low label agreement. With depth: 1,500 with low
     agreement but normal depth, and 1,500 confidently labeled but near empty (40 transcripts),
@@ -151,6 +151,11 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
         imp[p] = 0.6 * z_imp
         if p != "CD44":  # CD44 stays unmeasured
             comet[f"{p}_int"] = np.expm1(2.0 + 1.5 * z + rng.normal(0, 0.2, n)) + floor  # gain: +2 on log1p
+            if af_columns:  # as comet_table.py writes them: raw, autofluorescence, and raw - af floored at 0
+                unclipped = comet[f"{p}_int"].to_numpy() - 40.0
+                af = rng.normal(300, 30, n)
+                comet[f"{p}_int_raw"], comet[f"{p}_int_af"] = unclipped + af, af
+                comet[f"{p}_int"] = np.maximum(unclipped, 0)
     imp.to_csv(tmp_path / "imp.csv", index=False)
     comet_path = tmp_path / f"comet{comet_ext}"
     comet.to_parquet(comet_path, index=False) if comet_ext == ".parquet" else comet.to_csv(comet_path, index=False)
@@ -158,8 +163,8 @@ def _run_calibration_runner(tmp_path, min_agree, depth=False, min_tx=100, comet_
                "CD3": {"column": "CD3_int", "negative": ["Myeloid", "B cell", "Fibroblast"]},
                "CD68": {"column": "CD68_int", "negative": ["T cell", "NK", "B cell"]}}
     (tmp_path / "markers.json").write_text(json.dumps(markers))
-    out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}{comet_ext}" if not (floor or extra) else \
-        tmp_path / f"out_{min_agree}_{depth}_{min_tx}_{floor}_{'_'.join(extra)}"
+    out = tmp_path / f"out_{min_agree}_{depth}_{min_tx}{comet_ext}" if not (floor or extra or af_columns) else \
+        tmp_path / f"out_{min_agree}_{depth}_{min_tx}_{floor}_{af_columns}_{'_'.join(extra)}"
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, os.path.join(repo, "phase2", "calibrate_slide.py"),
                         "--imputed", str(tmp_path / "imp.csv"), "--comet", str(comet_path),
@@ -245,3 +250,17 @@ def test_fit_filter_and_fitted_values(tmp_path):
     full, _ = _run_calibration_runner(tmp_path, 0.8, depth=True)
     for p in ("HLA-DR", "CD3"):
         assert rep["anchors"][p]["comet_offset"] == pytest.approx(full["anchors"][p]["comet_offset"])
+
+
+def test_unclipped_comet_keeps_values_below_autofluorescence(tmp_path):
+    # the table floors raw - af at 0; --comet-unclipped reads raw - af itself, so the background
+    # (median of the anchor cells) can go below 0 where the clipped column cannot
+    args = ("--comet-background", "negative-median")
+    clipped, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, floor=0.0, extra=args, af_columns=True)
+    unclipped, _ = _run_calibration_runner(tmp_path, 0.8, depth=True, floor=0.0, af_columns=True,
+                                           extra=args + ("--comet-unclipped",))
+    assert unclipped["comet_unclipped"] and not clipped["comet_unclipped"]
+    for p in ("HLA-DR", "CD3", "CD68"):
+        bc, bu = clipped["anchors"][p]["comet_background"], unclipped["anchors"][p]["comet_background"]
+        assert bc >= 0 and bu < 0            # negatives sit about 33 below their autofluorescence here
+        assert abs(unclipped["anchors"][p]["comet_offset"]) < 0.01
