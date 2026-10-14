@@ -1,0 +1,126 @@
+"""Which cells should express each shared protein, on AMP CITE-seq and on a COMET slide, and the
+rank based scores (AUC) used to compare the platforms.
+
+Most proteins are scored on lineages: the lineages that express the protein against the other four.
+CD4, CD8a, CD20 and CD56 are scored on their own cell type against all other cells, because the mix
+of cell types inside T / NK and B / plasma differs between AMP and the slides (plasma cells are 30% of
+AMP's B cells but 89% of 100153F1S's B / plasma). For CD4 and CD8a, T cells without a CD4 or CD8
+label are left out of both groups on both platforms.
+
+Slide labels are the slide's own annotation (xenium_lineage, xenium_cell_type); AMP labels are its
+cell_type and cluster_name.
+"""
+import numpy as np
+
+LINEAGES = ["T / NK", "B / plasma", "Myeloid", "Stromal", "Vascular"]
+AMP_LINEAGE = {"T cell": "T / NK", "NK": "T / NK", "B cell": "B / plasma", "Myeloid": "Myeloid",
+               "Fibroblast": "Stromal", "Endothelial": "Vascular"}
+SLIDE_LINEAGE = {"T / NK lymphoid": "T / NK", "B / plasma": "B / plasma", "Myeloid": "Myeloid",
+                 "Stromal": "Stromal", "Vascular": "Vascular"}
+
+# protein: (AMP CITE-seq antibody, COMET table column, lineages that express it)
+PROTEINS = {
+    "CD3": ("CD3", "comet_CD3", ["T / NK"]),
+    "CD4": ("CD4", "comet_CD4", ["T / NK"]),
+    "CD8a": ("CD8a", "comet_CD8a", ["T / NK"]),
+    "CD14": ("CD14", "comet_CD14", ["Myeloid"]),
+    "CD20": ("CD20", "comet_CD20", ["B / plasma"]),
+    "CD45": ("CD45(2D1)", "comet_CD45(2D1)", ["T / NK", "B / plasma", "Myeloid"]),
+    "CD56": ("CD56/NCAM", "comet_CD56", ["T / NK"]),
+    "CD68": ("CD68", "comet_CD68", ["Myeloid"]),
+    "HLA-DR": ("HLA-DR", "comet_HLA-DR", ["Myeloid"]),
+    "CD31": ("CD31", "comet_CD31", ["Vascular"]),
+}
+
+T_SUBSET = ["CD4+", "CD8+", "Vdelta"]                      # AMP T clusters with a known subset
+
+
+def amp_t_unknown(o):
+    """AMP T cells whose cluster names no CD4, CD8 or gamma delta subset."""
+    known = np.zeros(len(o), bool)
+    for tag in T_SUBSET:                                   # literal match: "CD4+" must not hit "CD45"
+        known |= o["cluster_name"].str.contains(tag, regex=False).to_numpy()
+    return (o["cell_type"] == "T cell").to_numpy() & ~known
+
+
+# Scored on the cell type itself: (label, AMP cells of that type, the slide's own types, AMP cells and
+# slide types left out of both groups because their CD4 or CD8 status is unknown)
+FINE = {
+    "CD4": ("CD4 T cells, Tregs included",
+            lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD4+", regex=False),
+            ["CD4_T_cell", "Treg", "Th1", "Th17"], amp_t_unknown, ["T_cell", "TRM"]),
+    "CD8a": ("CD8 T cells",
+             lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD8+", regex=False),
+             ["CD8_T_cell"], amp_t_unknown, ["T_cell", "TRM"]),
+    "CD20": ("B cells, not plasma",
+             lambda o: (o["cell_type"] == "B cell") & ~o["cluster_name"].str.contains("plasma", case=False),
+             ["B_cell"], None, []),
+    "CD56": ("NK cells", lambda o: o["cell_type"] == "NK", ["NK_cell"], None, []),
+}
+
+
+def describe(prot):
+    """The scoring rule in words, as the AUC figure labels it."""
+    if prot in FINE:
+        return f"{FINE[prot][0]} vs all other cells"
+    return " + ".join(PROTEINS[prot][2]) + " vs other lineages"
+
+
+def amp_groups(prot, amp_obs, amp_lin):
+    """(expressing, scored) masks over AMP cells. amp_obs: cell_type and cluster_name as str;
+    amp_lin: each cell's lineage (AMP_LINEAGE applied to cell_type)."""
+    if prot in FINE:
+        _, amp_mask, _, amp_unknown, _ = FINE[prot]
+        pos = amp_mask(amp_obs).to_numpy()
+        return pos, (~amp_unknown(amp_obs) if amp_unknown else np.ones(len(pos), bool))
+    return np.isin(amp_lin, PROTEINS[prot][2]), np.isin(amp_lin, LINEAGES)
+
+
+def slide_groups(prot, slide_lin, slide_type):
+    """(expressing, scored) masks over slide cells. slide_lin: SLIDE_LINEAGE applied to the slide's
+    lineage (Proliferating and Unassigned map to nothing and are not scored); slide_type: its cell types."""
+    scored = np.isin(slide_lin, LINEAGES)
+    if prot in FINE:
+        _, _, types, _, unknown = FINE[prot]
+        return np.isin(slide_type, types), scored & ~np.isin(slide_type, unknown)
+    return np.isin(slide_lin, PROTEINS[prot][2]), scored
+
+
+def mask_auc(v, pos, neg):
+    """AUC of cells in pos against cells in neg (ties count half): (auc, n pos, n neg)."""
+    from scipy.stats import mannwhitneyu
+    if pos.sum() < 20 or neg.sum() < 20:
+        return np.nan, int(pos.sum()), int(neg.sum())
+    return float(mannwhitneyu(v[pos], v[neg]).statistic / (pos.sum() * neg.sum())), int(pos.sum()), int(neg.sum())
+
+
+def lineage_auc(v, lin, expressing):
+    """AUC of the expressing lineages against the other lineages (ties count half)."""
+    ok = np.isin(lin, LINEAGES)
+    return mask_auc(v, ok & np.isin(lin, expressing), ok & ~np.isin(lin, expressing))
+
+
+def block_bootstrap_auc(v, pos, neg, blocks, W, chunk=100):
+    """AUC of pos against neg under each block resampling draw. W: (draws, blocks) multiplicities;
+    each cell counts as many times as its block was drawn. Exact, with ties counted half."""
+    vp, vn, bp, bn = v[pos], v[neg], blocks[pos], blocks[neg]
+    nb = W.shape[1]
+    M = np.zeros((len(vp), nb), np.float32)             # negatives below each positive, per block
+    for b in np.unique(bn):
+        sv = np.sort(vn[bn == b])
+        M[:, b] = (np.searchsorted(sv, vp, "left") + np.searchsorted(sv, vp, "right")) / 2.0
+    n_pos_b = np.bincount(bp, minlength=nb).astype(float)
+    n_neg_b = np.bincount(bn, minlength=nb).astype(float)
+    out = []
+    for k in range(0, len(W), chunk):
+        w = W[k:k + chunk].astype(np.float32)
+        C = M @ w.T                                     # (positives, draws)
+        num = (w[:, bp].T * C).sum(0)
+        out.append(num / ((w @ n_pos_b) * (w @ n_neg_b)))
+    return np.concatenate(out)
+
+
+def spatial_blocks(xy_um, block_um):
+    """Index of each cell's block on a block_um grid."""
+    b = np.floor(np.asarray(xy_um, float) / block_um).astype(np.int64)
+    return np.unique(b[:, 0] * 1_000_003 + b[:, 1], return_inverse=True)[1]

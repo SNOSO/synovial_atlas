@@ -45,6 +45,7 @@ each platform, mu_comet - mu_cite, sd_comet / sd_cite), <out>_auc.png and <out>_
 """
 import argparse
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -52,87 +53,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas.scoring import (AMP_LINEAGE, PROTEINS, SLIDE_LINEAGE, amp_groups,  # noqa: E402
+                              block_bootstrap_auc, describe, mask_auc, slide_groups, spatial_blocks)
+
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 CITE_COLOR, COMET_COLOR = "#2a78d6", "#9b59b6"
-# protein: (AMP CITE-seq antibody, COMET table column, lineages that express it)
-PROTEINS = {
-    "CD3": ("CD3", "comet_CD3", ["T / NK"]),
-    "CD4": ("CD4", "comet_CD4", ["T / NK"]),
-    "CD8a": ("CD8a", "comet_CD8a", ["T / NK"]),
-    "CD14": ("CD14", "comet_CD14", ["Myeloid"]),
-    "CD20": ("CD20", "comet_CD20", ["B / plasma"]),
-    "CD45": ("CD45(2D1)", "comet_CD45(2D1)", ["T / NK", "B / plasma", "Myeloid"]),
-    "CD56": ("CD56/NCAM", "comet_CD56", ["T / NK"]),
-    "CD68": ("CD68", "comet_CD68", ["Myeloid"]),
-    "HLA-DR": ("HLA-DR", "comet_HLA-DR", ["Myeloid"]),
-    "CD31": ("CD31", "comet_CD31", ["Vascular"]),
-}
-AMP_LINEAGE = {"T cell": "T / NK", "NK": "T / NK", "B cell": "B / plasma", "Myeloid": "Myeloid",
-               "Fibroblast": "Stromal", "Endothelial": "Vascular"}
-SLIDE_LINEAGE = {"T / NK lymphoid": "T / NK", "B / plasma": "B / plasma", "Myeloid": "Myeloid",
-                 "Stromal": "Stromal", "Vascular": "Vascular"}
-LINEAGES = ["T / NK", "B / plasma", "Myeloid", "Stromal", "Vascular"]
-# AUC on the cell type itself: (label, AMP cells of that type, the slide's own types, AMP cells and
-# slide types left out of both groups because their CD4 or CD8 status is unknown)
-T_SUBSET = ["CD4+", "CD8+", "Vdelta"]                      # AMP T clusters with a known subset
-
-
-def amp_t_unknown(o):
-    known = np.zeros(len(o), bool)
-    for tag in T_SUBSET:                                   # literal match: "CD4+" must not hit "CD45"
-        known |= o["cluster_name"].str.contains(tag, regex=False).to_numpy()
-    return (o["cell_type"] == "T cell").to_numpy() & ~known
-
-
-FINE = {
-    "CD4": ("CD4 T cells, Tregs included", lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD4+", regex=False),
-            ["CD4_T_cell", "Treg", "Th1", "Th17"], amp_t_unknown, ["T_cell", "TRM"]),
-    "CD8a": ("CD8 T cells", lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD8+", regex=False),
-             ["CD8_T_cell"], amp_t_unknown, ["T_cell", "TRM"]),
-    "CD20": ("B cells, not plasma", lambda o: (o["cell_type"] == "B cell")
-             & ~o["cluster_name"].str.contains("plasma", case=False), ["B_cell"], None, []),
-    "CD56": ("NK cells", lambda o: o["cell_type"] == "NK", ["NK_cell"], None, []),
-}
-
-
-def mask_auc(v, pos, neg):
-    """AUC of cells in pos against cells in neg (ties count half)."""
-    from scipy.stats import mannwhitneyu
-    if pos.sum() < 20 or neg.sum() < 20:
-        return np.nan, int(pos.sum()), int(neg.sum())
-    return float(mannwhitneyu(v[pos], v[neg]).statistic / (pos.sum() * neg.sum())), int(pos.sum()), int(neg.sum())
-
-
-def block_bootstrap_auc(v, pos, neg, blocks, W, chunk=100):
-    """AUC of pos against neg under each block resampling draw. W: (draws, blocks) multiplicities;
-    each cell counts as many times as its block was drawn. Exact, with ties counted half."""
-    vp, vn, bp, bn = v[pos], v[neg], blocks[pos], blocks[neg]
-    nb = W.shape[1]
-    M = np.zeros((len(vp), nb), np.float32)             # negatives below each positive, per block
-    for b in np.unique(bn):
-        sv = np.sort(vn[bn == b])
-        M[:, b] = (np.searchsorted(sv, vp, "left") + np.searchsorted(sv, vp, "right")) / 2.0
-    n_pos_b = np.bincount(bp, minlength=nb).astype(float)
-    n_neg_b = np.bincount(bn, minlength=nb).astype(float)
-    out = []
-    for k in range(0, len(W), chunk):
-        w = W[k:k + chunk].astype(np.float32)
-        C = M @ w.T                                     # (positives, draws)
-        num = (w[:, bp].T * C).sum(0)
-        out.append(num / ((w @ n_pos_b) * (w @ n_neg_b)))
-    return np.concatenate(out)
-
-
-def lineage_auc(v, lin, expressing):
-    """AUC of the expressing lineages against the other lineages (ties count half)."""
-    from scipy.stats import mannwhitneyu
-    ok = np.isin(lin, LINEAGES)
-    pos, neg = ok & np.isin(lin, expressing), ok & ~np.isin(lin, expressing)
-    if pos.sum() < 20 or neg.sum() < 20:
-        return np.nan, int(pos.sum()), int(neg.sum())
-    return float(mannwhitneyu(v[pos], v[neg]).statistic / (pos.sum() * neg.sum())), int(pos.sum()), int(neg.sum())
-
-
 def stats(v):
     return {"mu": float(np.mean(v)), "sd": float(np.std(v)), "n": int(len(v)), "at_0": float(np.mean(v == 0))}
 
@@ -143,7 +69,7 @@ def main():
     ap.add_argument("--comet", required=True)
     ap.add_argument("--labels", required=True, help="table with cell_id and the slide's own labels")
     ap.add_argument("--label-column", default="xenium_lineage")
-    ap.add_argument("--type-column", default="xenium_cell_type", help="the slide's own cell types (for FINE)")
+    ap.add_argument("--type-column", default="xenium_cell_type", help="the slide's own cell types (for the cell type rules)")
     ap.add_argument("--slide", default=None, help="slide name for the title and legend (default: from --comet)")
     ap.add_argument("--title", default=None)
     ap.add_argument("--block-um", type=float, default=1000.0, help="spatial blocks for the COMET AUC intervals")
@@ -235,28 +161,18 @@ def main():
     # scale free: AUC of the expressing lineage against the other lineages, per platform
     arows = []
     amp_obs = amp.obs[["cell_type", "cluster_name"]].astype(str)
-    bxy = np.floor(comet[["x", "y"]].to_numpy(float) / args.block_um).astype(np.int64)
-    _, blocks = np.unique(bxy[:, 0] * 1_000_003 + bxy[:, 1], return_inverse=True)
+    blocks = spatial_blocks(comet[["x", "y"]].to_numpy(float), args.block_um)
     rng_b = np.random.default_rng(args.seed)
     nb = int(blocks.max() + 1)
     W = np.stack([np.bincount(rng_b.integers(0, nb, nb), minlength=nb) for _ in range(args.n_boot)])
     comet_type = comet[args.type_column].astype(str).to_numpy()
     for prot, (_, col, lineages) in PROTEINS.items():
         cv, sv = cite[prot].to_numpy(), np.log1p(np.clip(comet[col].to_numpy(float), 0, None))
-        if prot in FINE:
-            label, amp_mask, slide_types, amp_unknown, slide_unknown = FINE[prot]
-            pc = amp_mask(amp_obs).to_numpy()
-            ok_c = ~amp_unknown(amp_obs) if amp_unknown else np.ones(len(pc), bool)
-            ps = np.isin(comet_type, slide_types)
-            ok_s = np.isin(comet_lin, LINEAGES) & ~np.isin(comet_type, slide_unknown)
-            (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = mask_auc(cv, pc & ok_c, ~pc & ok_c), mask_auc(sv, ps & ok_s, ~ps & ok_s)
-            s_pos, s_neg = ps & ok_s, ~ps & ok_s
-            scored = f"{label} vs all other cells"
-        else:
-            (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = lineage_auc(cv, cite_lin, lineages), lineage_auc(sv, comet_lin, lineages)
-            ok_l = np.isin(comet_lin, LINEAGES)
-            s_pos, s_neg = ok_l & np.isin(comet_lin, lineages), ok_l & ~np.isin(comet_lin, lineages)
-            scored = " + ".join(lineages) + " vs other lineages"
+        pc, ok_c = amp_groups(prot, amp_obs, cite_lin)
+        ps, ok_s = slide_groups(prot, comet_lin, comet_type)
+        s_pos, s_neg = ps & ok_s, ~ps & ok_s
+        (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = mask_auc(cv, pc & ok_c, ~pc & ok_c), mask_auc(sv, s_pos, s_neg)
+        scored = describe(prot)
         boot = block_bootstrap_auc(sv, s_pos, s_neg, blocks, W) if np.isfinite(a_s) else np.full(2, np.nan)
         lo, hi = np.nanquantile(boot, [0.05, 0.95])
         arows.append({"protein": prot, "expressing": scored, "auc_cite": a_c, "auc_comet": a_s,

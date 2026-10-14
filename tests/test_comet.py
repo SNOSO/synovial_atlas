@@ -180,11 +180,7 @@ def test_init_alignment_recovers_orientation_and_shift(k, flip):
 
 
 def test_lineage_auc_is_rank_based_and_ignores_other_labels():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "cite_vs_comet", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "cite_vs_comet.py"))
-    cv = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cv)
+    from synatlas import scoring as cv
     lin = np.array(["T / NK"] * 4 + ["Stromal"] * 4 + ["Proliferating"] * 3)
     v = np.array([5, 6, 7, 1, 0, 0, 2, 3, 100, 100, 100], float)
     auc, n_pos, n_neg = cv.lineage_auc(np.repeat(v, 10), np.repeat(lin, 10), ["T / NK"])
@@ -197,11 +193,7 @@ def test_lineage_auc_is_rank_based_and_ignores_other_labels():
 
 def test_block_bootstrap_auc_is_exact():
     """Each draw equals the AUC of the data with every cell repeated as often as its block was drawn."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "cite_vs_comet", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "cite_vs_comet.py"))
-    cv = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cv)
+    from synatlas import scoring as cv
     rng = np.random.default_rng(6)
     n = 3000
     v = np.round(rng.normal(size=n), 1)                 # rounded, so there are ties

@@ -84,6 +84,26 @@ Preprocessing writes to `$PSA_OUT` (default `$PHASE2/preprocessing`), so files a
 
 Check the neighbor distance percentile first: 0.5 means a slide's cells sit as close to the reference as reference cells do to each other, and values near 1 mean the slide is mapped far from every reference cell.
 
+## COMET: protein measured on the slides
+
+| Step | Script |
+|---|---|
+| Copy the needed channels from a slow share (one pyramid level, resumable) | `phase2/comet_fetch.py` |
+| Starting alignment for a slide without a manual one, then nucleus matching with `~/register_nuclei.py` | `phase2/comet_init_alignment.py` |
+| Measure every Xenium cell (cell, nucleus, ring, outer; autofluorescence subtracted) | `phase2/comet_table.py` (`--tiff` on Alpine, `--raw-dir` after a fetch) |
+| Check the table: DAPI registration, protein against RNA, cell types | `phase2/comet_checks.py` |
+| Each marker's distribution by the slide's own lineages | `phase2/comet_distributions.py` |
+| Measured protein on both platforms (densities, AUC with spatial block intervals) | `phase2/cite_vs_comet.py` |
+| Imputed protein against COMET within cell types (the Phase 2 gate) | `phase2/comet_gate.py` |
+| Calibration to the COMET scale, and its figures | `phase2/calibrate_slide.py`, `phase2/calibration_figures.py` |
+| Diagnostics behind the comparison (zeros, depth, labels, mast cells, vascular split, registration shift, autofluorescence model, copy check) | `phase2/comet_diagnostics.py` |
+
+The scoring rules shared by the comparison and the diagnostics are in `synatlas/scoring.py`, and the 31 COMET antibodies (vendor, clone, catalog) are in `phase2/comet_antibodies.csv`. The diagnostics expect each slide folder to hold `comet/<slide>_comet_registered.parquet`, `imputed_totalvi.parquet`, `xenium/` and `comet_level1/`, for example:
+
+```bash
+python phase2/comet_diagnostics.py all --slide 100153F1S --slide PSRGEN_051_023PA4 --out results/comet_diagnostics
+```
+
 ## Running on Alpine
 
 1. Clone the code to `/projects/$USER/synovial_atlas` and put `amp_ra_synovium_citeseq_2023-03-12.h5ad` in that folder (data files are gitignored).

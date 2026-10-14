@@ -1,0 +1,524 @@
+"""Diagnostics behind the CITE-seq against COMET comparison, per slide.
+
+    python phase2/comet_diagnostics.py <analysis> --slide 100153F1S --slide PSRGEN_051_023PA4 \
+        --out results/comet_diagnostics
+
+Each --slide is a slide folder laid out as on the Mac:
+    <slide>/comet/<slide>_comet_registered.parquet   comet_table.py output (also registration.json)
+    <slide>/imputed_totalvi.parquet                   the slide's own labels (xenium_*) and the AMP transfer
+    <slide>/xenium/                                   cell_feature_matrix.h5 and the boundary parquets
+    <slide>/comet_level1/                             comet_fetch.py output (raw channels, manifest.json)
+
+Analyses (all writes one CSV per table into --out, with a slide column; "all" runs every analysis
+except the slow ones, autofluorescence and copy):
+    zeros            share of cells at 0 after autofluorescence subtraction, per marker; raw against
+                     subtracted --marker (default HLA-DR) in all, myeloid and non mast myeloid cells;
+                     a map of where its zeros fall (500 um tiles)
+    depth            COMET AUC per protein at transcript floors (0, 100, 200, 400), and each
+                     protein's contrast (median of the expressing cells over the rest)
+    labels           label agreement (the slide's lineage against a confident AMP transfer); COMET AUC
+                     where the two agree and where they disagree, in one transcript band; and which
+                     label COMET backs when they disagree (CD31 for vascular, CD14 for myeloid)
+    mast             where mast cells sit in each scoring rule, their KIT / MS4A2 / HDC counts, their
+                     rank across COMET channels (signal and autofluorescence), AUC without them
+    vascular         vascular cells split at the valley between their two CD31 peaks, with endothelial
+                     and mural gene counts per group
+    shift            registration centering: DAPI inside nuclei over the rest of the cell with the
+                     transform shifted by a few um, in the densest band of tile rows
+    autofluorescence raw marker against start and end autofluorescence in cells that should not express
+                     it (remeasures every cell, a few minutes per slide)
+    copy             copied channels against the original tiff (sizes, sampled tiles) and the pyramid
+                     convention comet.convert_level assumes (needs the share)
+
+Scoring rules are synatlas.scoring's, the same as cite_vs_comet.py.
+"""
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas import comet  # noqa: E402
+from synatlas.scoring import (AMP_LINEAGE, LINEAGES, PROTEINS, SLIDE_LINEAGE, describe, mask_auc,  # noqa: E402
+                              slide_groups)
+
+LABEL_COLUMNS = ["cell_id", "xenium_lineage", "xenium_cell_type", "xenium_transcript_counts", "pred_cell_type",
+                 "agree_cell_type"]
+# cell types (the slide's own) that should not express each marker, for the autofluorescence model check
+AF_NEGATIVE = {"CD3": ["Stromal", "Plasma_cell", "Endothelial", "Pericyte_SMC", "Macrophage"],
+               "CD4": ["Stromal", "Plasma_cell", "Endothelial", "Pericyte_SMC"],
+               "CD8a": ["Stromal", "Plasma_cell", "Endothelial", "Pericyte_SMC", "Macrophage"],
+               "CD14": ["Stromal", "Plasma_cell", "Endothelial", "Pericyte_SMC"],
+               "CD20": ["Stromal", "Endothelial", "Pericyte_SMC", "Macrophage"],
+               "CD45": ["Stromal", "Endothelial", "Pericyte_SMC"],
+               "CD56": ["Plasma_cell", "Endothelial", "Macrophage"],
+               "CD68": ["Plasma_cell", "Endothelial", "Pericyte_SMC"],
+               "HLA-DR": ["Plasma_cell", "Pericyte_SMC"],
+               "CD31": ["Stromal", "Plasma_cell", "Pericyte_SMC", "Macrophage"]}
+VASCULAR_GENES = ["PECAM1", "CDH5", "VWF", "PLVAP", "RGS5", "PDGFRB", "MYH11", "NOTCH3", "MCAM", "CSPG4", "KCNJ8",
+                  "DES", "ACTA2", "TAGLN"]
+MAST_GENES = ["KIT", "MS4A2", "HDC", "TPSAB1", "CPA3"]
+
+
+def log1p0(x):
+    return np.log1p(np.clip(np.asarray(x, float), 0, None))
+
+
+class Slide:
+    def __init__(self, folder):
+        self.dir = os.path.normpath(folder)
+        self.name = os.path.basename(self.dir)
+        self.comet_path = os.path.join(self.dir, "comet", f"{self.name}_comet_registered.parquet")
+        self.labels_path = os.path.join(self.dir, "imputed_totalvi.parquet")
+        self.counts_path = os.path.join(self.dir, "xenium", "cell_feature_matrix.h5")
+        self.raw_dir = os.path.join(self.dir, "comet_level1")
+        self.xenium_dir = os.path.join(self.dir, "xenium")
+        self.registration_path = os.path.join(self.dir, "comet", "registration.json")
+
+    def cells(self, genes=(), scored_only=False):
+        """COMET cells with the slide's labels and the AMP transfer (lin, amp_lin added), optionally
+        with gene counts; scored_only keeps the five lineages."""
+        d = pd.read_parquet(self.comet_path).merge(pd.read_parquet(self.labels_path, columns=LABEL_COLUMNS),
+                                                   on="cell_id")
+        d["lin"] = d["xenium_lineage"].map(SLIDE_LINEAGE)
+        d["amp_lin"] = d["pred_cell_type"].astype(str).map(AMP_LINEAGE)
+        d["type"] = d["xenium_cell_type"].astype(str)
+        if scored_only:
+            d = d[d["lin"].isin(LINEAGES)]
+        if genes:
+            d = d.join(self.counts(genes, d["cell_id"].to_numpy()), on="cell_id")
+        return d.reset_index(drop=True)
+
+    def counts(self, genes, cell_ids):
+        import h5py
+        import scipy.sparse as sp
+        with h5py.File(self.counts_path, "r") as f:
+            g = f["matrix"]
+            names = [x.decode() for x in g["features/name"][:]]
+            bc = np.array([x.decode() for x in g["barcodes"][:]])
+            X = sp.csc_matrix((g["data"][:], g["indices"][:], g["indptr"][:]), shape=tuple(g["shape"][:])).tocsr()
+        have = [x for x in genes if x in names]
+        return pd.DataFrame(X[[names.index(x) for x in have]].toarray().T, index=bc, columns=have)
+
+
+def groups(d, prot):
+    return slide_groups(prot, d["lin"].to_numpy(), d["type"].to_numpy())
+
+
+def write(df, out, name):
+    path = os.path.join(out, name)
+    df.to_csv(path, index=False)
+    print(f"wrote {path}")
+    return df
+
+
+# ------------------------------------------------------------------------------------- zeros
+
+def zeros(slides, out, marker="HLA-DR", tile_um=500.0):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    rows, raw_rows, tiles = [], [], []
+    col = PROTEINS[marker][1]
+    for s in slides:
+        d = s.cells()
+        rows += [{"slide": s.name, "protein": p, "share_at_0": float((d[c] == 0).mean())}
+                 for p, (_, c, _) in PROTEINS.items()]
+        mye, mast = (d["xenium_lineage"] == "Myeloid").to_numpy(), (d["type"] == "Mast_cell").to_numpy()
+        for name, m in (("all cells", np.ones(len(d), bool)), ("myeloid", mye), ("myeloid, no mast cells", mye & ~mast)):
+            x = d[m]
+            raw_rows.append({"slide": s.name, "marker": marker, "cells": name, "n": len(x),
+                             "raw_median": x[f"{col}_raw"].median(), "autofluorescence_median": x[f"{col}_af"].median(),
+                             "subtracted_median": x[col].median(), "share_at_0": float((x[col] == 0).mean())})
+        d["zero"] = d[col] == 0
+        d["excess"] = d[f"{col}_raw"] - d[f"{col}_af"]
+        d["tx"], d["ty"] = (d["x"] // tile_um).astype(int), (d["y"] // tile_um).astype(int)
+        g = d.groupby(["tx", "ty"]).agg(n=("zero", "size"), zero=("zero", "mean"), excess=("excess", "median"),
+                                        af=(f"{col}_af", "median"), raw=(f"{col}_raw", "median")).reset_index()
+        g = g[g["n"] >= 20]
+        gm = d[mye].groupby(["tx", "ty"]).agg(n=("zero", "size"), zero=("zero", "mean")).reset_index()
+        gm = gm[gm["n"] >= 20]
+        tiles.append({"slide": s.name, "marker": marker, "tile_um": tile_um, "tiles": len(g),
+                      "zero_share_p10": g["zero"].quantile(0.1), "zero_share_median": g["zero"].median(),
+                      "zero_share_p90": g["zero"].quantile(0.9),
+                      "spearman_zero_vs_autofluorescence": g[["zero", "af"]].corr("spearman").iloc[0, 1],
+                      "spearman_zero_vs_raw": g[["zero", "raw"]].corr("spearman").iloc[0, 1],
+                      "zero_share_upper_half": float(d[d["y"] < d["y"].median()]["zero"].mean()),
+                      "zero_share_lower_half": float(d[d["y"] >= d["y"].median()]["zero"].mean())})
+        fig, ax = plt.subplots(1, 3, figsize=(18, 6.2))
+        for a, (frame, c, title, cmap, lims) in zip(ax, (
+                (g, "zero", f"{marker}: share of all cells at 0", "magma", (0, 1)),
+                (gm, "zero", f"{marker}: share of myeloid cells at 0", "magma", (0, 1)),
+                (g, "excess", f"{marker} raw minus autofluorescence (median)", "RdBu_r", (-80, 80)))):
+            sc = a.scatter(frame["tx"] * tile_um + tile_um / 2, frame["ty"] * tile_um + tile_um / 2, c=frame[c],
+                           cmap=cmap, vmin=lims[0], vmax=lims[1], marker="s", s=70)
+            a.invert_yaxis()
+            a.set_aspect("equal")
+            a.set_title(title, fontsize=11)
+            a.set_xlabel("x (um)")
+            a.set_ylabel("y (um)")
+            plt.colorbar(sc, ax=a, fraction=0.046)
+        fig.suptitle(f"{s.name}, {tile_um:.0f} um tiles with at least 20 cells", x=0.01, ha="left")
+        fig.tight_layout()
+        path = os.path.join(out, f"fig_{marker}_zeros_{s.name}.png")
+        fig.savefig(path, dpi=150)
+        plt.close(fig)
+        print(f"wrote {path}")
+    write(pd.DataFrame(rows).pivot(index="slide", columns="protein", values="share_at_0")[list(PROTEINS)].reset_index(),
+          out, "zeros.csv")
+    write(pd.DataFrame(raw_rows), out, f"{marker}_raw_vs_subtracted.csv")
+    write(pd.DataFrame(tiles), out, f"{marker}_zero_tiles.csv")
+
+
+# ------------------------------------------------------------------------------------- depth
+
+def depth(slides, out, floors=(0, 100, 200, 400)):
+    rows, contrast = [], []
+    for s in slides:
+        d = s.cells(scored_only=True)
+        tx = d["xenium_transcript_counts"].to_numpy()
+        for prot, (_, col, _) in PROTEINS.items():
+            v, raw = log1p0(d[col]), d[col].to_numpy(float)
+            pos, scored = groups(d, prot)
+            for f in floors:
+                m = scored & (tx >= f)
+                a, n_p, n_n = mask_auc(v, m & pos, m & ~pos)
+                rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot), "min_transcripts": f,
+                             "share_of_cells": float((tx >= f).mean()), "n_expressing": n_p, "n_rest": n_n, "auc": a})
+            mp, mr = np.median(raw[scored & pos]), np.median(raw[scored & ~pos])
+            contrast.append({"slide": s.name, "protein": prot, "scored_on": describe(prot),
+                             "median_expressing": mp, "median_rest": mr, "contrast": mp / mr - 1 if mr > 0 else np.nan,
+                             "median_transcripts": float(np.median(tx))})
+    write(pd.DataFrame(rows), out, "depth.csv")
+    write(pd.DataFrame(contrast), out, "contrast.csv")
+
+
+# ------------------------------------------------------------------------------------ labels
+
+def labels(slides, out, band=(200, 400), min_agreement=0.8):
+    agree_rows, fixed_rows, verdict_rows = [], [], []
+    for s in slides:
+        d = s.cells(scored_only=True)
+        same = (d["lin"] == d["amp_lin"]).to_numpy()
+        conf = same & (d["agree_cell_type"].to_numpy() >= min_agreement)
+        agree_rows.append({"slide": s.name, "n_scored_cells": len(d), "matches_confident_amp": conf.mean(),
+                           "matches_low_confidence_amp": (same & ~conf).mean(), "disagrees": (~same).mean(),
+                           "min_agreement": min_agreement})
+        tx = d["xenium_transcript_counts"].to_numpy()
+        in_band = (tx >= band[0]) & (tx < band[1])
+        for prot, (_, col, _) in PROTEINS.items():
+            v = log1p0(d[col])
+            pos, scored = groups(d, prot)
+            for name, sub in (("labels agree", in_band & conf), ("labels disagree", in_band & ~same)):
+                m = sub & scored
+                a, n_p, n_n = mask_auc(v, m & pos, m & ~pos)
+                fixed_rows.append({"slide": s.name, "protein": prot, "band": f"{band[0]} to {band[1] - 1} transcripts",
+                                   "subset": name, "n_expressing": n_p, "n_rest": n_n, "auc": a})
+        # groups in every AUC come from the slide's labels; when the slide and the AMP transfer
+        # disagree on a lineage, which one does the lineage's own marker back?
+        for target, prot in (("Vascular", "CD31"), ("Myeloid", "CD14")):
+            v = log1p0(d[PROTEINS[prot][1]])
+            lin, amp = d["lin"].to_numpy(), d["amp_lin"].to_numpy()
+            ref_pos, ref_neg = conf & (lin == target), conf & (lin != target)
+            cand = np.unique(v[ref_pos | ref_neg])
+            cand = cand[np.linspace(0, len(cand) - 1, 400).astype(int)]
+            _, cut = max((np.mean(v[ref_pos] >= c) - np.mean(v[ref_neg] >= c), c) for c in cand)
+            slide_only, amp_only = (lin == target) & (amp != target), (lin != target) & (amp == target)
+            backs_amp = (np.sum(v[slide_only] < cut) + np.sum(v[amp_only] >= cut)) / (slide_only.sum() + amp_only.sum())
+            verdict_rows.append({"slide": s.name, "lineage": target, "marker": prot, "cutoff_intensity": np.expm1(cut),
+                                 "agreed_lineage_above": np.mean(v[ref_pos] >= cut),
+                                 "agreed_other_above": np.mean(v[ref_neg] >= cut),
+                                 "n_slide_only": int(slide_only.sum()), "slide_only_above": np.mean(v[slide_only] >= cut),
+                                 "n_amp_only": int(amp_only.sum()), "amp_only_above": np.mean(v[amp_only] >= cut),
+                                 "backs_amp_transfer": backs_amp})
+    write(pd.DataFrame(agree_rows), out, "label_agreement.csv")
+    write(pd.DataFrame(fixed_rows), out, "label_fixed_depth.csv")
+    write(pd.DataFrame(verdict_rows), out, "label_verdict.csv")
+
+
+# -------------------------------------------------------------------------------------- mast
+
+def mast(slides, out, min_type_cells=200):
+    g_rows, gene_rows, rank_rows, auc_rows = [], [], [], []
+    for s in slides:
+        d = s.cells(genes=MAST_GENES)
+        is_mast = (d["type"] == "Mast_cell").to_numpy()
+        genes = [g for g in MAST_GENES if g in d]
+        for g in genes:
+            gene_rows.append({"slide": s.name, "gene": g, "mean_mast": d.loc[is_mast, g].mean(),
+                              "mean_other": d.loc[~is_mast, g].mean(), "share_mast": (d.loc[is_mast, g] > 0).mean(),
+                              "share_other": (d.loc[~is_mast, g] > 0).mean()})
+        gene_rows.append({"slide": s.name, "gene": "any of " + ", ".join(genes),
+                          "share_mast": (d.loc[is_mast, genes].sum(1) > 0).mean(),
+                          "share_other": (d.loc[~is_mast, genes].sum(1) > 0).mean()})
+        big = d["type"].value_counts()
+        big = big[big >= min_type_cells].index
+        med = d[d["type"].isin(big)].groupby("type")
+        for prot, (_, col, _) in PROTEINS.items():
+            rank_rows.append({"slide": s.name, "protein": prot, "cell_types": len(big),
+                              "mast_rank_signal": int(med[col].median().rank(ascending=False)["Mast_cell"]),
+                              "mast_rank_autofluorescence": int(med[f"{col}_af"].median().rank(ascending=False)["Mast_cell"])})
+            pos, scored = groups(d, prot)
+            g_rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot),
+                           "mast_in_expressing_group": int((is_mast & pos & scored).sum()),
+                           "mast_in_rest": int((is_mast & ~pos & scored).sum())})
+            v = log1p0(d[col])
+            auc_rows.append({"slide": s.name, "protein": prot, "auc_with_mast": mask_auc(v, pos & scored, ~pos & scored)[0],
+                             "auc_without_mast": mask_auc(v, pos & scored & ~is_mast, ~pos & scored & ~is_mast)[0]})
+    write(pd.DataFrame(g_rows), out, "mast_groups.csv")
+    write(pd.DataFrame(gene_rows), out, "mast_genes.csv")
+    write(pd.DataFrame(rank_rows), out, "mast_rank.csv")
+    write(pd.DataFrame(auc_rows), out, "mast_auc.csv")
+
+
+# ---------------------------------------------------------------------------------- vascular
+
+def vascular(slides, out, lineage="Vascular", marker="CD31"):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from scipy.stats import gaussian_kde
+    rows = []
+    for s in slides:
+        d = s.cells(genes=VASCULAR_GENES)
+        v = d[d["lin"] == lineage].copy()
+        x = log1p0(v[PROTEINS[marker][1]])
+        grid = np.linspace(np.quantile(x, 0.001), np.quantile(x, 0.999), 600)
+        sample = x[np.random.default_rng(0).choice(len(x), min(30000, len(x)), replace=False)]
+        dens = gaussian_kde(sample)(grid)
+        peaks = [i for i in range(1, len(grid) - 1) if dens[i] > dens[i - 1] and dens[i] >= dens[i + 1]]
+        top2 = sorted(sorted(peaks, key=lambda i: -dens[i])[:2])
+        if len(top2) < 2:
+            print(f"{s.name}: {marker} in {lineage} cells has one peak; no split")
+            continue
+        valley = grid[top2[0] + np.argmin(dens[top2[0]:top2[1] + 1])]
+        v["group"] = np.where(x < valley, f"low {marker}", f"high {marker}")
+        genes = [g for g in VASCULAR_GENES if g in v]
+        for grp, frame in v.groupby("group"):
+            row = {"slide": s.name, "lineage": lineage, "group": grp, "n": len(frame),
+                   "peak_intensity": float(np.expm1(grid[top2[0] if grp.startswith("low") else top2[1]])),
+                   "valley_intensity": float(np.expm1(valley)),
+                   "median_transcripts": frame["xenium_transcript_counts"].median(),
+                   "slide_types": "; ".join(f"{k} {c / len(frame):.0%}" for k, c in frame["type"].value_counts().head(2).items()),
+                   "amp_transfer": "; ".join(f"{k} {c / len(frame):.0%}" for k, c in
+                                             frame["pred_cell_type"].astype(str).value_counts().head(3).items())}
+            for g in genes:
+                row[f"{g}_mean"], row[f"{g}_share"] = frame[g].mean(), (frame[g] > 0).mean()
+            rows.append(row)
+        print(f"{s.name}: genes off the panel: {[g for g in VASCULAR_GENES if g not in v]}")
+        fig, ax = plt.subplots(figsize=(6, 3.6))
+        ax.plot(np.expm1(grid), dens, color="#2a78d6")
+        ax.axvline(np.expm1(valley), color="#52514e", ls="--", lw=1)
+        ax.set_xscale("log")
+        ax.set_xlabel(f"COMET {marker}, mean intensity per cell (log scale)")
+        ax.set_ylabel("density")
+        ax.set_title(f"{s.name}, {lineage.lower()} cells; dashed: the split", fontsize=9, loc="left")
+        fig.tight_layout()
+        path = os.path.join(out, f"fig_{lineage.lower()}_{marker}_{s.name}.png")
+        fig.savefig(path, dpi=150)
+        plt.close(fig)
+        print(f"wrote {path}")
+    write(pd.DataFrame(rows), out, f"{lineage.lower()}_split.csv")
+
+
+# ------------------------------------------------------------------------------ registration
+
+def load_registration(path):
+    r = json.load(open(path))
+    field = np.array(r["field"]) if "field" in r else None
+    return comet.Registration(np.array(r["affine"]), np.array(r["origin"]) if field is not None else None,
+                              r.get("bin_um"), field), r["level"], r["report"]["um_per_px"]
+
+
+def shift(slides, out, shifts=((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (0, 2), (-2, 0), (0, -2)), rows=None,
+          inner_um=1.0):
+    res = []
+    for s in slides:
+        reg, level, um = load_registration(s.registration_path)
+        man = json.load(open(os.path.join(s.raw_dir, "manifest.json")))
+        e = man["channels"]["0"][str(level)]
+        H, W = e["shape"]
+        T = e["tile"][0]
+        mm = comet.open_level(os.path.join(s.raw_dir, e["file"]), 0, (H, W), tuple(e["tile"]))
+        cid, cum, cs, ce = comet.read_boundaries(os.path.join(s.xenium_dir, "cell_boundaries.parquet"))
+        nid, num, ns, ne = comet.read_boundaries(os.path.join(s.xenium_dir, "nucleus_boundaries.parquet"))
+        owner = pd.Series(np.arange(len(cid)), index=cid).reindex(nid).to_numpy().astype(int)
+        cpx, npx = reg(cum), reg(num)
+        cent = np.c_[np.add.reduceat(cpx[:, 0], cs) / (ce - cs), np.add.reduceat(cpx[:, 1], cs) / (ce - cs)]
+        inside = (cent[:, 0] >= 0) & (cent[:, 0] < W) & (cent[:, 1] >= 0) & (cent[:, 1] < H)
+        if rows is None:
+            best = np.bincount(np.floor(cent[inside, 1] / T).astype(int)).argmax()
+            rws = list(range(max(best - 2, 0), best + 2))
+        else:
+            rws = list(rows)
+        band = inside & (cent[:, 1] >= rws[0] * T + 20) & (cent[:, 1] < (rws[-1] + 1) * T - 20)
+        vc, vn = np.repeat(band, ce - cs), np.repeat(band[owner], ne - ns)
+        lc, ln = (ce - cs)[band], (ne - ns)[band[owner]]
+        ce2, ne2 = np.cumsum(lc), np.cumsum(ln)
+        idx = np.full(len(cid), -1)
+        idx[band] = np.arange(band.sum())
+        y0 = rws[0] * T
+        h = min((rws[-1] + 1) * T, H) - y0
+        for dx, dy in shifts:
+            sh = np.array([dx, dy], float) / um
+            m = comet.measure(cpx[vc] + sh - [0, y0], (ce2 - lc, ce2), npx[vn] + sh - [0, y0], (ne2 - ln, ne2),
+                              idx[owner[band[owner]]], int(band.sum()),
+                              lambda ty: comet.tile_row(mm, ty + rws[0], W)[None], 1, h, W, T,
+                              inner_px=inner_um / um, log=lambda msg: None)
+            q = comet.compartment_means(m)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                ratio = float(np.nanmedian(q["nucleus"][:, 0] / q["outer"][:, 0]))
+            res.append({"slide": s.name, "tile_rows": f"{rws[0]} to {rws[-1]}", "n_cells": int(band.sum()),
+                        "shift_x_um": dx, "shift_y_um": dy, "dapi_nucleus_over_rest": ratio})
+            print(f"{s.name} shift ({dx:+g}, {dy:+g}) um: {ratio:.3f}")
+    write(pd.DataFrame(res), out, "registration_shift.csv")
+
+
+# -------------------------------------------------------------------------- autofluorescence
+
+def autofluorescence(slides, out):
+    """Per cell whole cell means of the four autofluorescence channels and the markers, then in cells
+    that should not express a marker: raw ~ const + b_start * AF_start + b_end * AF_end, against the
+    cycle interpolation comet_table.py subtracts."""
+    res = []
+    for s in slides:
+        reg, level, um = load_registration(s.registration_path)
+        man = json.load(open(os.path.join(s.raw_dir, "manifest.json")))
+        chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml"))
+        _, af, markers = comet.pick_channels(chans, False)
+        by_name = dict(zip(chans["name"], chans["channel"]))
+        read = sorted(af["channel"]) + [by_name[n] for n in markers.values()]
+        maps = {}
+        for c in read:
+            e = man["channels"][str(c)][str(level)]
+            maps[c] = comet.open_level(os.path.join(s.raw_dir, e["file"]), 0, tuple(e["shape"]), tuple(e["tile"]))
+        H, W = e["shape"]
+        T = e["tile"][0]
+        cid, cum, cs, ce = comet.read_boundaries(os.path.join(s.xenium_dir, "cell_boundaries.parquet"))
+        nid, num, ns, ne = comet.read_boundaries(os.path.join(s.xenium_dir, "nucleus_boundaries.parquet"))
+        owner = pd.Series(np.arange(len(cid)), index=cid).reindex(nid).to_numpy().astype(int)
+        cpx, npx = reg(cum), reg(num)
+        cent = np.c_[np.add.reduceat(cpx[:, 0], cs) / (ce - cs), np.add.reduceat(cpx[:, 1], cs) / (ce - cs)]
+        inside = (cent[:, 0] >= 0) & (cent[:, 0] < W) & (cent[:, 1] >= 0) & (cent[:, 1] < H)
+        vc, vn = np.repeat(inside, ce - cs), np.repeat(inside[owner], ne - ns)
+        lc, ln = (ce - cs)[inside], (ne - ns)[inside[owner]]
+        ce2, ne2 = np.cumsum(lc), np.cumsum(ln)
+        idx = np.full(len(cid), -1)
+        idx[inside] = np.arange(inside.sum())
+        m = comet.measure(cpx[vc], (ce2 - lc, ce2), npx[vn], (ne2 - ln, ne2), idx[owner[inside[owner]]],
+                          int(inside.sum()), lambda ty: np.stack([comet.tile_row(maps[c], ty, W) for c in read]),
+                          len(read), H, W, T, inner_px=1.0 / um, log=lambda msg: None)
+        means = comet.compartment_means(m)["cell"]
+        cell = pd.DataFrame(means, columns=[f"c{c}" for c in read])
+        cell["cell_id"] = cid[inside]
+        lab = pd.read_parquet(s.labels_path, columns=["cell_id", "xenium_cell_type"])
+        cell = cell.merge(lab, on="cell_id").dropna()
+        for prot, cname in markers.items():
+            c = by_name[cname]
+            a0, a1, w = comet.af_for(chans, af, c)
+            sub = cell[cell["xenium_cell_type"].isin(AF_NEGATIVE[prot.split("(")[0]])]
+            y = sub[f"c{c}"].to_numpy()
+            X = np.c_[np.ones(len(sub)), sub[f"c{a0}"], sub[f"c{a1}"]]
+            coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+            interp = (1 - w) * sub[f"c{a0}"] + w * sub[f"c{a1}"]
+            res.append({"slide": s.name, "protein": prot, "cycle": int(chans.set_index("channel").loc[c, "cycle"]),
+                        "weight_end_used": w, "fit_const": coef[0], "fit_b_start": coef[1], "fit_b_end": coef[2],
+                        "corr_raw_vs_interpolated": float(np.corrcoef(y, interp)[0, 1]),
+                        "median_left_after": float(np.median(y - interp)), "n_cells": len(sub)})
+            print(f"{s.name} {prot}: r {res[-1]['corr_raw_vs_interpolated']:.3f}")
+    write(pd.DataFrame(res), out, "autofluorescence_model.csv")
+
+
+# -------------------------------------------------------------------------------------- copy
+
+def copy(slides, out, tiles_per_channel=12, seed=0, tiff=None):
+    """Copied level against the tiff: file sizes and sampled tiles byte for byte; then the pyramid:
+    level 0 binned 2x2 against level 1, and level 1 binned against level 2, on a DAPI tile with tissue."""
+    rows, pyr = [], []
+    tb = 512 * 512 * 2
+    rng = np.random.default_rng(seed)
+    for s in slides:
+        man = json.load(open(os.path.join(s.raw_dir, "manifest.json")))
+        src_path = tiff or man["tiff"]
+        lv = next(k for k in man["channels"]["0"] if os.path.exists(os.path.join(s.raw_dir, man["channels"]["0"][k]["file"])))
+        with open(src_path, "rb", buffering=0) as src:
+            for c, levels in sorted(man["channels"].items(), key=lambda kv: int(kv[0])):
+                e = levels[lv]
+                path = os.path.join(s.raw_dir, e["file"])
+                size_ok = os.path.getsize(path) == e["nbytes"]
+                n = e["nbytes"] // tb
+                picks = sorted(set(rng.choice(n, min(tiles_per_channel, n), replace=False).tolist()) | {0, n - 1})
+                bad = 0
+                with open(path, "rb") as f:
+                    for k in picks:
+                        f.seek(k * tb)
+                        src.seek(e["offset"] + k * tb)
+                        bad += f.read(tb) != src.read(tb)
+                rows.append({"slide": s.name, "channel": int(c), "name": e.get("name", ""), "level": int(lv),
+                             "size_ok": size_ok, "tiles_checked": len(picks), "mismatching_tiles": bad})
+            # pyramid convention on DAPI
+            lay = {k: (man["channels"]["0"][k]["offset"], tuple(man["channels"]["0"][k]["shape"]))
+                   for k in man["channels"]["0"]}
+            for k in ("0", "1", "2"):
+                if k not in lay:
+                    off, shape, _ = comet.level_layout(src_path, 0, int(k))
+                    lay[k] = (off, shape)
+
+            def tile(level, ty, tx):
+                off, shape = lay[str(level)]
+                k = ty * -(-shape[1] // 512) + tx
+                src.seek(off + k * tb)
+                return np.frombuffer(src.read(tb), "<u2").reshape(512, 512).astype(float)
+
+            def bin2(a):
+                return a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2).mean((1, 3))
+            shape1 = lay["1"][1]
+            ty1, tx1 = (-(-shape1[0] // 512)) // 2 // 2 * 2, (-(-shape1[1] // 512)) // 2 // 2 * 2
+            l0 = np.block([[tile(0, 2 * ty1 + i, 2 * tx1 + j) for j in range(2)] for i in range(2)])
+            l1 = tile(1, ty1, tx1)
+            l1b = np.block([[tile(1, ty1 + i, tx1 + j) for j in range(2)] for i in range(2)])
+            l2 = tile(2, ty1 // 2, tx1 // 2)
+            for name, a, b in (("level 0 binned vs level 1", bin2(l0), l1), ("level 1 binned vs level 2", bin2(l1b), l2)):
+                d_ = a - b
+                pyr.append({"slide": s.name, "comparison": name, "max_abs_diff": float(np.abs(d_).max()),
+                            "mean_diff": float(d_.mean()), "corr": float(np.corrcoef(a.ravel(), b.ravel())[0, 1])})
+    write(pd.DataFrame(rows), out, "copy_check.csv")
+    write(pd.DataFrame(pyr), out, "pyramid_check.csv")
+
+
+ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
+            "autofluorescence": autofluorescence, "copy": copy}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("analysis", choices=list(ANALYSES) + ["all"])
+    ap.add_argument("--slide", action="append", required=True, help="slide folder (repeatable)")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--marker", default="HLA-DR", help="zeros: the marker to compare raw with subtracted and map")
+    ap.add_argument("--floors", default="0,100,200,400", help="depth: transcript floors")
+    ap.add_argument("--band", default="200,400", help="labels: transcript band, from (included) to (excluded)")
+    ap.add_argument("--shifts", default="0,0;1,0;-1,0;0,1;0,-1;2,0;0,2;-2,0;0,-2",
+                    help="shift: x,y shifts in um, separated by semicolons")
+    ap.add_argument("--rows", default=None, help="shift: first,last tile row (default: the densest four)")
+    ap.add_argument("--tiff", default=None, help="copy: the original tiff (default: the manifest's path)")
+    args = ap.parse_args()
+    os.makedirs(args.out, exist_ok=True)
+    slides = [Slide(f) for f in args.slide]
+    kw = {"zeros": {"marker": args.marker},
+          "depth": {"floors": tuple(int(f) for f in args.floors.split(","))},
+          "labels": {"band": tuple(int(b) for b in args.band.split(","))},
+          "shift": {"shifts": tuple(tuple(float(v) for v in p.split(",")) for p in args.shifts.split(";")),
+                    "rows": None if args.rows is None else range(int(args.rows.split(",")[0]), int(args.rows.split(",")[1]) + 1)},
+          "copy": {"tiff": args.tiff}}
+    todo = ["zeros", "depth", "labels", "mast", "vascular", "shift"] if args.analysis == "all" else [args.analysis]
+    for a in todo:
+        print(f"== {a}")
+        ANALYSES[a](slides, args.out, **kw.get(a, {}))
+
+
+if __name__ == "__main__":
+    main()
