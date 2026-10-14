@@ -85,7 +85,7 @@ def density_panels(axes, d, markers, groups, label_column, ticks, rng):
         ax.set_xlim(0, np.log1p(4095))
         ax.set_ylim(bottom=0)
         ax.tick_params(axis="y", labelsize=7.5, colors=INK2)
-        ax.set_xlabel("mean intensity per cell, μ", fontsize=8, color=INK2)
+        ax.set_xlabel("mean intensity per cell, μ (log scale)", fontsize=8, color=INK2)
         ax.set_ylabel("density", fontsize=8, color=INK2)
         style(ax)
     axes.ravel()[0].legend(fontsize=7.5, frameon=False, loc="upper left")
@@ -110,6 +110,8 @@ def violin_panels(axes, d, markers, groups, names, label_column, ticks, rng):
         ax.set_ylim(0, np.log1p(4095))
         ax.set_xticks(range(len(names)), [n.replace(" / ", "/\n").replace(" lymphoid", "") for n in names],
                       fontsize=7.5, color=INK2)
+        ax.set_ylabel("mean intensity per cell, μ (log scale)", fontsize=8, color=INK2)
+        ax.set_xlabel("cell group (the slide's own lineages)", fontsize=8, color=INK2)
         style(ax)
         ax.grid(axis="x", visible=False)
 

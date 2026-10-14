@@ -80,15 +80,18 @@ def main():
                 ax.text(0.01, 0.92, f"COMET at 0: {at_zero:.0%}", transform=ax.transAxes, ha="left",
                         va="top", fontsize=6.5, color=INK)
             ax.set_yticks([])
+            ax.set_ylabel("density", fontsize=7, color=INK2)
+            ax.set_xlabel("protein level, log scale (0 = negative cells' median)", fontsize=7, color=INK2)
             ax.tick_params(labelsize=7, colors=INK2)
             for side in ("top", "right", "left"):
                 ax.spines[side].set_visible(False)
             ax.spines["bottom"].set_color(GRID)
             if i == 0:
                 ax.set_title(name, fontsize=9, color=INK)
-            if j == 0:
-                ax.set_ylabel(f"{p}\nratio {sr.loc[p, 'ratio']:.2f}, d {sr.loc[p, 'd']:+.2f}", fontsize=8,
-                              rotation=0, ha="right", va="center", color=INK)
+            if j == 0:                                         # row label, left of the density label
+                ax.annotate(f"{p}\nratio {sr.loc[p, 'ratio']:.2f}, d {sr.loc[p, 'd']:+.2f}", xy=(0, 0.5),
+                            xycoords="axes fraction", xytext=(-18, 0), textcoords="offset points", fontsize=8,
+                            ha="right", va="center", color=INK)
             ax.text(0.99, 0.92, f"{int(m.sum()):,} cells", transform=ax.transAxes, ha="right", va="top",
                     fontsize=6.5, color=INK2)
             if j == 2 and i == 0:

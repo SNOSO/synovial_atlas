@@ -197,12 +197,13 @@ def main():
     ax.set_xlim(lo, 1.03)
     ax.axvline(0.5, color=INK, lw=0.8)
     ax.set_xlabel("AUC, expressing cells against the rest (0.5 = no separation)", fontsize=8.5, color=INK2)
+    ax.set_ylabel("protein (expressing cells vs the rest)", fontsize=8.5, color=INK2)
     ax.tick_params(axis="x", labelsize=8, colors=INK2)
     ax.grid(axis="x", color=GRID, lw=0.6)
     ax.set_axisbelow(True)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-    ax.legend(fontsize=8.5, frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2)
+    ax.legend(fontsize=8.5, frameon=False, loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2)  # long names grow left
     fig.suptitle(f"How well each platform separates the cells that express each protein, {slide}", fontsize=10.5,
                  color=INK, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
