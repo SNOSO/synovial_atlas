@@ -9,8 +9,16 @@ label are left out of both groups on both platforms.
 
 Slide labels are the slide's own annotation (xenium_lineage, xenium_cell_type); AMP labels are its
 cell_type and cluster_name.
+
+Anchor cells (anchor_negatives) are the calibration's confident negatives for a protein, chosen by
+the AMP transfer; the fitted autofluorescence correction (comet_table.py) is fitted on them.
 """
+import json
+import os
+
 import numpy as np
+
+PHASE2 = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2")
 
 LINEAGES = ["T / NK", "B / plasma", "Myeloid", "Stromal", "Vascular"]
 AMP_LINEAGE = {"T cell": "T / NK", "NK": "T / NK", "B cell": "B / plasma", "Myeloid": "Myeloid",
@@ -84,6 +92,25 @@ def slide_groups(prot, slide_lin, slide_type):
         _, _, types, _, unknown = FINE[prot]
         return np.isin(slide_type, types), scored & ~np.isin(slide_type, unknown)
     return np.isin(slide_lin, PROTEINS[prot][2]), scored
+
+
+def negative_types(key, markers_path=None, negatives_path=None):
+    """AMP cell types that should not express a protein (key: its name in the COMET table, e.g.
+    CD45(2D1)), as the calibration chooses them: phase2/comet_markers.json's override, else
+    phase2/negative_lineages.json. Empty when neither lists the protein."""
+    markers = json.load(open(markers_path or os.path.join(PHASE2, "comet_markers.json")))
+    negs = json.load(open(negatives_path or os.path.join(PHASE2, "negative_lineages.json")))
+    return list(markers.get(key, {}).get("negative") or negs.get(key, {}).get("negative") or [])
+
+
+def anchor_negatives(cells, key, min_agreement=0.8, min_transcripts=100):
+    """The calibration's anchor cells for one protein: a negative cell type by the AMP transfer
+    (pred_cell_type), label agreement (agree_cell_type) at least min_agreement and at least
+    min_transcripts transcripts (xenium_transcript_counts). Returns (mask, negative types)."""
+    neg = negative_types(key)
+    m = (cells["pred_cell_type"].astype(str).isin(neg) & (cells["agree_cell_type"] >= min_agreement)
+         & (cells["xenium_transcript_counts"] >= min_transcripts)).to_numpy()
+    return m, neg
 
 
 def mask_auc(v, pos, neg):

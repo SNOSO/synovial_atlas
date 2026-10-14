@@ -220,3 +220,146 @@ def test_huber_fit_ignores_positive_cells_among_negatives():
     raw[:4000] += rng.uniform(100, 800, 4000)
     a, b = huber_fit(af, raw)
     assert b == pytest.approx(0.85, abs=0.01) and a == pytest.approx(40, abs=6)
+
+
+def test_crossfit_line_corrects_each_half_with_the_line_of_the_other():
+    blocks = np.array([[500.0, 500], [1500, 500], [1500, 1500], [-10, 0]])
+    assert comet.checkerboard_half(blocks, 1000.0).tolist() == [0, 1, 0, 1]
+    rng = np.random.default_rng(11)
+    xy = rng.uniform(0, 4000, size=(40000, 2))
+    half = comet.checkerboard_half(xy, 1000.0)
+    af = rng.uniform(300, 900, len(xy))
+    truth = {0: (30.0, 1.10), 1: (10.0, 1.25)}            # a different line in each half
+    raw = np.empty(len(xy))
+    for h, (a, b) in truth.items():
+        raw[half == h] = a + b * af[half == h] + rng.normal(0, 10, (half == h).sum())
+    fit_on = rng.random(len(xy)) < 0.5
+    a_cell, b_cell, lines = comet.crossfit_line(af, raw, fit_on, half)
+    for h in (0, 1):                                      # half h gets the line fitted on half 1 - h
+        assert lines[h][1] == pytest.approx(truth[1 - h][1], abs=0.01)
+        assert lines[h][0] == pytest.approx(truth[1 - h][0], abs=6)
+        assert (a_cell[half == h] == lines[h][0]).all() and (b_cell[half == h] == lines[h][1]).all()
+
+
+def test_anchor_negatives_are_the_calibrations():
+    import pandas as pd
+    from synatlas.scoring import anchor_negatives, negative_types
+    assert negative_types("HLA-DR") == ["T cell", "NK"]                  # comet_markers.json's override
+    assert "Fibroblast" in negative_types("CD3") and "T cell" not in negative_types("CD3")
+    assert negative_types("not a protein") == []
+    cells = pd.DataFrame({"pred_cell_type": ["T cell", "NK", "Myeloid", "T cell", "T cell", None],
+                          "agree_cell_type": [0.9, 0.8, 0.95, 0.5, 0.9, np.nan],
+                          "xenium_transcript_counts": [150, 100, 300, 200, 99, 500]})
+    m, neg = anchor_negatives(cells, "HLA-DR")
+    assert m.tolist() == [True, True, False, False, False, False] and neg == ["T cell", "NK"]
+
+
+def _write_level(path, img, T):
+    """One channel level as comet_fetch.py copies it: tiles back to back."""
+    H, W = img.shape
+    ty, tx = -(-H // T), -(-W // T)
+    padded = np.zeros((ty * T, tx * T), "<u2")
+    padded[:H, :W] = img
+    path.write_bytes(padded.reshape(ty, T, tx, T).transpose(0, 2, 1, 3).tobytes())
+
+
+def _write_boundaries(path, ids, boxes):
+    import pandas as pd
+    xy, _ = concat([square(*b) for b in boxes])
+    pd.DataFrame({"cell_id": np.repeat(ids, 5), "vertex_x": xy[:, 0], "vertex_y": xy[:, 1]}).to_parquet(path)
+
+
+def test_comet_table_fitted_autofluorescence(tmp_path):
+    """comet_table.py on a synthetic slide where every marker reads a + b x its interpolated
+    autofluorescence: the default run subtracts the interpolation; the fitted run (files with _affit)
+    measures the same raw values, recovers each line in the anchor cells, corrects each half of the
+    checkerboard with the other half's line, and removes the offset in the nucleus too."""
+    import json
+    import subprocess
+    import pandas as pd
+    from synatlas.scoring import anchor_negatives
+    rng = np.random.default_rng(5)
+    H = W = 256
+    T = 64
+    markers = [("HuHLADR", "TRITC", 1), ("HuCD56 Carrier Free_1000", "TRITC", 3), ("CD4_50", "TRITC", 4),
+               ("HuCD31_500", "TRITC", 8), ("HuCD20_1000", "Cy5", 11), ("HuCD14", "TRITC", 12),
+               ("HuCD8_400", "Cy5", 12), ("huCD3-conc", "Cy5", 13), ("HuCD45_400 _CST", "TRITC", 14),
+               ("HuCD68(Johnson)", "Cy5", 14)]
+    chans = [("DAPI", "DAPI", 0), ("TRITC_AF", "TRITC", 0), ("Cy5_AF", "Cy5", 0)] + markers \
+        + [("TRITC_End_AF", "TRITC", 18), ("Cy5_End_AF", "Cy5", 18)]
+    cycles = {}
+    for c, (n, f, k) in enumerate(chans):
+        cycles.setdefault(k, []).append(
+            f'<ChannelMeta><Channel Name="{n}" /><Plane ExposureTime="250" TheC="{c}" />'
+            f'<ChannelPriv FluorescenceChannel="{f}" LedCurrent="1" /></ChannelMeta>')
+    (tmp_path / "jobfile.xml").write_text("<Job>" + "".join(
+        f'<CycleModels Index="{k}">{"".join(v)}</CycleModels>' for k, v in sorted(cycles.items())) + "</Job>")
+
+    yy, xx = np.mgrid[:H, :W].astype(float)
+    start = {"TRITC": 300 + 300 * xx / W + 100 * yy / H, "Cy5": 250 + 150 * xx / W + 250 * yy / H}
+    end = {f: 0.7 * s + 20 for f, s in start.items()}
+    raw_dir = tmp_path / "comet_level1"
+    raw_dir.mkdir()
+    manifest, truth = {"full_um_per_px": 0.5, "channels": {}}, {}
+    for c, (n, f, k) in enumerate(chans):
+        if n == "DAPI":
+            img = np.full((H, W), 200.0)
+        elif n.endswith("_AF"):
+            img = end[f] if "_End_" in n else start[f]
+        else:
+            truth[n] = (10.0 + 4 * c, 1.02 + 0.02 * c)
+            img = truth[n][0] + truth[n][1] * ((1 - k / 18) * start[f] + k / 18 * end[f])
+        _write_level(raw_dir / f"ch{c:02d}_L1.raw", np.clip(np.round(img + rng.normal(0, 4, (H, W))), 1, None)
+                     .astype("<u2"), T)
+        manifest["channels"][str(c)] = {"1": {"file": f"ch{c:02d}_L1.raw", "shape": [H, W], "tile": [T, T]}}
+    (raw_dir / "manifest.json").write_text(json.dumps(manifest))
+
+    ids = [f"c{gy:02d}{gx:02d}" for gy in range(32) for gx in range(32)]     # 7 x 7 px cells, 3 x 3 nuclei
+    corners = [(8 * gx, 8 * gy) for gy in range(32) for gx in range(32)]
+    xen = tmp_path / "xenium"
+    xen.mkdir()
+    _write_boundaries(xen / "cell_boundaries.parquet", ids, [(x, y, x + 6, y + 6) for x, y in corners])
+    _write_boundaries(xen / "nucleus_boundaries.parquet", ids, [(x + 2, y + 2, x + 4, y + 4) for x, y in corners])
+    pts = rng.uniform(0, 5000, size=(4000, 2))                                 # 1 µm = 1 px at level 1
+    pd.DataFrame({"fixedX": pts[:, 0], "fixedY": pts[:, 1], "alignmentX": pts[:, 0] + rng.normal(0, 0.05, 4000),
+                  "alignmentY": pts[:, 1] + rng.normal(0, 0.05, 4000)}).to_csv(tmp_path / "matches.csv", index=False)
+    i = np.arange(len(ids))
+    pd.DataFrame({"cell_id": ids, "pred_cell_type": np.where(i % 2 == 0, "Fibroblast", "NK"),
+                  "agree_cell_type": np.where(i % 10 == 3, 0.5, 0.9),
+                  "xenium_transcript_counts": 200}).to_parquet(tmp_path / "labels.parquet")
+
+    script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "comet_table.py")
+    out = tmp_path / "out"
+    base = [sys.executable, script, "--name", "S", "--xenium", str(xen), "--jobfile", str(tmp_path / "jobfile.xml"),
+            "--raw-dir", str(raw_dir), "--level", "1", "--matches", str(tmp_path / "matches.csv"),
+            "--matches-level", "1", "--xenium-um-per-px", "1", "--out", str(out)]
+    for extra in ([], ["--af-correction", "fitted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"]):
+        r = subprocess.run(base + extra, capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+
+    d0, d1 = pd.read_parquet(out / "S_comet_registered.parquet"), pd.read_parquet(out / "S_comet_registered_affit.parquet")
+    r0, r1 = json.load(open(out / "comet_report.json")), json.load(open(out / "comet_report_affit.json"))
+    assert (out / "registration_affit.json").exists() and (out / "S_comet_cell_status_affit.parquet").exists()
+    assert r0["af_correction"] == "interpolated" and "af_fit" not in r0 and r1["af_correction"] == "fitted"
+    assert not any(c.endswith("_af_interp") for c in d0.columns)               # default output as before
+    assert len(d0) == len(d1) == 1024 and (d0["cell_id"] == d1["cell_id"]).all()
+    half = comet.checkerboard_half(d1[["x", "y"]].to_numpy(float), 64.0)
+    assert np.bincount(half).tolist() == [512, 512] and r1["af_fit"]["kept_cells_by_half"] == [512, 512]
+    lab = pd.read_parquet(tmp_path / "labels.parquet").set_index("cell_id").loc[d1["cell_id"]]
+    for prot, cname in comet.SHARED.items():
+        col = f"comet_{prot}"
+        np.testing.assert_array_equal(d1[f"{col}_raw"], d0[f"{col}_raw"])              # same measurement
+        np.testing.assert_array_equal(d1[f"{col}_af_interp"], d0[f"{col}_af"])         # same interpolation
+        np.testing.assert_array_equal(d0[col], np.maximum(d0[f"{col}_raw"] - d0[f"{col}_af"], 0))
+        np.testing.assert_array_equal(d1[col], np.maximum(d1[f"{col}_raw"] - d1[f"{col}_af"], 0))
+        fit = r1["autofluorescence"][prot]["fit"]
+        anchors, _ = anchor_negatives(lab, prot)
+        assert fit["n_anchor_cells"] == anchors.sum() == sum(fit["n_anchor_cells_by_half"])
+        for h in (0, 1):
+            line = fit[f"line_applied_to_half_{h}"]
+            assert line["slope"] == pytest.approx(truth[cname][1], abs=0.01)
+            assert line["intercept"] == pytest.approx(truth[cname][0], abs=5)
+            np.testing.assert_allclose(d1[f"{col}_af"][half == h],
+                                       line["intercept"] + line["slope"] * d1[f"{col}_af_interp"][half == h])
+        # the interpolation leaves a + (b - 1) x autofluorescence in the anchors' nuclei; the line removes it
+        assert np.median(d1[f"{col}_nucleus"][anchors]) < 2 and np.median(d0[f"{col}_nucleus"][anchors]) > 30

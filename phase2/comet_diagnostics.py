@@ -33,7 +33,9 @@ the slow ones, autofluorescence and copy):
     affit            the autofluorescence correction fitted per marker and slide: a robust line of raw on
                      the interpolated autofluorescence in the anchor cells; AUC after subtracting the
                      fitted line, fitted on one half of the tissue (a checkerboard of 1000 um blocks)
-                     and scored on the other, then swapped
+                     and scored on the other, then swapped (comet_table.py --af-correction fitted);
+                     intercepts, autofluorescence level and leftover in the anchors, and with two
+                     slides the leftover's difference split into intercepts, slopes and that level
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -53,8 +55,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas import comet  # noqa: E402
-from synatlas.scoring import (AMP_LINEAGE, LINEAGES, PROTEINS, SLIDE_LINEAGE, describe, huber_fit,  # noqa: E402
-                              mask_auc, slide_groups)
+from synatlas.scoring import (AMP_LINEAGE, LINEAGES, PROTEINS, SLIDE_LINEAGE, anchor_negatives,  # noqa: E402
+                              describe, huber_fit, mask_auc, slide_groups)
 
 LABEL_COLUMNS = ["cell_id", "xenium_lineage", "xenium_cell_type", "xenium_transcript_counts", "pred_cell_type",
                  "agree_cell_type"]
@@ -72,7 +74,6 @@ AF_NEGATIVE = {"CD3": ["Stromal", "Plasma_cell", "Endothelial", "Pericyte_SMC", 
 VASCULAR_GENES = ["PECAM1", "CDH5", "VWF", "PLVAP", "RGS5", "PDGFRB", "MYH11", "NOTCH3", "MCAM", "CSPG4", "KCNJ8",
                   "DES", "ACTA2", "TAGLN", "PROX1", "FLT4", "LYVE1", "CD163", "MRC1", "FOLR2"]
 BREAKDOWN_GENES = ["PROX1", "FLT4", "LYVE1", "CD163", "MRC1", "FOLR2", "PECAM1", "CDH5"]
-HERE = os.path.dirname(os.path.abspath(__file__))
 MAST_GENES = ["KIT", "MS4A2", "HDC", "TPSAB1", "CPA3"]
 
 
@@ -525,18 +526,6 @@ def copy(slides, out, tiles_per_channel=12, seed=0, tiff=None):
 
 # ------------------------------------------------------------------------------------- cycle
 
-def anchor_negatives(d, prot, min_agreement=0.8, min_transcripts=100):
-    """The calibration's anchor cells for one protein: negative lineage by the AMP transfer (the
-    markers file's override, else negative_lineages.json), confident label, enough transcripts."""
-    key = PROTEINS[prot][1][len("comet_"):]
-    markers = json.load(open(os.path.join(HERE, "comet_markers.json")))
-    negs = json.load(open(os.path.join(HERE, "negative_lineages.json")))
-    neg = markers.get(key, {}).get("negative") or negs[key]["negative"]
-    m = (d["pred_cell_type"].astype(str).isin(neg) & (d["agree_cell_type"] >= min_agreement)
-         & (d["xenium_transcript_counts"] >= min_transcripts)).to_numpy()
-    return m, neg
-
-
 def cycle(slides, out):
     import matplotlib
     matplotlib.use("Agg")
@@ -548,8 +537,8 @@ def cycle(slides, out):
         chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml")).set_index("name")
         report = json.load(open(os.path.join(os.path.dirname(s.comet_path), "comet_report.json")))
         for prot, (_, col, _) in PROTEINS.items():
-            m, neg = anchor_negatives(d, prot)
             key = col[len("comet_"):]
+            m, neg = anchor_negatives(d, key)                   # synatlas.scoring: the calibration's anchors
             cname = report["autofluorescence"][key]["channel"]
             resid = (d[f"{col}_raw"] - d[f"{col}_af"]).to_numpy()[m]
             rows.append({"slide": s.name, "protein": prot, "channel": cname, "filter": chans.loc[cname, "filter"],
@@ -610,34 +599,41 @@ def affit(slides, out, block_um=1000.0):
     """Fit raw = a + b * interpolated autofluorescence in each marker's anchor cells (robust), and
     score the marker after subtracting the fitted line instead of the interpolation itself. Cross
     fitted: 1000 um blocks alternate between two halves of the tissue like a checkerboard; each half
-    is corrected with the line fitted on the other."""
+    is corrected with the line fitted on the other (synatlas.comet.crossfit_line, as comet_table.py
+    --af-correction fitted). Also each slide's median interpolated autofluorescence and leftover (raw
+    minus it) in the anchor cells; with two slides, the leftover's difference between them split
+    into the two lines' gap at a common autofluorescence (intercepts plus slopes), the part from
+    each slide's own autofluorescence level, and the rest (how far the median sits off the line)."""
     rows = []
     for s in slides:
         d = s.cells()
-        b = np.floor(d[["x", "y"]].to_numpy(float) / block_um).astype(int)
-        half = (b[:, 0] + b[:, 1]) % 2
+        half = comet.checkerboard_half(d[["x", "y"]].to_numpy(float), block_um)
         chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml")).set_index("name")
         report = json.load(open(os.path.join(os.path.dirname(s.comet_path), "comet_report.json")))
         for prot, (_, col, _) in PROTEINS.items():
-            m, _ = anchor_negatives(d, prot)
+            key = col[len("comet_"):]
+            m, _ = anchor_negatives(d, key)
             raw, af = d[f"{col}_raw"].to_numpy(float), d[f"{col}_af"].to_numpy(float)
             a_all, b_all = huber_fit(af[m], raw[m])
-            corrected = np.empty(len(d))
-            fits = {}
-            for h in (0, 1):
-                fits[h] = huber_fit(af[m & (half != h)], raw[m & (half != h)])   # fitted on the other half
-                corrected[half == h] = raw[half == h] - (fits[h][0] + fits[h][1] * af[half == h])
+            a_cell, b_cell, lines = comet.crossfit_line(af, raw, m, half)   # half h gets the other's line
+            corrected = raw - (a_cell + b_cell * af)
             pos, scored = groups(d, prot)
             p_, n_ = pos & scored, ~pos & scored
-            key = col[len("comet_"):]
             cname = report["autofluorescence"][key]["channel"]
+            med_af = float(np.median(af[m]))
             rows.append({"slide": s.name, "protein": prot, "filter": chans.loc[cname, "filter"],
                          "cycle": int(chans.loc[cname, "cycle"]), "n_anchor_cells": int(m.sum()),
                          "intercept": a_all, "slope": b_all,
-                         "slope_fitted_on_half_1": fits[0][1], "slope_fitted_on_half_0": fits[1][1],
+                         "slope_fitted_on_half_1": lines[0][1], "slope_fitted_on_half_0": lines[1][1],
                          "median_left_in_anchors_after_fit": float(np.median(corrected[m])),
                          "auc_interpolated_unclipped": mask_auc(raw - af, p_, n_)[0],
-                         "auc_fitted_crossfit": mask_auc(corrected, p_, n_)[0]})
+                         "auc_fitted_crossfit": mask_auc(corrected, p_, n_)[0],
+                         "intercept_fitted_on_half_1": lines[0][0], "intercept_fitted_on_half_0": lines[1][0],
+                         "median_autofluorescence_in_anchors": med_af,
+                         "median_raw_minus_autofluorescence_in_anchors": float(np.median(raw[m] - af[m])),
+                         "line_minus_autofluorescence_at_that_median": a_all + (b_all - 1) * med_af,
+                         "halves_line_gap_at_that_median": (lines[0][0] + lines[0][1] * med_af)
+                         - (lines[1][0] + lines[1][1] * med_af)})
     df = write(pd.DataFrame(rows), out, "autofluorescence_fit.csv")
     if df["slide"].nunique() == 2:
         first, second = df["slide"].unique()
@@ -647,6 +643,23 @@ def affit(slides, out, block_um=1000.0):
             pr = f[f == filt].index
             print(f"{filt}: slope on {second} minus {first}: "
                   + ", ".join(f"{p} {w.loc[p, second] - w.loc[p, first]:+.3f}" for p in pr))
+        A, B = (df[df["slide"] == sl].set_index("protein").loc[list(PROTEINS)] for sl in (first, second))
+        lev, left = "median_autofluorescence_in_anchors", "median_raw_minus_autofluorescence_in_anchors"
+        x = (A[lev] + B[lev]) / 2
+
+        def on_line(T, at):                                     # raw minus autofluorescence on a slide's line
+            return T["intercept"] + (T["slope"] - 1) * at
+        split = pd.DataFrame({
+            "filter": A["filter"], "cycle": A["cycle"],
+            f"leftover_{first}": A[left], f"leftover_{second}": B[left],
+            "leftover_difference": A[left] - B[left],
+            "common_autofluorescence": x,
+            "lines_gap_at_common_autofluorescence": on_line(A, x) - on_line(B, x),
+            "of_which_intercepts": A["intercept"] - B["intercept"],
+            "of_which_slopes": (A["slope"] - B["slope"]) * x,
+            "autofluorescence_level": (A["slope"] - 1) * (A[lev] - x) - (B["slope"] - 1) * (B[lev] - x),
+            "median_off_the_line": (A[left] - on_line(A, A[lev])) - (B[left] - on_line(B, B[lev]))})
+        write(split.reset_index(), out, "autofluorescence_fit_slide_split.csv")
 
 
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,

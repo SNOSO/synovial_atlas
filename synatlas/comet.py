@@ -18,12 +18,19 @@ Measurement. Each cell gets mean intensity in its Xenium cell polygon, its nucle
 cell), and an inner zone (cell pixels within inner_um of its own nucleus). Ring = inner minus
 nucleus, outer = cell minus inner: the outer part of a nuclear expansion cell is where spill-over
 from neighbors lands, so lining cells can be checked on the inner signal.
+
+Autofluorescence. COMET images it in each filter before the first cycle and after the last, and
+comet_table.py interpolates it to each marker's cycle. Its fitted correction subtracts a robust
+line through the marker's anchor cells instead (crossfit_line), fitted on one half of the tissue
+and applied to the other.
 """
 import json
 import xml.etree.ElementTree as ET
 
 import numpy as np
 import pandas as pd
+
+from synatlas.scoring import huber_fit
 
 
 # ----------------------------------------------------------------------------------- image
@@ -320,6 +327,30 @@ def compartment_means(m):
             "inner": mean(m["s_inner"], m["n_inner"]),
             "ring": mean(m["s_inner"] - m["s_nucleus"], m["n_inner"] - m["n_nucleus"]),
             "outer": mean(m["s_cell"] - m["s_inner"], m["n_cell"] - m["n_inner"])}
+
+
+# ------------------------------------------------------------------------ autofluorescence
+
+PARTS = ("cell", "nucleus", "ring", "outer")
+
+
+def checkerboard_half(xy_um, block_um=1000.0):
+    """0 or 1 for each cell: square blocks of block_um alternate between the two halves of the
+    tissue like the squares of a checkerboard."""
+    b = np.floor(np.asarray(xy_um, float) / block_um).astype(np.int64)
+    return (b[:, 0] + b[:, 1]) % 2
+
+
+def crossfit_line(x, y, fit_on, half):
+    """Robust line y = a + b x (scoring.huber_fit) fitted in the fit_on cells of each half and
+    applied to the other: every cell's intercept and slope come from the half it is not in.
+    Returns (a per cell, b per cell, {h: (a, b) applied to half h, fitted on half 1 - h})."""
+    x, y, half = np.asarray(x, float), np.asarray(y, float), np.asarray(half)
+    a, b, lines = np.full(len(x), np.nan), np.full(len(x), np.nan), {}
+    for h in (0, 1):
+        lines[h] = huber_fit(x[fit_on & (half != h)], y[fit_on & (half != h)])
+        a[half == h], b[half == h] = lines[h]
+    return a, b, lines
 
 
 def write_json(obj, path):

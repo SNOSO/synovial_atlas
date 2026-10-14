@@ -7,7 +7,8 @@ joins on cell_id).
         --matches nuc_0086328_matches.csv --matches-level 2 --out <slide>/comet
 
     (or --raw-dir <folder from phase2/comet_fetch.py> in place of --tiff, when the image
-    sits on a slow share and its channels were copied first)
+    sits on a slow share and its channels were copied first; for the fitted autofluorescence
+    correction add --af-correction fitted --labels <slide>/imputed_totalvi.parquet)
 
 Registration starts from matched nucleus centroids (register_nuclei.py: fixedX/fixedY in
 Xenium pixels, alignmentX/alignmentY in COMET pixels at --matches-level). An affine plus a
@@ -19,16 +20,29 @@ minus inner. Autofluorescence: COMET images it before the first and after the la
 filter; it is interpolated to each marker's cycle and subtracted (same exposure and LED current
 as the markers, so no rescaling).
 
+Fitted autofluorescence (--af-correction fitted; the default stays interpolated). The background
+subtracted is a robust line a + b x the interpolated autofluorescence, fitted per marker on the
+whole cell values of its anchor cells: the calibration's confident negatives (a negative cell type
+by the AMP transfer in --labels, label agreement at least 0.8, at least 100 transcripts; negative
+types from comet_markers.json, else negative_lineages.json). A checkerboard of --fit-block-um
+blocks splits the tissue into two halves, and each half is corrected with the line fitted on the
+other (comet_diagnostics.py affit scores the same correction). A cell's line corrects all four of
+its compartments. The COMET values then depend on the AMP transfer, which picks the anchor cells.
+
 Writes to --out:
     <name>_comet_registered.parquet  cell_id, x, y (µm), area and pixel counts, coverage, and per
         marker: comet_<protein> (whole cell, autofluorescence subtracted, floored at 0; the
         column for comet_markers.json), _nucleus / _ring / _outer (same correction), _raw and
-        _af (whole cell before correction, and the subtracted autofluorescence); DAPI raw
+        _af (whole cell before correction, and the background subtracted); DAPI raw. Fitted: _af
+        is the fitted line, and _af_interp the interpolated autofluorescence it was fitted on
     <name>_comet_cell_status.parquet  every Xenium cell: status (kept; outside: no pixel in the
         image; not_imaged: 5% or more of its pixels lie where some cycle was not imaged; edge: under
         --min-coverage of its area inside the image), coverage, frac_not_imaged
     registration.json  affine, displacement field and cross validated errors
-    comet_report.json  channels used, level, pixel size, cells measured and kept, cells by status
+    comet_report.json  channels used, level, pixel size, cells measured and kept, cells by status,
+        the correction (af_correction) and, fitted, each marker's lines and anchor cells
+A fitted run adds _affit to every file name (<name>_comet_registered_affit.parquet,
+comet_report_affit.json, ...), so it never overwrites the default run's files.
 """
 import argparse
 import json
@@ -41,10 +55,30 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from synatlas import comet  # noqa: E402
+from synatlas.scoring import anchor_negatives, huber_fit, negative_types  # noqa: E402
+
+LABEL_COLUMNS = ["cell_id", "pred_cell_type", "agree_cell_type", "xenium_transcript_counts"]
+MIN_ANCHORS_PER_HALF = 100
 
 
 def log(msg, t0=[time.time()]):
     print(f"[{time.time() - t0[0]:7.0f}s] {msg}", flush=True)
+
+
+def read_labels(path):
+    """The AMP transfer columns the fitted correction needs, indexed by cell_id (parquet or csv)."""
+    if path.endswith(".parquet"):
+        import pyarrow.parquet as pq
+        have = pq.read_schema(path).names
+    else:
+        have = pd.read_csv(path, nrows=0).columns.tolist()
+    missing = [c for c in LABEL_COLUMNS if c not in have]
+    if missing:
+        raise SystemExit(f"--labels {path} lacks columns {missing}")
+    df = (pd.read_parquet(path, columns=LABEL_COLUMNS) if path.endswith(".parquet")
+          else pd.read_csv(path, usecols=LABEL_COLUMNS))
+    df["cell_id"] = df["cell_id"].astype(str)
+    return df.drop_duplicates("cell_id").set_index("cell_id")
 
 
 def main():
@@ -66,6 +100,17 @@ def main():
                     help="keep cells with at least this share of their area inside the image")
     ap.add_argument("--all-markers", action="store_true", help="every marker, not only the shared 10")
     ap.add_argument("--only", default="", help="comma separated shared proteins to measure (default all)")
+    ap.add_argument("--af-correction", choices=["interpolated", "fitted"], default="interpolated",
+                    help="interpolated (default): subtract the autofluorescence interpolated to each marker's "
+                         "cycle; fitted: subtract a robust line a + b x that, fitted per marker in its anchor "
+                         "cells and cross fitted on two halves of the tissue (needs --labels; files get _affit)")
+    ap.add_argument("--labels", default=None,
+                    help="fitted: cell_id, pred_cell_type, agree_cell_type and xenium_transcript_counts per cell "
+                         "(the slide's imputed_totalvi.parquet)")
+    ap.add_argument("--fit-block-um", type=float, default=1000.0,
+                    help="fitted: block size of the checkerboard that splits the tissue into two halves")
+    ap.add_argument("--fit-min-agreement", type=float, default=0.8, help="fitted: anchor label agreement")
+    ap.add_argument("--fit-min-transcripts", type=float, default=100, help="fitted: anchor transcripts")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -74,6 +119,17 @@ def main():
     dapi, af, markers = comet.pick_channels(chans, args.all_markers)
     if args.only:
         markers = {p: markers[p] for p in args.only.split(",")}
+    fitted = args.af_correction == "fitted"
+    tag = "_affit" if fitted else ""
+    if fitted:
+        if not args.labels:
+            raise SystemExit("--af-correction fitted needs --labels (the slide's imputed_totalvi.parquet)")
+        no_negative = [p for p in markers if not negative_types(p)]
+        if no_negative:
+            raise SystemExit(f"no negative cell types for {no_negative} in comet_markers.json or "
+                             "negative_lineages.json; leave them out with --only")
+        labels = read_labels(args.labels)
+        log(f"fitted autofluorescence: AMP transfer for {len(labels):,} cells from {args.labels}")
     name_of = dict(zip(chans["channel"], chans["name"]))
     by_name = dict(zip(chans["name"], chans["channel"]))
     read = [dapi] + sorted(af["channel"]) + [by_name[n] for n in markers.values()]
@@ -137,7 +193,7 @@ def main():
         f"{err['affine']['median'] * um_px:.2f} µm, used ({best}) {err[best]['median'] * um_px:.2f} µm")
     reg_report["um_per_px"] = um_px
     comet.write_json({**reg.to_json(), "report": reg_report, "level": args.level},
-                     os.path.join(args.out, "registration.json"))
+                     os.path.join(args.out, f"registration{tag}.json"))
 
     cell_px, nuc_px = reg(cell_um), reg(nuc_um)
 
@@ -161,37 +217,71 @@ def main():
     out["comet_DAPI"] = means["cell"][:, col[dapi]]
     out["comet_DAPI_nucleus"] = means["nucleus"][:, col[dapi]]
     out["comet_DAPI_outer"] = means["outer"][:, col[dapi]]
+    touched = out["n_px_cell"] > 0
+    kept = touched & (out["coverage"] >= args.min_coverage) & (out["frac_not_imaged"] < 0.05)
+    if fitted:
+        lab = labels.reindex(out["cell_id"].astype(str))
+        half = comet.checkerboard_half(out[["x", "y"]].to_numpy(float), args.fit_block_um)
+        kept_by_half = [int((kept.to_numpy() & (half == h)).sum()) for h in (0, 1)]
+        log(f"kept cells by half ({args.fit_block_um:.0f} µm checkerboard): {kept_by_half}")
     af_used = {}
     for prot, cname in markers.items():
         c = by_name[cname]
         a0, a1, w = comet.af_for(chans, af, c)
         af_used[prot] = {"channel": cname, "af_start": name_of[a0], "af_end": name_of[a1], "weight_end": w}
-        for part in ("cell", "nucleus", "ring", "outer"):
+        interp = {part: (1 - w) * means[part][:, col[a0]] + w * means[part][:, col[a1]] for part in comet.PARTS}
+        bg = interp
+        if fitted:
+            anchors, neg = anchor_negatives(lab, prot, args.fit_min_agreement, args.fit_min_transcripts)
+            fit_on = anchors & kept.to_numpy()
+            n_half = [int((fit_on & (half == h)).sum()) for h in (0, 1)]
+            if min(n_half) < MIN_ANCHORS_PER_HALF:
+                raise SystemExit(f"{prot}: {n_half} anchor cells in the two halves, under "
+                                 f"{MIN_ANCHORS_PER_HALF} in one of them")
+            raw_cell = means["cell"][:, col[c]]
+            a_cell, b_cell, lines = comet.crossfit_line(interp["cell"], raw_cell, fit_on, half)
+            a_all, b_all = huber_fit(interp["cell"][fit_on], raw_cell[fit_on])
+            af_used[prot]["fit"] = {
+                "negative": neg, "n_anchor_cells": int(fit_on.sum()), "n_anchor_cells_by_half": n_half,
+                "line_all_anchor_cells": {"intercept": a_all, "slope": b_all},
+                "line_applied_to_half_0": {"intercept": lines[0][0], "slope": lines[0][1]},
+                "line_applied_to_half_1": {"intercept": lines[1][0], "slope": lines[1][1]}}
+            log(f"{prot}: raw = {a_all:.1f} + {b_all:.3f} x autofluorescence in {fit_on.sum():,} anchor cells; "
+                f"applied to half 0: {lines[0][0]:.1f} + {lines[0][1]:.3f} x, to half 1: "
+                f"{lines[1][0]:.1f} + {lines[1][1]:.3f} x")
+            bg = {part: a_cell + b_cell * interp[part] for part in comet.PARTS}
+        for part in comet.PARTS:
             raw = means[part][:, col[c]]
-            bg = (1 - w) * means[part][:, col[a0]] + w * means[part][:, col[a1]]
             key = f"comet_{prot}" + ("" if part == "cell" else f"_{part}")
-            out[key] = np.maximum(raw - bg, 0)
+            out[key] = np.maximum(raw - bg[part], 0)
             if part == "cell":
-                out[f"comet_{prot}_raw"], out[f"comet_{prot}_af"] = raw, bg
+                out[f"comet_{prot}_raw"], out[f"comet_{prot}_af"] = raw, bg[part]
+                if fitted:
+                    out[f"comet_{prot}_af_interp"] = interp[part]
 
-    touched = out["n_px_cell"] > 0
-    kept = touched & (out["coverage"] >= args.min_coverage) & (out["frac_not_imaged"] < 0.05)
     status = np.select([~touched, out["frac_not_imaged"] >= 0.05, out["coverage"] < args.min_coverage],
                        ["outside", "not_imaged", "edge"], "kept")
     out[["cell_id", "coverage", "frac_not_imaged"]].assign(status=status).to_parquet(
-        os.path.join(args.out, f"{args.name}_comet_cell_status.parquet"), index=False)
+        os.path.join(args.out, f"{args.name}_comet_cell_status{tag}.parquet"), index=False)
     table = out[kept].reset_index(drop=True)
-    path = os.path.join(args.out, f"{args.name}_comet_registered.parquet")
+    path = os.path.join(args.out, f"{args.name}_comet_registered{tag}.parquet")
     table.to_parquet(path, index=False)
     report = {"name": args.name, "source": args.tiff or args.raw_dir, "level": args.level,
               "um_per_px": um_px, "inner_um": args.inner_um, "min_coverage": args.min_coverage,
               "n_cells_xenium": int(len(cell_id)), "n_cells_touching_image": int(touched.sum()),
               "n_cells_kept": int(kept.sum()),
-              "cells_by_status": pd.Series(status).value_counts().to_dict(), "autofluorescence": af_used,
+              "cells_by_status": pd.Series(status).value_counts().to_dict(),
+              "af_correction": args.af_correction, "autofluorescence": af_used,
               "dapi_nucleus_over_outer_median": float(np.nanmedian(
                   table["comet_DAPI_nucleus"] / table["comet_DAPI_outer"])),
               "registration": reg_report}
-    comet.write_json(report, os.path.join(args.out, "comet_report.json"))
+    if fitted:
+        report["af_fit"] = {"labels": args.labels, "block_um": args.fit_block_um,
+                            "min_agreement": args.fit_min_agreement, "min_transcripts": args.fit_min_transcripts,
+                            "kept_cells_by_half": kept_by_half,
+                            "applied": "each half is corrected with the line fitted on the other half's anchor "
+                                       "cells (whole cell values); a cell's line corrects all its compartments"}
+    comet.write_json(report, os.path.join(args.out, f"comet_report{tag}.json"))
     log(f"kept {kept.sum():,} of {touched.sum():,} cells touching the image; wrote {path}")
 
 

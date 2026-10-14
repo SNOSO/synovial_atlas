@@ -90,7 +90,7 @@ Check the neighbor distance percentile first: 0.5 means a slide's cells sit as c
 |---|---|
 | Copy the needed channels from a slow share (one pyramid level, resumable) | `phase2/comet_fetch.py` |
 | Starting alignment for a slide without a manual one, then nucleus matching with `~/register_nuclei.py` | `phase2/comet_init_alignment.py` |
-| Measure every Xenium cell (cell, nucleus, ring, outer; autofluorescence subtracted) | `phase2/comet_table.py` (`--tiff` on Alpine, `--raw-dir` after a fetch) |
+| Measure every Xenium cell (cell, nucleus, ring, outer; autofluorescence subtracted, interpolated by cycle or fitted) | `phase2/comet_table.py` (`--tiff` on Alpine, `--raw-dir` after a fetch) |
 | Check the table: DAPI registration, protein against RNA, cell types | `phase2/comet_checks.py` |
 | Each marker's distribution by the slide's own lineages | `phase2/comet_distributions.py` |
 | Measured protein on both platforms (densities, AUC with spatial block intervals) | `phase2/cite_vs_comet.py` |
@@ -103,6 +103,8 @@ The scoring rules shared by the comparison and the diagnostics are in `synatlas/
 ```bash
 python phase2/comet_diagnostics.py all --slide 100153F1S --slide PSRGEN_051_023PA4 --out results/comet_diagnostics
 ```
+
+`comet_table.py` subtracts autofluorescence interpolated to each marker's cycle by default. With `--af-correction fitted --labels <slide>/imputed_totalvi.parquet` it subtracts a robust line fitted per marker in the calibration's anchor cells instead: each half of a 1000 µm checkerboard is corrected with the line fitted on the other half (what `comet_diagnostics.py affit` scores). That run writes `<slide>_comet_registered_affit.parquet` and the other outputs with `_affit` beside the default ones, so `--comet` can point the comparison, distributions and calibration at either table. The fitted values depend on the AMP transfer, which chooses the anchor cells.
 
 ## Running on Alpine
 
