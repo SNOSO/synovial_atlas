@@ -177,3 +177,19 @@ def test_init_alignment_recovers_orientation_and_shift(k, flip):
     best, scores = ia.find_orientation(comet_um, xen, bin_um=20.0)
     assert ia.ORIENTATIONS[best] == (k, flip)
     np.testing.assert_allclose(scores[best]["shift_um"], shift, atol=25)
+
+
+def test_lineage_auc_is_rank_based_and_ignores_other_labels():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "cite_vs_comet", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phase2", "cite_vs_comet.py"))
+    cv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cv)
+    lin = np.array(["T / NK"] * 4 + ["Stromal"] * 4 + ["Proliferating"] * 3)
+    v = np.array([5, 6, 7, 1, 0, 0, 2, 3, 100, 100, 100], float)
+    auc, n_pos, n_neg = cv.lineage_auc(np.repeat(v, 10), np.repeat(lin, 10), ["T / NK"])
+    # pairs (T/NK > stromal) over 16: 5,6,7 beat all 4 (12), 1 beats the two zeros (2) -> 14/16
+    assert (n_pos, n_neg) == (40, 40) and auc == pytest.approx(14 / 16)
+    # a monotone transform plus a shared background leaves it unchanged
+    auc2, _, _ = cv.lineage_auc(np.log1p(np.repeat(v, 10) + 75), np.repeat(lin, 10), ["T / NK"])
+    assert auc2 == pytest.approx(auc)

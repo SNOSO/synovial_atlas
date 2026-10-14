@@ -18,8 +18,21 @@ toward mu and sd; when they are over 5% of a curve they are left off the drawn c
 shows the density of the nonzero cells as a share of all cells, and the panel states the share. CITE-seq lineages come from AMP's cell types, COMET lineages from the slide's own annotation
 (--label-column), mapped onto: T / NK, B / plasma, Myeloid, Stromal, Vascular.
 
-Writes <out>.png and <out>_summary.csv (per protein and population: mu, sd, cells and share at 0
-on each platform, mu_comet - mu_cite, and sd_comet / sd_cite).
+Cells at exactly 0 are drawn as a bar at 0 on the same density scale (share at 0 / bin width), cut
+off at the height of the tallest curve when taller, which the panel then says.
+
+Scale free comparison (<out>_auc.png, <out>_auc.csv): for each protein and platform, the AUC of
+the expressing lineage against the other four lineages (the probability that a cell from the
+expressing lineage reads higher; 0.5 is no separation). Ranks ignore units, log transforms and
+a background shared by all cells, and comparing lineage against lineage removes the dependence on
+how many cells each lineage has. It does not remove differences in the mix of cell types inside a
+lineage, so CD8a, CD20 and CD56 are scored on their own cell type against all other cells: plasma
+cells (CD20 negative) are 30% of AMP's B cells but 89% of 100153F1S's B / plasma, and CD8 T and
+NK cells are 25% and 8% of AMP's T / NK against 14% and 2% on that slide. COMET cells labeled
+Proliferating or Unassigned are left out.
+
+Writes <out>.png, <out>_summary.csv (per protein and population: mu, sd, cells and share at 0 on
+each platform, mu_comet - mu_cite, sd_comet / sd_cite), <out>_auc.png and <out>_auc.csv.
 """
 import argparse
 import os
@@ -49,6 +62,33 @@ AMP_LINEAGE = {"T cell": "T / NK", "NK": "T / NK", "B cell": "B / plasma", "Myel
                "Fibroblast": "Stromal", "Endothelial": "Vascular"}
 SLIDE_LINEAGE = {"T / NK lymphoid": "T / NK", "B / plasma": "B / plasma", "Myeloid": "Myeloid",
                  "Stromal": "Stromal", "Vascular": "Vascular"}
+LINEAGES = ["T / NK", "B / plasma", "Myeloid", "Stromal", "Vascular"]
+# AUC on the cell type itself: (label, AMP cells of that type, the slide's own cell type labels)
+FINE = {
+    "CD8a": ("CD8 T cells", lambda o: (o["cell_type"] == "T cell") & o["cluster_name"].str.contains("CD8"),
+             ["CD8_T_cell"]),
+    "CD20": ("B cells, not plasma", lambda o: (o["cell_type"] == "B cell")
+             & ~o["cluster_name"].str.contains("plasma", case=False), ["B_cell"]),
+    "CD56": ("NK cells", lambda o: o["cell_type"] == "NK", ["NK_cell"]),
+}
+
+
+def mask_auc(v, pos, neg):
+    """AUC of cells in pos against cells in neg (ties count half)."""
+    from scipy.stats import mannwhitneyu
+    if pos.sum() < 20 or neg.sum() < 20:
+        return np.nan, int(pos.sum()), int(neg.sum())
+    return float(mannwhitneyu(v[pos], v[neg]).statistic / (pos.sum() * neg.sum())), int(pos.sum()), int(neg.sum())
+
+
+def lineage_auc(v, lin, expressing):
+    """AUC of the expressing lineages against the other lineages (ties count half)."""
+    from scipy.stats import mannwhitneyu
+    ok = np.isin(lin, LINEAGES)
+    pos, neg = ok & np.isin(lin, expressing), ok & ~np.isin(lin, expressing)
+    if pos.sum() < 20 or neg.sum() < 20:
+        return np.nan, int(pos.sum()), int(neg.sum())
+    return float(mannwhitneyu(v[pos], v[neg]).statistic / (pos.sum() * neg.sum())), int(pos.sum()), int(neg.sum())
 
 
 def stats(v):
@@ -61,6 +101,7 @@ def main():
     ap.add_argument("--comet", required=True)
     ap.add_argument("--labels", required=True, help="table with cell_id and the slide's own labels")
     ap.add_argument("--label-column", default="xenium_lineage")
+    ap.add_argument("--type-column", default="xenium_cell_type", help="the slide's own cell types (for FINE)")
     ap.add_argument("--slide", default=None, help="slide name for the title and legend (default: from --comet)")
     ap.add_argument("--title", default=None)
     ap.add_argument("--out", required=True, help="output path without extension")
@@ -74,7 +115,7 @@ def main():
     cite = pd.DataFrame({p: np.asarray(amp.obsm["protein_clr"][a], float) for p, (a, _, _) in PROTEINS.items()})
     cite_lin = amp.obs["cell_type"].astype(str).map(AMP_LINEAGE).to_numpy()
     comet = pd.read_parquet(args.comet, columns=["cell_id"] + [c for _, c, _ in PROTEINS.values()])
-    lab = pd.read_parquet(args.labels, columns=["cell_id", args.label_column])
+    lab = pd.read_parquet(args.labels, columns=["cell_id", args.label_column, args.type_column])
     comet = comet.merge(lab, on="cell_id", how="inner")
     comet_lin = comet[args.label_column].astype(str).map(SLIDE_LINEAGE).to_numpy()
 
@@ -111,8 +152,16 @@ def main():
                 ax.annotate("", xy=(st["mu"] + st["sd"], top * frac), xytext=(st["mu"] - st["sd"], top * frac),
                             arrowprops=dict(arrowstyle="<->", color=color, lw=1))
             ax.set_ylim(0, top * 1.62)
+            w = bins[1] - bins[0]                 # cells at 0: a bar on the density scale, cut at the curves' top
+            for st, color, side in ((sc, CITE_COLOR, -0.5), (ss, COMET_COLOR, 0.5)):
+                st["bar_cut"] = st["at_0"] / w > top
+                if st["at_0"] > 0.05:
+                    ax.bar(side * w, min(st["at_0"] / w, top), width=w, color=color, alpha=0.35, lw=0)
+
             def zero(st):
-                return f", {st['at_0']:.0%} at 0 (not drawn)" if st["at_0"] > 0.05 else ""
+                if st["at_0"] <= 0.05:
+                    return ""
+                return f", {st['at_0']:.0%} at 0 (bar{', cut off' if st['bar_cut'] else ''})"
             ax.text(0.01, 0.985, f"CITE-seq μ {sc['mu']:.2f}, sd {sc['sd']:.2f}{zero(sc)}", transform=ax.transAxes,
                     ha="left", va="top", fontsize=7, color=CITE_COLOR)
             ax.text(0.01, 0.915, f"COMET μ {ss['mu']:.2f}, sd {ss['sd']:.2f}{zero(ss)}", transform=ax.transAxes,
@@ -137,12 +186,60 @@ def main():
     fig.text(0.01, 0.004, f"CITE-seq: AMP synovial reference, {len(cite):,} cells, AMP's released CLR (per cell, floored "
              "at 0 by AMP; natural log, inferred from AMP's counts).\nCOMET: "
              f"{len(comet):,} cells, ln(1 + mean intensity per cell) after autofluorescence subtraction. "
-             "Cells at 0 count toward μ and sd but are not drawn. Dashed lines: μ; arrows: μ ± sd.",
+             "Cells at 0 count toward μ and sd and are drawn as a bar at 0 (cut off where taller than the curves). "
+             "Dashed lines: μ; arrows: μ ± sd.",
              fontsize=8, color=INK2, va="bottom")
     fig.tight_layout(rect=(0, 0.025, 1, 0.97))
     fig.savefig(args.out + ".png", dpi=args.dpi)
     pd.DataFrame(rows).to_csv(args.out + "_summary.csv", index=False)
-    print(f"wrote {args.out}.png and {args.out}_summary.csv")
+
+    # scale free: AUC of the expressing lineage against the other lineages, per platform
+    arows = []
+    amp_obs = amp.obs[["cell_type", "cluster_name"]].astype(str)
+    comet_type = comet[args.type_column].astype(str).to_numpy()
+    for prot, (_, col, lineages) in PROTEINS.items():
+        cv, sv = cite[prot].to_numpy(), np.log1p(np.clip(comet[col].to_numpy(float), 0, None))
+        if prot in FINE:
+            label, amp_mask, slide_types = FINE[prot]
+            pc = amp_mask(amp_obs).to_numpy()
+            ps = np.isin(comet_type, slide_types)
+            ok_s = np.isin(comet_lin, LINEAGES)
+            (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = mask_auc(cv, pc, ~pc), mask_auc(sv, ps & ok_s, ~ps & ok_s)
+            scored = f"{label} vs all other cells"
+        else:
+            (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = lineage_auc(cv, cite_lin, lineages), lineage_auc(sv, comet_lin, lineages)
+            scored = " + ".join(lineages) + " vs other lineages"
+        arows.append({"protein": prot, "expressing": scored, "auc_cite": a_c, "auc_comet": a_s,
+                      "n_cite_expressing": n_cp, "n_cite_other": n_cn, "n_comet_expressing": n_sp, "n_comet_other": n_sn})
+    auc = pd.DataFrame(arows)
+    auc.to_csv(args.out + "_auc.csv", index=False)
+    fig, ax = plt.subplots(figsize=(9.5, 6.4))
+    y = np.arange(len(auc))[::-1]
+    for dy, colname, color, name in ((0.19, "auc_cite", CITE_COLOR, "CITE-seq (AMP synovial reference)"),
+                                     (-0.19, "auc_comet", COMET_COLOR, f"COMET ({slide})")):
+        ax.barh(y + dy, auc[colname] - 0.5, left=0.5, height=0.36, color=color, label=name)
+        for yy, v in zip(y + dy, auc[colname]):
+            if np.isfinite(v):
+                ax.text(max(v, 0.5) + 0.006, yy, f"{v:.2f}", va="center", fontsize=8, color=INK2)
+    ax.set_yticks(y, [f"{p}  ({e})" for p, e in zip(auc["protein"], auc["expressing"])], fontsize=8.5, color=INK)
+    lo = min(0.45, float(np.nanmin(auc[["auc_cite", "auc_comet"]].to_numpy())) - 0.03)
+    ax.set_xlim(lo, 1.03)
+    ax.axvline(0.5, color=INK, lw=0.8)
+    ax.set_xlabel("AUC, expressing cells against the rest (0.5 = no separation)", fontsize=8.5, color=INK2)
+    ax.tick_params(axis="x", labelsize=8, colors=INK2)
+    ax.grid(axis="x", color=GRID, lw=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.legend(fontsize=8.5, frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2)
+    fig.suptitle(f"How well each platform separates the cells that express each protein, {slide}", fontsize=10.5,
+                 color=INK, x=0.01, ha="left")
+    fig.text(0.01, 0.005, "Rank based, so units, log transforms, a shared background and group sizes do not affect it.\n"
+             "Lineages: T / NK, B / plasma, Myeloid, Stromal, Vascular. CD8a, CD20 and CD56 use their own cell type, "
+             "because the cell mix inside T / NK and B / plasma differs between the platforms.", fontsize=6.5, color=INK2)
+    fig.tight_layout(rect=(0, 0.05, 1, 0.96))
+    fig.savefig(args.out + "_auc.png", dpi=args.dpi)
+    print(f"wrote {args.out}.png, {args.out}_summary.csv, {args.out}_auc.png and {args.out}_auc.csv")
 
 
 if __name__ == "__main__":
