@@ -744,18 +744,21 @@ def anchors(slides, out, min_cells=200):
 
 # ----------------------------------------------------------------------------- leaveout
 
-VARIANTS = {"fitted": "affit", "weighted": "afweighted", "end": "afend", "start": "afstart"}
+VARIANTS = {"fitted": "affit", "weighted": "afweighted", "end": "afend", "start": "afstart", "elution": "afelution"}
 
 
 def leaveout(slides, out, min_cells=100):
     """COMET AUC under the interpolated correction and under each sensitivity version whose table
-    exists (comet_table.py --af-correction fitted, weighted, end, start), all unclipped, with all the
-    non-expressing cells and with each of their lineages (the slide's own) left out in turn. A gain
-    that shrinks when one lineage is left out came from that lineage reading low. The end image
+    exists (comet_table.py --af-correction fitted, weighted, end, start, elution), all unclipped, with
+    all the non-expressing cells and with each of their lineages (the slide's own) left out in turn. A
+    gain that shrinks when one lineage is left out came from that lineage reading low. The end image
     version's decision rule, set before its results: it becomes the default if, on both slides, every
     marker's AUC is within 0.01 of the interpolated one or above it, with all the non-expressing cells
-    and with each of their lineages left out."""
-    rows = []
+    and with each of their lineages left out. Also each marker's residual in its anchor cells under
+    every version (anchor_residual_by_correction.csv): the median of raw minus the subtracted
+    background in the calibration's anchors and, for HLA-DR, in the slide's plasma cells and
+    pericytes too, with the median background for scale."""
+    rows, residuals = [], []
     for s in slides:
         tables = {v: s.variant_path(t) for v, t in VARIANTS.items() if os.path.exists(s.variant_path(t))}
         if not tables:
@@ -763,11 +766,22 @@ def leaveout(slides, out, min_cells=100):
             continue
         d = s.cells()
         cols = [c for _, c, _ in PROTEINS.values()]
-        alt = {}
+        alt, bg = {}, {"interpolated": {c: d[f"{c}_af"].to_numpy(float) for c in cols}}
         for v, path in tables.items():
             t = pd.read_parquet(path, columns=["cell_id"] + [f"{c}{x}" for c in cols for x in ("_raw", "_af")])
             t = t.set_index("cell_id").reindex(d["cell_id"])
             alt[v] = {c: (t[f"{c}_raw"] - t[f"{c}_af"]).to_numpy(float) for c in cols}
+            bg[v] = {c: t[f"{c}_af"].to_numpy(float) for c in cols}
+        for prot, (_, col, _) in PROTEINS.items():
+            sets = [("calibration anchors", anchor_negatives(d, col[len("comet_"):])[0])]
+            if prot == "HLA-DR":
+                sets.append(("plasma cells and pericytes (slide labels)", np.isin(d["type"].to_numpy(), AF_NEGATIVE[prot])))
+            for cells, m in sets:
+                for v in bg:
+                    left = (d[f"{col}_raw"].to_numpy(float) - bg[v][col])[m]
+                    residuals.append({"slide": s.name, "protein": prot, "anchor_cells": cells, "n": int(m.sum()),
+                                      "correction": v, "median_residual": float(np.nanmedian(left)),
+                                      "median_background": float(np.nanmedian(bg[v][col][m]))})
         lin = d["lin"].to_numpy()
         for prot, (_, col, _) in PROTEINS.items():
             pos, scored = groups(d, prot)
@@ -783,6 +797,8 @@ def leaveout(slides, out, min_cells=100):
                                  "auc_interpolated": ai, "auc_variant": av, "gain": av - ai})
     if not rows:
         return
+    res = write(pd.DataFrame(residuals), out, "anchor_residual_by_correction.csv")
+    print(res[res["protein"] == "HLA-DR"].round(1).to_string(index=False))
     df = write(pd.DataFrame(rows), out, "auc_leave_one_lineage_out.csv")
     for (v, sl), g in df.groupby(["variant", "slide"], sort=False):
         base, worst = g[g["left_out"] == "none"], g.loc[g["gain"].idxmin()]
@@ -996,7 +1012,9 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
                          other cells' medians on the ln(1 + x) axis, with its 90% spatial block
                          bootstrap interval; AUC against all the other cells) in NK cells split by T
                          cell genes, by touching a T cell (outlines within touch_um, T cells anywhere
-                         on the slide), both, and by the number of T cells touched, with the other
+                         on the slide), both (CD3 genes, and the three gene groups, by contact), by
+                         the number of T cells touched, and by the AMP transfer's call (NK, T cell or
+                         another type, also crossed with the gene groups), with the other
                          cells split the same way as the control; for NK cells, each group's part of
                          the NK cells' excess over the other cells above the midpoint
       fig_nk_cd3_<slide>.png   the NK cells' CD3 by T cell genes, and each split's share above the midpoint
@@ -1032,6 +1050,7 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
         has_e = (d["CD3E"] > 0).to_numpy()
         has_t = d[tonly].sum(1).to_numpy() > 0
         cd3_name, t_name = " or ".join(cd3), ", ".join(tonly[:-1]) + " or " + tonly[-1]
+        amp_call = d["pred_cell_type"].astype(str).to_numpy()            # the AMP transfer's cell type
 
         for name, m in (("T cells", t), ("NK cells", nk), ("other cells", other),
                         ("NK cells touching a T cell", nk & touch), ("NK cells not touching one", nk & ~touch),
@@ -1073,12 +1092,23 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
                   ("contact and CD3 genes", [(f"touching, {cd3_name}", touch & has_cd3), ("touching, neither", touch & ~has_cd3),
                                              (f"not touching, {cd3_name}", ~touch & has_cd3),
                                              ("not touching, neither", ~touch & ~has_cd3)]),
-                  ("T cells touched", [("0", n_t == 0), ("1", n_t == 1), ("2", n_t == 2), ("3 or more", n_t >= 3)])]
+                  ("T cell genes and contact", [(f"{t_name}, touching", has_t & touch),
+                                                (f"{t_name}, not touching", has_t & ~touch),
+                                                ("CD3E only, touching", has_e & ~has_t & touch),
+                                                ("CD3E only, not touching", has_e & ~has_t & ~touch),
+                                                ("no T cell gene, touching", ~has_e & ~has_t & touch),
+                                                ("no T cell gene, not touching", ~has_e & ~has_t & ~touch)]),
+                  ("T cells touched", [("0", n_t == 0), ("1", n_t == 1), ("2", n_t == 2), ("3 or more", n_t >= 3)]),
+                  ("AMP transfer", [("NK", amp_call == "NK"), ("T cell", amp_call == "T cell"),
+                                    ("another type", ~np.isin(amp_call, ["NK", "T cell"]))]),
+                  ("AMP transfer and T cell genes", [(f"{a}, {g}", (amp_call == a) & gm) for a in ("NK", "T cell")
+                                                     for g, gm in ((t_name, has_t), ("CD3E only", has_e & ~has_t),
+                                                                   ("no T cell gene", ~has_e & ~has_t))])]
         for cells, cm in (("NK cells", nk), ("other cells", other)):
             for split, parts in splits:
                 split_rows += [summary(cells, cm & m, split, group) for group, m in parts if (cm & m).any()]
 
-        fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5), gridspec_kw={"width_ratios": [1.15, 1]})
+        fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.6), gridspec_kw={"width_ratios": [1.15, 1]})
         grid = np.linspace(*np.quantile(v[t | nk | other], [0.005, 0.995]), 400)
         pick = np.random.default_rng(seed)
         for name, m, color, ls in (("T cells", t, "#2a78d6", "-"), ("other cells", other, "#52514e", "-"),
@@ -1098,6 +1128,8 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
         a1.set_ylabel("density", fontsize=9, color=INK2)
         a1.set_title("NK cells by the T cell genes they detect", fontsize=11, color=INK, loc="left")
         rows = [("T cells", t, "#2a78d6"), ("other cells", other, "#52514e"), ("NK cells", nk, "#eb6834"),
+                ("NK: AMP transfer also NK", nk & (amp_call == "NK"), "#e8a33d"),
+                ("NK: AMP transfer T cell", nk & (amp_call == "T cell"), "#b8371c"),
                 (f"NK: {t_name}", nk & has_t, "#b8371c"), ("NK: CD3E only", nk & has_e & ~has_t, "#eb6834"),
                 ("NK: no T cell gene", nk & ~has_e & ~has_t, "#e8a33d"),
                 ("NK: touching a T cell", nk & touch, "#eb6834"), ("NK: not touching one", nk & ~touch, "#eb6834"),
@@ -1106,7 +1138,7 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
             share, lo, hi = block_share(above, m, blocks, W)
             a2.errorbar(share, i, xerr=[[share - lo], [hi - share]], fmt="o", color=color, ms=5.5, capsize=2.5, lw=1.4)
             a2.text(hi + 0.015, i, f"{share:.0%}  ({int(m.sum()):,})", va="center", fontsize=8.5, color=INK)
-        for y in (2.5, 5.5, 7.5):
+        for y in (2.5, 4.5, 7.5, 9.5):
             a2.axhline(y, color=GRID, lw=0.8)
         for ref, color in ((base, "#52514e"), (above[t].mean(), "#2a78d6")):
             a2.axvline(ref, color=color, lw=0.8, ls=(0, (2, 2)))
@@ -1116,7 +1148,7 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
         a2.set_xlim(0, 1)
         a2.xaxis.set_major_formatter(PercentFormatter(1.0))
         a2.set_xlabel("share above the midpoint (90% spatial block interval); cells in brackets", fontsize=9, color=INK2)
-        a2.set_title("By T cell genes and by touching a T cell", fontsize=11, color=INK, loc="left")
+        a2.set_title("By the AMP transfer's call, T cell genes and T cell contact", fontsize=11, color=INK, loc="left")
         for ax in (a1, a2):
             ax.tick_params(labelsize=8.5, colors=INK2)
             ax.grid(color=GRID, lw=0.6, axis="x" if ax is a2 else "both")
@@ -1125,7 +1157,7 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
                 ax.spines[side].set_visible(False)
             for side in ("left", "bottom"):
                 ax.spines[side].set_color(GRID)
-        fig.suptitle(f"{s.name}: COMET CD3 in NK cells, by T cell genes and T cell contact",
+        fig.suptitle(f"{s.name}: COMET CD3 in the cells the slide's own labels call NK",
                      x=0.01, ha="left", fontsize=12, color=INK)
         fig.tight_layout(rect=(0, 0, 1, 0.97))
         path = os.path.join(out, f"fig_nk_cd3_{s.name}.png")

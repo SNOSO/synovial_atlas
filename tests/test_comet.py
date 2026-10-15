@@ -115,7 +115,9 @@ def test_jobfile_channels_and_autofluorescence_weights(tmp_path):
             f'<ChannelPriv FluorescenceChannel="{f}" LedCurrent="1" /></ChannelMeta>'
             for c, n, f, e in chans)
         return f'<CycleModels Index="{i}">{metas}</CycleModels>'
-    xml = "<Job>" + cycle(0, [(0, "DAPI", "DAPI", 25), (1, "TRITC_AF", "TRITC", 250), (2, "Cy5_AF", "Cy5", 400)]) \
+    types = ["AutoFluorescenceCycle", "StainingElutionCycle", "StainingElutionCycle", "StainingCycle", "SingleElutionCycle"]
+    xml = "<Job>" + "".join(f'<CyclePriv ID="CyclePriv:{i}" Type="{t}" />' for i, t in enumerate(types)) \
+        + cycle(0, [(0, "DAPI", "DAPI", 25), (1, "TRITC_AF", "TRITC", 250), (2, "Cy5_AF", "Cy5", 400)]) \
         + cycle(1, [(0, "DAPI", "DAPI", 25), (3, "HuHLADR", "TRITC", 250), (4, "huCD3-conc", "Cy5", 400)]) \
         + cycle(4, [(0, "DAPI", "DAPI", 25), (5, "TRITC_End_AF", "TRITC", 250), (6, "Cy5_End_AF", "Cy5", 400)]) \
         + "</Job>"
@@ -128,6 +130,9 @@ def test_jobfile_channels_and_autofluorescence_weights(tmp_path):
     assert dapi == 0 and len(af) == 4 and set(markers) == {"HuHLADR", "huCD3-conc"}
     assert comet.af_for(chans, af, 4) == (2, 6, 0.25)       # Cy5 marker in cycle 1 of 4
     assert comet.af_for(chans, af, 3) == (1, 5, 0.25)
+    elutions = comet.jobfile_elutions(str(path))
+    assert elutions == [0, 0, 1, 2, 3]                       # the end cycle elutes before its images
+    assert comet.af_for(chans, af, 4, elutions=elutions) == (2, 6, 0.0)   # no elution before cycle 1
     with pytest.raises(SystemExit):
         comet.pick_channels(chans, all_markers=False)        # the shared 10 are not all here
 
@@ -277,7 +282,7 @@ def test_comet_table_autofluorescence_corrections(tmp_path):
     image run (_afstart) subtracts the start image, and --af-columns writes both images, from which
     the default run's interpolation is (1 - w) start + w end; the end run (_afend) subtracts the end
     image from cycle 8 on; the weighted run (_afweighted) subtracts start + w (end - start) with each
-    half's w fitted on the other half."""
+    half's w fitted on the other half; the elution run (_afelution) interpolates by elutions, (k - 1) / 17."""
     import json
     import subprocess
     import pandas as pd
@@ -296,7 +301,9 @@ def test_comet_table_autofluorescence_corrections(tmp_path):
         cycles.setdefault(k, []).append(
             f'<ChannelMeta><Channel Name="{n}" /><Plane ExposureTime="250" TheC="{c}" />'
             f'<ChannelPriv FluorescenceChannel="{f}" LedCurrent="1" /></ChannelMeta>')
-    (tmp_path / "jobfile.xml").write_text("<Job>" + "".join(
+    types = ["AutoFluorescenceCycle"] + ["StainingElutionCycle"] * 16 + ["StainingCycle", "SingleElutionCycle"]
+    (tmp_path / "jobfile.xml").write_text("<Job>" + "".join(f'<CyclePriv ID="CyclePriv:{i}" Type="{t}" />'
+                                                            for i, t in enumerate(types)) + "".join(
         f'<CycleModels Index="{k}">{"".join(v)}</CycleModels>' for k, v in sorted(cycles.items())) + "</Job>")
 
     yy, xx = np.mgrid[:H, :W].astype(float)
@@ -339,7 +346,8 @@ def test_comet_table_autofluorescence_corrections(tmp_path):
             "--matches-level", "1", "--xenium-um-per-px", "1", "--out", str(out)]
     for extra in ([], ["--af-correction", "fitted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"],
                   ["--af-correction", "start", "--af-columns"], ["--af-correction", "end"],
-                  ["--af-correction", "weighted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"]):
+                  ["--af-correction", "weighted", "--labels", str(tmp_path / "labels.parquet"), "--fit-block-um", "64"],
+                  ["--af-correction", "elution"]):
         r = subprocess.run(base + extra, capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
 
@@ -394,6 +402,14 @@ def test_comet_table_autofluorescence_corrections(tmp_path):
             np.testing.assert_allclose(d4[f"{col}_af"][half == h], start_img[half == h] + wt[f"applied_to_half_{h}"]["w"]
                                        * (end_img - start_img)[half == h])
         np.testing.assert_array_equal(d4[f"{col}_raw"], d0[f"{col}_raw"])
+
+    d5, r5 = pd.read_parquet(out / "S_comet_registered_afelution.parquet"), json.load(open(out / "comet_report_afelution.json"))
+    assert r5["af_correction"] == "elution"
+    for prot, cname in comet.SHARED.items():
+        col, (f, k) = f"comet_{prot}", cycle[cname]
+        assert r5["autofluorescence"][prot]["weight_end_by_elutions"] == pytest.approx((k - 1) / 17)
+        np.testing.assert_allclose(d5[f"{col}_af"], (1 - (k - 1) / 17) * d2[f"comet_{f}_AF"] + (k - 1) / 17 * d2[f"comet_{f}_End_AF"])
+        np.testing.assert_array_equal(d5[col], np.maximum(d5[f"{col}_raw"] - d5[f"{col}_af"], 0))
 
 
 def test_asinh_cofactor_is_the_anchor_cells_robust_sd():

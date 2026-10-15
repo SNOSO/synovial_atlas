@@ -74,12 +74,32 @@ def pick_channels(chans, all_markers):
     return by_name["DAPI"], af, markers
 
 
-def af_for(chans, af, channel):
-    """Weights (start AF channel, end AF channel, weight on end) for one marker channel."""
+def jobfile_elutions(path):
+    """Elutions before each cycle's images, by cycle index, from a COMET jobfile's cycle types
+    (CyclePriv): a staining and elution cycle elutes after its images, a single elution cycle (the
+    end background) before them. In these runs a marker imaged at cycle k follows k - 1 elutions,
+    and the end background 17."""
+    cps = sorted(ET.parse(path).getroot().iter("CyclePriv"), key=lambda e: int(e.get("ID").split(":")[1]))
+    if not cps:
+        raise SystemExit(f"{path} lists no cycle types (CyclePriv), so its elutions cannot be counted")
+    done, before = 0, []
+    for cp in cps:
+        before.append(done + (cp.get("Type") == "SingleElutionCycle"))
+        done += cp.get("Type") in ("StainingElutionCycle", "SingleElutionCycle")
+    return before
+
+
+def af_for(chans, af, channel, elutions=None):
+    """Weights (start AF channel, end AF channel, weight on end) for one marker channel: its cycle's
+    place between the two background images, or with elutions (jobfile_elutions) its place by the
+    elutions before each image."""
     row = chans.set_index("channel").loc[channel]
     f = af[af["filter"] == row["filter"]].sort_values("cycle")
     (c_start, k0), (c_end, k1) = f[["channel", "cycle"]].itertuples(index=False)
-    return int(c_start), int(c_end), float(np.clip((row["cycle"] - k0) / (k1 - k0), 0, 1))
+    k = int(row["cycle"])
+    if elutions is not None:
+        k0, k1, k = elutions[k0], elutions[k1], elutions[k]
+    return int(c_start), int(c_end), float(np.clip((k - k0) / (k1 - k0), 0, 1))
 
 
 def level_layout(tiff_path, channel, level):

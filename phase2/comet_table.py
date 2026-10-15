@@ -8,8 +8,8 @@ joins on cell_id).
 
     (or --raw-dir <folder from phase2/comet_fetch.py> in place of --tiff, when the image
     sits on a slow share and its channels were copied first; for a sensitivity version of the
-    background correction add --af-correction fitted, weighted, end or start, the first two with
-    --labels <slide>/imputed_totalvi.parquet)
+    background correction add --af-correction fitted, weighted, end, start or elution, the first two
+    with --labels <slide>/imputed_totalvi.parquet)
 
 Registration starts from matched nucleus centroids (register_nuclei.py: fixedX/fixedY in
 Xenium pixels, alignmentX/alignmentY in COMET pixels at --matches-level). An affine plus a
@@ -40,6 +40,11 @@ Sensitivity versions (the default stays interpolated):
             before that. Uses no cell labels; the cutoff comes from the anchor cells, which put
             most of the rise in the background before cycle 8 (comet_diagnostics.py endaf).
   start     the start image alone (the COMET paper's baseline).
+  elution   the straight line by elutions instead of cycles: a marker imaged after e elutions gets
+            start + e / E x (end - start), E the elutions before the end image, counted from the
+            jobfile's cycle types. In these runs every staining cycle ends with an elution except
+            the last, whose elution opens the end cycle, so the weight is (k - 1) / 17 at cycle k
+            against the default's k / 18.
 A cell's background corrects all four of its compartments. --af-columns also writes each cell's
 mean in the four background images.
 
@@ -56,7 +61,7 @@ Writes to --out:
     comet_report.json  channels used, level, pixel size, cells measured and kept, cells by status,
         the correction (af_correction) and, fitted or weighted, each marker's lines or weights and
         anchor cells
-A sensitivity run adds its tag to every file name (_affit, _afweighted, _afend, _afstart; e.g.
+A sensitivity run adds its tag to every file name (_affit, _afweighted, _afend, _afstart, _afelution; e.g.
 <name>_comet_registered_affit.parquet, comet_report_affit.json), so none overwrites the default
 run's files. With --af-columns: comet_<image> (comet_TRITC_AF, comet_Cy5_AF, comet_TRITC_End_AF,
 comet_Cy5_End_AF), each cell's mean in that background image.
@@ -117,13 +122,14 @@ def main():
                     help="keep cells with at least this share of their area inside the image")
     ap.add_argument("--all-markers", action="store_true", help="every marker, not only the shared 10")
     ap.add_argument("--only", default="", help="comma separated shared proteins to measure (default all)")
-    ap.add_argument("--af-correction", choices=["interpolated", "fitted", "weighted", "end", "start"],
+    ap.add_argument("--af-correction", choices=["interpolated", "fitted", "weighted", "end", "start", "elution"],
                     default="interpolated",
                     help="interpolated (default): subtract the background interpolated to each marker's cycle; "
                          "fitted: a robust line a + b x that, fitted per marker in its anchor cells and cross "
                          "fitted on two halves of the tissue (needs --labels; files get _affit); weighted: start + "
                          "w x (end - start), w fitted the same way (needs --labels; _afweighted); end: the end "
-                         "image from --end-from-cycle on (_afend); start: the start image (_afstart)")
+                         "image from --end-from-cycle on (_afend); start: the start image (_afstart); elution: the "
+                         "interpolation by elutions before each image instead of cycles, (k - 1) / 17 here (_afelution)")
     ap.add_argument("--end-from-cycle", type=int, default=8,
                     help="end: the first cycle whose markers get the end image instead of the interpolation")
     ap.add_argument("--af-columns", action="store_true",
@@ -145,7 +151,8 @@ def main():
         markers = {p: markers[p] for p in args.only.split(",")}
     fitted, weighted = args.af_correction == "fitted", args.af_correction == "weighted"
     tag = {"interpolated": "", "fitted": "_affit", "weighted": "_afweighted", "end": "_afend",
-           "start": "_afstart"}[args.af_correction]
+           "start": "_afstart", "elution": "_afelution"}[args.af_correction]
+    elutions = comet.jobfile_elutions(args.jobfile) if args.af_correction == "elution" else None
     if fitted or weighted:
         if not args.labels:
             raise SystemExit(f"--af-correction {args.af_correction} needs --labels (the slide's imputed_totalvi.parquet)")
@@ -259,6 +266,11 @@ def main():
         bg = interp
         if args.af_correction == "start":            # the image before the first cycle, not interpolated
             bg = {part: means[part][:, col[a0]] for part in comet.PARTS}
+        if args.af_correction == "elution":          # the straight line by elutions, not cycles
+            w_e = comet.af_for(chans, af, c, elutions=elutions)[2]
+            af_used[prot]["weight_end_by_elutions"] = w_e
+            log(f"{prot}: weight on the end image {w_e:.3f} by elutions ({w:.3f} by cycle)")
+            bg = {part: (1 - w_e) * means[part][:, col[a0]] + w_e * means[part][:, col[a1]] for part in comet.PARTS}
         if args.af_correction == "end" and int(cycle_of[c]) >= args.end_from_cycle:
             bg = {part: means[part][:, col[a1]] for part in comet.PARTS}      # the image after the final elution
             af_used[prot]["background"] = "end image"
