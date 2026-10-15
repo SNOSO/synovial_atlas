@@ -18,6 +18,16 @@ table), two more tables beside it:
                         cluster main type) with a confident AMP transfer (agree_cell_type at least
                         0.8), the share whose label names AMP's cell type under each set, and the share
                         with no comparable label (Proliferating, Unassigned)
+and, for the cell type rules of CD3, CD56 and CD20 (--shift), three on how their groups change:
+    _group_sizes.csv    the expressing group under each set, on the whole slide and in the COMET area
+    _group_shift.csv    COMET intensity of the cells kept in the group, dropped from it, added to it
+                        and never in it (scored under both sets, in neither group): median, share above
+                        the never set's 90th percentile (chance 10%), AUC against the never set and
+                        against the kept set, and the share like the kept cells (group_shift); then the
+                        dropped cells split by whether the AMP transfer calls them the group's type, and
+                        by the label they went to, each also against the never cells with that label
+    _group_shift_amp.csv  the AMP transfer's call (pred_cell_type, B cells in a plasma state split off)
+                        for each set, all cells and the confident ones (agree_cell_type at least 0.8)
 """
 import argparse
 import os
@@ -30,7 +40,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from synatlas.scoring import LINEAGES, PROTEINS, SLIDE_LINEAGE, mask_auc, slide_groups  # noqa: E402
+from synatlas.scoring import FINE, LINEAGES, PROTEINS, SLIDE_LINEAGE, mask_auc, slide_groups  # noqa: E402
 
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 TYPE_TO_AMP = {**{t: "T cell" for t in ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "Th1", "Th17", "TRM",
@@ -78,6 +88,89 @@ def groups_table(la, lb, comet_path, names, band):
     return pd.DataFrame(rows)
 
 
+def shift_sets(p, la, lb):
+    """Masks over cells (rows of la and lb, aligned) for one protein's cell type rule: kept in the
+    expressing group, dropped from it, added to it, never in it (scored under both sets)."""
+    g = []
+    for lab in (la, lb):
+        lin = lab["xenium_lineage"].astype(str).map(SLIDE_LINEAGE).to_numpy()
+        pos, scored = slide_groups(p, lin, lab["xenium_cell_type"].astype(str).to_numpy())
+        g.append((pos & scored, scored))
+    (pa, sa), (pb, sb) = g
+    return {"kept": pa & pb, "dropped": pa & ~pb, "added": ~pa & pb, "never": sa & sb & ~pa & ~pb}
+
+
+AMP_TYPE = {"CD3": "T cell", "CD56": "NK", "CD20": "B cell"}     # the AMP transfer's call matching each rule's group
+AMP_PLASMA = ["B-6", "B-7", "B-8"]                                # AMP's plasma cell clusters
+
+
+def amp_calls(lab):
+    """The AMP transfer's cell type per cell (pred_cell_type), its B cells in a plasma state
+    (pred_state B-6 to B-8) split off as "B cell, plasma state"."""
+    call = lab["pred_cell_type"].astype(str)
+    plasma = call.eq("B cell") & lab["pred_state"].astype(str).isin(AMP_PLASMA)
+    return call.where(~plasma, "B cell, plasma state").to_numpy()
+
+
+def group_shift(la, lb, comet_path, proteins):
+    """Group sizes, COMET intensity per set (kept, dropped, added, never; the dropped cells by the
+    AMP transfer's call and by the label they went to) and the AMP transfer's calls per set. la needs
+    pred_cell_type, pred_state and agree_cell_type. Returns three tables.
+
+    kept_like_share reads a set as a mix of cells like the kept ones and cells like the never ones:
+    (AUC against never - 0.5) / (kept's AUC against never - 0.5). Signal spilling over from
+    neighbors raises it, so for the dropped cells it is an upper bound on the share that carry the
+    protein the way the kept cells do."""
+    comet = pd.read_parquet(comet_path, columns=["cell_id"] + [PROTEINS[p][1] for p in proteins])
+    d = comet.merge(la, on="cell_id").merge(lb, on="cell_id", suffixes=("", "_b"))
+    new_all = lb.set_index("cell_id").reindex(la["cell_id"]).reset_index()
+    calls = amp_calls(d)
+    sure = d["agree_cell_type"].to_numpy(float) >= 0.8
+    new = d["xenium_cell_type_b"].astype(str).to_numpy()
+    sizes, rows, amp = [], [], []
+    for p in proteins:
+        whole = shift_sets(p, la, new_all)
+        sets = shift_sets(p, d, pd.DataFrame({"xenium_cell_type": d["xenium_cell_type_b"],
+                                              "xenium_lineage": d["xenium_lineage_b"]}))
+        n_a = [int((w["kept"] | w["dropped"]).sum()) for w in (whole, sets)]
+        n_b = [int((w["kept"] | w["added"]).sum()) for w in (whole, sets)]
+        sizes.append({"protein": p, "group": FINE[p][0], "whole_slide_a": n_a[0], "whole_slide_b": n_b[0],
+                      "whole_slide_change": n_b[0] / n_a[0] - 1, "comet_area_a": n_a[1], "comet_area_b": n_b[1],
+                      "comet_area_change": n_b[1] / n_a[1] - 1})
+        raw = d[PROTEINS[p][1]].to_numpy(float)
+        v = np.log1p(np.clip(raw, 0, None))
+        p90 = np.quantile(v[sets["never"]], 0.9)
+        same_type = calls == AMP_TYPE[p]
+        kept_auc = mask_auc(v, sets["kept"], sets["never"])[0]
+
+        def row(name, m, went_to="", ref=None):
+            auc = mask_auc(v, m, sets["never"])[0]
+            return {"protein": p, "set": name, "went_to": went_to, "n": int(m.sum()),
+                    "share_amp_calls_group_type": float(same_type[m].mean()) if m.any() else np.nan,
+                    "median_comet": float(np.median(raw[m])) if m.any() else np.nan,
+                    "share_above_never_p90": float((v[m] > p90).mean()) if m.any() else np.nan,
+                    "auc_vs_never": auc, "auc_vs_kept": mask_auc(v, m, sets["kept"])[0] if name != "kept" else np.nan,
+                    "kept_like_share": (auc - 0.5) / (kept_auc - 0.5) if name != "kept" else np.nan,
+                    "auc_vs_never_same_label": mask_auc(v, m, ref)[0] if ref is not None else np.nan,
+                    "n_never_same_label": int(ref.sum()) if ref is not None else np.nan}
+        rows += [row(name, m) for name, m in sets.items()]
+        rows += [row(f"dropped, AMP calls {AMP_TYPE[p]}", sets["dropped"] & same_type),
+                 row("dropped, AMP calls another type", sets["dropped"] & ~same_type)]
+        for t in pd.Series(new[sets["dropped"]]).value_counts().index:
+            ref = sets["never"] & (new == t)
+            if not ref.any():      # labels never scored (Unassigned, Proliferating): every cell with the label in neither group
+                ref = (new == t) & ~(sets["kept"] | sets["dropped"] | sets["added"])
+            rows.append(row("dropped", sets["dropped"] & (new == t), went_to=t, ref=ref))
+        for name, m in sets.items():
+            c_all = pd.Series(calls[m]).value_counts()
+            c_sure = pd.Series(calls[m & sure]).value_counts()
+            for call in c_all.index:
+                amp.append({"protein": p, "set": name, "amp_call": call, "n": int(c_all[call]),
+                            "share": c_all[call] / m.sum(), "n_confident": int(c_sure.get(call, 0)),
+                            "share_of_confident": c_sure.get(call, 0) / max(int((m & sure).sum()), 1)})
+    return pd.DataFrame(sizes), pd.DataFrame(rows), pd.DataFrame(amp)
+
+
 def amp_agreement(la, lb, names):
     """Agreement with a confident AMP transfer among the cells the second set relabeled."""
     d = la[["cell_id", "xenium_cell_type", "pred_cell_type", "agree_cell_type"]].merge(
@@ -109,6 +202,7 @@ def main():
     ap.add_argument("--labels-b", default=None, help="label table of the second set")
     ap.add_argument("--comet", default=None, help="the slide's COMET table, for the group sizes")
     ap.add_argument("--band", default="200,400", help="transcript band for the depth matched AUC, from (in) to (out)")
+    ap.add_argument("--shift", default="CD3,CD56,CD20", help="cell type rules for the group change tables ('' for none)")
     args = ap.parse_args()
     keep = ["expressing", "auc_comet", "auc_comet_lo90", "auc_comet_hi90", "n_comet_expressing", "n_comet_other"]
     a = pd.read_csv(args.a).set_index("protein")[keep]
@@ -150,7 +244,7 @@ def main():
     print(f"wrote {args.out}")
     if args.labels_a and args.labels_b:
         names = (args.a_name, args.b_name)
-        la = pd.read_parquet(args.labels_a, columns=LABEL_COLS + ["pred_cell_type", "agree_cell_type"])
+        la = pd.read_parquet(args.labels_a, columns=LABEL_COLS + ["pred_cell_type", "pred_state", "agree_cell_type"])
         lb = pd.read_parquet(args.labels_b, columns=LABEL_COLS + ["xenium_label_source"])
         for lab in (la, lb):
             lab["cell_id"] = lab["cell_id"].astype(str)
@@ -160,6 +254,10 @@ def main():
             g = groups_table(la, lb, args.comet, names, tuple(int(x) for x in args.band.split(",")))
             g.to_csv(stem + "_groups.csv", index=False)
             print(g.round(3).to_string(index=False))
+            if args.shift:
+                for t, suffix in zip(group_shift(la, lb, args.comet, args.shift.split(",")),
+                                     ("_group_sizes", "_group_shift", "_group_shift_amp")):
+                    t.to_csv(stem + suffix + ".csv", index=False)
         ag = amp_agreement(la, lb, names)
         ag.to_csv(stem + "_amp_agreement.csv", index=False)
         print(ag.round(3).to_string(index=False))
