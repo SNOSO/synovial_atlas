@@ -136,7 +136,7 @@ def main():
     ax.set_xlabel("COMET AUC, expressing cells vs the rest (90% spatial block interval)", fontsize=9, color=INK2)
     ax.set_title(f"{args.title}: COMET AUC by label set" if args.title else "COMET AUC by label set",
                  fontsize=11, color=INK, loc="left")
-    ax.legend(frameon=False, fontsize=9, loc="lower left")
+    ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)   # clear of the data
     ax.tick_params(labelsize=8.5, colors=INK2)
     ax.grid(color=GRID, lw=0.6, axis="x")
     ax.set_axisbelow(True)
