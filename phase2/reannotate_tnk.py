@@ -4,11 +4,13 @@ highest score above 0, cell by cell. Their NK set includes genes T cells also ma
 NCR3, XCL2; FCGR3A in myeloid cells too), so a T cell whose few hundred transcripts miss its T
 cell genes can come out NK.
 
-    python phase2/reannotate_tnk.py --slide 100153F1S --cluster 1 --out labels_v2 \
+    python phase2/reannotate_tnk.py --slide 100153F1S --out labels_v2 \
         --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad
 
-The slide's Leiden cluster(s) that hold its T and NK cells (--cluster; xenium_leiden in
-<slide>/imputed.h5ad, from the PsA clustering step) are subclustered on their own: counts from
+The slide's Leiden clusters that hold its T and NK cells (xenium_leiden in <slide>/imputed.h5ad,
+from the PsA clustering step; by default every cluster where most cells carry T / NK labels, which
+is cluster 1 on 100153F1S and cluster 9 on PSRGEN_051_023PA4; --cluster names them instead) are
+subclustered on their own: counts from
 <slide>/xenium/cell_feature_matrix.h5, normalized per cell and log transformed, 2,000 highly
 variable genes scaled, 30 principal components, 15 neighbors and Leiden (--resolution).
 Subclusters with an NK signal (KLRF1, NCR1, SH2D1B at least --refine-nk) are subclustered once
@@ -27,19 +29,27 @@ labeled from the share of its cells detecting marker genes (MARKERS), in this or
                      else T_cell (subset unresolved)
 Each set's value is the mean over its genes of the share detecting the gene (at least one count).
 The AMP transfer's calls are reported beside each subcluster, not used for the labels, and COMET
-is not used at all, so it stays an independent check.
+is not used at all, so it stays an independent check. The rules and thresholds were set on 100153F1S
+and frozen at commit 4cdb430; other slides are labeled with them unchanged.
 
 Writes <out>/<slide>/ and leaves the slide's own files untouched:
     imputed_totalvi.parquet  the slide's label table with xenium_cell_type and xenium_lineage
-                             replaced: subclustered cells take their subcluster's label, cells in
-                             other clusters that the current labels call T or NK become Unassigned
-                             (their cluster disagrees), every other cell keeps its label
+                             replaced: subclustered cells take their subcluster's label; cells in
+                             other clusters that the current labels call T or NK take their
+                             cluster's main cell type (the most common current label among its cells
+                             not called T or NK) and are flagged discordant; every other cell keeps
+                             its label. xenium_label_source says which (subcluster, cluster main
+                             type, unchanged) and xenium_discordant flags the second
     comet, xenium, comet_level1  links to the slide's folders, so phase 2 scripts run unchanged on
                              --slide <out>/<slide>
     tnk_subclusters.parquet  cell_id, subcluster, label of each subclustered cell
     tnk_subclusters.csv      per subcluster: cells, median transcripts, label and the rule that gave
                              it, each marker set's detection, the AMP transfer's cell types and top states
     label_change.csv         cells by current label and new label
+    label_cluster_concordance.csv  for every current cell type, its cells inside the clusters where
+                             most cells share its lineage and elsewhere, by the lineage that holds
+                             most of those other clusters: how far each lineage's labels stray from
+                             its clusters, before that lineage is re-annotated
     fig_tnk_dotplot.png      marker genes by subcluster (dot size: share detecting; color: mean
                              expression, scaled per gene), labeled with each subcluster's call
 """
@@ -47,6 +57,7 @@ import argparse
 import os
 import sys
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -123,7 +134,9 @@ def amp_state_names(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slide", required=True, help="slide folder (imputed.h5ad, imputed_totalvi.parquet, xenium/)")
-    ap.add_argument("--cluster", default="1", help="comma separated xenium_leiden clusters holding the T and NK cells")
+    ap.add_argument("--cluster", default="auto",
+                    help="comma separated xenium_leiden clusters holding the T and NK cells (auto: every "
+                         "cluster where most cells carry T / NK labels)")
     ap.add_argument("--out", required=True, help="parent folder; writes <out>/<slide>/")
     ap.add_argument("--resolution", type=float, default=1.0)
     ap.add_argument("--refine-nk", type=float, default=0.1,
@@ -142,13 +155,24 @@ def main():
     name = os.path.basename(slide)
     out = os.path.join(args.out, name)
     os.makedirs(out, exist_ok=True)
-    clusters = [c.strip() for c in args.cluster.split(",")]
 
     meta = ad.read_h5ad(os.path.join(slide, "imputed.h5ad"), backed="r")
     obs = meta.obs
     ids = obs["cell_id"].astype(str).to_numpy() if "cell_id" in obs else obs.index.astype(str).to_numpy()
     leiden = pd.Series(obs["xenium_leiden"].astype(str).to_numpy(), index=ids)
     meta.file.close()
+    lab = pd.read_parquet(os.path.join(slide, "imputed_totalvi.parquet"))
+    lab["cell_id"] = lab["cell_id"].astype(str)
+    cur = lab.set_index("cell_id")
+    lin_of_cell = cur["xenium_lineage"].astype(str).reindex(leiden.index)
+    by_cluster = pd.crosstab(leiden, lin_of_cell, normalize="index")
+    majority = by_cluster.idxmax(axis=1).where(by_cluster.max(axis=1) > 0.5, "no majority")
+    if args.cluster == "auto":
+        clusters = sorted(majority.index[majority == "T / NK lymphoid"], key=int)
+    else:
+        clusters = [c.strip() for c in args.cluster.split(",")]
+    print("share of each cluster's cells with T / NK labels: " + ", ".join(
+        f"{c} {v:.0%}" for c, v in by_cluster.get("T / NK lymphoid", pd.Series(dtype=float)).sort_values(ascending=False).head(4).items()))
     keep = leiden.index[leiden.isin(clusters)]
     print(f"{name}: {len(keep):,} cells in Leiden cluster(s) {', '.join(clusters)}")
 
@@ -162,9 +186,6 @@ def main():
     sub = pd.Series(leiden_clusters(a, args.resolution, args.seed), index=a.obs_names)
     print(f"{sub.nunique()} subclusters at resolution {args.resolution}")
 
-    lab = pd.read_parquet(os.path.join(slide, "imputed_totalvi.parquet"))
-    lab["cell_id"] = lab["cell_id"].astype(str)
-    cur = lab.set_index("cell_id")
     genes = sorted({g for v in MARKERS.values() for g in v} & set(a.var_names))
     det_cells = pd.DataFrame((a[:, genes].layers["counts"] > 0).toarray(), index=a.obs_names, columns=genes)
 
@@ -207,8 +228,8 @@ def main():
     print(table[["n_cells", "median_transcripts", "label", "rule", "T", "NK", "CD4", "CD8", "Treg", "gd", "prolif",
                  "amp_T cell", "amp_NK", "amp_top_states", "current_labels"]].to_string())
 
-    # the new label table: subclustered cells take their subcluster's label; T / NK labels elsewhere
-    # become Unassigned, since their cluster disagrees
+    # the new label table: subclustered cells take their subcluster's label; T / NK labels in other
+    # clusters take their cluster's main cell type, flagged discordant (the method labels by cluster)
     lineage_of = lab.groupby("xenium_cell_type")["xenium_lineage"].agg(lambda s: s.astype(str).mode()[0]).to_dict()
     lineage_of.update({"Unassigned": "Unassigned", "Proliferating": "Proliferating", "NK_cell": "T / NK lymphoid",
                        "gamma_delta_T_cell": "T / NK lymphoid"})
@@ -219,7 +240,13 @@ def main():
     new_label = new["cell_id"].map(new_sub.set_index("cell_id")["label"])
     new.loc[in_sub, "xenium_cell_type"] = new_label[in_sub]
     elsewhere = ~in_sub & new["xenium_cell_type"].isin(T_TYPES).to_numpy()
-    new.loc[elsewhere, "xenium_cell_type"] = "Unassigned"
+    not_tnk = lab[~lab["xenium_cell_type"].astype(str).isin(T_TYPES)]
+    main_type = not_tnk.groupby(not_tnk["cell_id"].map(leiden))["xenium_cell_type"].agg(
+        lambda s: s.astype(str).mode()[0])
+    new.loc[elsewhere, "xenium_cell_type"] = new.loc[elsewhere, "cell_id"].map(leiden).map(main_type).fillna(
+        "Unassigned").to_numpy()
+    new["xenium_label_source"] = np.select([in_sub, elsewhere], ["subcluster", "cluster main type"], "unchanged")
+    new["xenium_discordant"] = elsewhere
     changed = in_sub | elsewhere
     new.loc[changed, "xenium_lineage"] = new.loc[changed, "xenium_cell_type"].map(lineage_of).fillna("Unassigned")
     new.to_parquet(os.path.join(out, "imputed_totalvi.parquet"), index=False)
@@ -227,7 +254,21 @@ def main():
     change.index.name, change.columns.name = "current", "new"
     long = change.stack().rename("n_cells").reset_index()
     long[long["n_cells"] > 0].sort_values("n_cells", ascending=False).to_csv(os.path.join(out, "label_change.csv"), index=False)
-    print(f"{int(elsewhere.sum()):,} T or NK labeled cells outside the cluster(s) set to Unassigned")
+    print(f"{int(elsewhere.sum()):,} T or NK labeled cells outside the cluster(s) take their cluster's main type "
+          f"(discordant): " + "; ".join(f"{k} {v:,}" for k, v in new.loc[elsewhere, "xenium_cell_type"].value_counts().head(5).items()))
+    # how far each lineage's labels stray from its clusters (clusters where most cells share the lineage)
+    rows = []
+    cell_cl = lab["cell_id"].map(leiden)
+    cell_major = cell_cl.map(majority).fillna("no cluster")
+    for ct, g in lab.groupby(lab["xenium_cell_type"].astype(str)):
+        lin = str(g["xenium_lineage"].astype(str).mode()[0])
+        maj = cell_major.loc[g.index]
+        away = maj[maj != lin].value_counts()
+        rows.append({"cell_type": ct, "lineage": lin, "n_cells": len(g), "in_own_lineage_clusters": int((maj == lin).sum()),
+                     "elsewhere": int((maj != lin).sum()), "share_elsewhere": round(float((maj != lin).mean()), 3),
+                     "elsewhere_by_cluster_majority": "; ".join(f"{k} {v:,}" for k, v in away.items())})
+    write_rows = pd.DataFrame(rows).sort_values("n_cells", ascending=False)
+    write_rows.to_csv(os.path.join(out, "label_cluster_concordance.csv"), index=False)
     for d in ("comet", "xenium", "comet_level1"):
         link = os.path.join(out, d)
         if not os.path.lexists(link) and os.path.exists(os.path.join(slide, d)):
