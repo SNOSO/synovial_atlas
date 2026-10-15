@@ -16,4 +16,5 @@ dependencies:
   - pip:
       - anndata>=0.11
       - scanpy>=1.10
+      - igraph                # Leiden in phase2/reannotate_tnk.py
       - scvi-tools==1.5.1   # pulls a CUDA enabled torch wheel on Linux
