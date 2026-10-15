@@ -49,6 +49,10 @@ the slow ones, autofluorescence and copy):
                      (needs the _afstart table built with --af-columns, and comet_extra for HuC5)
     startauc         COMET AUC with the start background image subtracted (the _afstart table)
                      next to the interpolated correction, clipped and unclipped
+    nkcd3            NK cells' COMET CD3 split by the T cell genes they detect (CD3E, CD3G; CD5, CD6,
+                     CD8B) and by touching a T cell (Xenium outlines within 0.5 um), with the other
+                     cells split the same way as the control, and a figure per slide; --amp adds the
+                     same genes' detection in AMP's T and NK cells
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -919,9 +923,236 @@ def startauc(slides, out):
         write(pd.DataFrame(rows), out, "auc_start_image.csv")
 
 
+# ------------------------------------------------------------------------------------- nkcd3
+
+CD3_GENES = ["CD3E", "CD3G", "TRAC"]               # the CD3 genes and TCR alpha (those on the panel)
+T_ONLY_GENES = ["CD3G", "CD5", "CD6", "CD8B"]      # T cell genes NK cells rarely make (the --amp check)
+NK_GENES = ["NCAM1", "KLRD1", "GNLY", "KLRF1", "NCR1"]
+INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
+
+
+def boundary_points(b, step=0.5):
+    """Points every step um along each cell outline of a boundary table (cell_boundaries.parquet:
+    closed polygons, one block of rows per cell), and the label_id of each."""
+    lid = b["label_id"].to_numpy()
+    x, y = b["vertex_x"].to_numpy(float), b["vertex_y"].to_numpy(float)
+    edge = lid[1:] == lid[:-1]                                    # consecutive vertices of one outline
+    x0, y0, dx, dy = x[:-1][edge], y[:-1][edge], np.diff(x)[edge], np.diff(y)[edge]
+    n = np.maximum(1, np.ceil(np.hypot(dx, dy) / step)).astype(int)
+    e = np.repeat(np.arange(len(n)), n)
+    t = (np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)) / n[e]
+    return np.column_stack([x0[e] + t * dx[e], y0[e] + t * dy[e]]), lid[:-1][edge][e]
+
+
+def touching(boundaries, cell_ids, target_ids, touch_um=0.5):
+    """For each of cell_ids, the number of target_ids cells whose outline comes within touch_um of
+    its own. Nucleus expansion outlines of neighboring cells meet (on 100153F1S an NK cell's nearest
+    neighbor is a median 0.1 um away, 95% within 0.2 um), so this counts the target cells it touches."""
+    from scipy.spatial import cKDTree
+    lid = boundaries.drop_duplicates("label_id").set_index("cell_id")["label_id"]
+    tp, towner = boundary_points(boundaries[boundaries["label_id"].isin(lid.reindex(target_ids).dropna())])
+    q = lid.reindex(cell_ids)
+    qp, qowner = boundary_points(boundaries[boundaries["label_id"].isin(q.dropna())])
+    dist, idx = cKDTree(tp).query(qp, distance_upper_bound=touch_um, workers=-1)
+    hit = np.isfinite(dist)
+    pairs = pd.DataFrame({"q": qowner[hit], "t": towner[idx[hit]]})
+    n = pairs[pairs["q"] != pairs["t"]].groupby("q")["t"].nunique()
+    return q.map(n).fillna(0).astype(int).to_numpy()
+
+
+def block_share(hit, m, blocks, W):
+    """The share of hit among the cells in m, and its 90% spatial block bootstrap interval (W: block
+    weights per draw)."""
+    nb = W.shape[1]
+    tot = np.bincount(blocks[m], minlength=nb).astype(float)
+    k = np.bincount(blocks[m], weights=hit[m].astype(float), minlength=nb)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        lo, hi = np.nanquantile((W @ k) / (W @ tot), [0.05, 0.95])
+    return float(hit[m].mean()), float(lo), float(hi)
+
+
+def amp_detection(path, genes):
+    """Whether each AMP cell detects each gene (raw RNA counts at least 1), with its cell type."""
+    from synatlas.io import read_csr_columns, read_obs_var
+    obs, var = read_obs_var(path)
+    have = [g for g in genes if g in var]
+    X = read_csr_columns(path, [var.get_loc(g) for g in have], verbose=False)
+    det = pd.DataFrame((X > 0).toarray(), columns=have)
+    det["cell_type"] = obs["cell_type"].astype(str).to_numpy()
+    return det
+
+
+def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.0, n_boot=500, seed=0):
+    """Where NK cells' COMET CD3 comes from. CD3 is scored on T cells against all other cells, NK
+    cells among the others, since NK cells carry no CD3 on their surface; yet on 100153F1S a third of
+    the NK cells sit above the midpoint between the T cells and the other cells. Three explanations:
+    CD3 from T cells they touch, T cells labeled NK, and CD3 epsilon inside NK cells, which a stain on
+    a cut section can reach (LN10 is specific for CD3 epsilon, raised against the molecule's
+    C-terminal region, which sits inside the cell). Per slide:
+      nk_cd3_genes.csv   share of T cells, NK cells and the other cells detecting each T cell gene
+                         (CD3E, CD3G and TRAC, those on the panel; CD5, CD6 and CD8B, which NK cells
+                         rarely make) and NK gene, also split by touching a T cell
+      nk_cd3_split.csv   COMET CD3 (median; share above the midpoint between the T cells' and the
+                         other cells' medians on the ln(1 + x) axis, with its 90% spatial block
+                         bootstrap interval; AUC against all the other cells) in NK cells split by T
+                         cell genes, by touching a T cell (outlines within touch_um, T cells anywhere
+                         on the slide), both, and by the number of T cells touched, with the other
+                         cells split the same way as the control; for NK cells, each group's part of
+                         the NK cells' excess over the other cells above the midpoint
+      fig_nk_cd3_<slide>.png   the NK cells' CD3 by T cell genes, and each split's share above the midpoint
+    amp (the AMP h5ad) adds amp_t_nk_gene_detection.csv: the same genes' detection in AMP's T and NK
+    cells and the rest (raw RNA counts), what synovial NK cells make."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+    from scipy.stats import gaussian_kde
+    from synatlas.scoring import FINE, spatial_blocks
+    genes = list(dict.fromkeys(CD3_GENES + T_ONLY_GENES + NK_GENES))
+    gene_rows, split_rows = [], []
+    for s in slides:
+        d = s.cells(genes=genes)
+        pos, scored = groups(d, "CD3")
+        t = pos & scored
+        nk = (d["type"] == nk_type).to_numpy() & scored
+        other = scored & ~pos & ~nk
+        if nk.sum() < 20:
+            print(f"{s.name}: {int(nk.sum())} {nk_type} cells; skipped")
+            continue
+        cd3, tonly = [g for g in CD3_GENES if g in d], [g for g in T_ONLY_GENES if g in d]
+        print(f"{s.name}: genes off the panel: {[g for g in genes if g not in d]}")
+        b = pd.read_parquet(os.path.join(s.xenium_dir, "cell_boundaries.parquet"),
+                            columns=["cell_id", "vertex_x", "vertex_y", "label_id"])
+        lab = pd.read_parquet(s.labels_path, columns=["cell_id", "xenium_cell_type"])
+        t_ids = lab.loc[lab["xenium_cell_type"].astype(str).isin(FINE["CD3"][2]), "cell_id"]
+        n_t = np.zeros(len(d), int)
+        n_t[nk | other] = touching(b, d.loc[nk | other, "cell_id"], t_ids, touch_um)
+        touch = n_t > 0
+        has_cd3 = d[cd3].sum(1).to_numpy() > 0
+        has_e = (d["CD3E"] > 0).to_numpy()
+        has_t = d[tonly].sum(1).to_numpy() > 0
+        cd3_name, t_name = " or ".join(cd3), ", ".join(tonly[:-1]) + " or " + tonly[-1]
+
+        for name, m in (("T cells", t), ("NK cells", nk), ("other cells", other),
+                        ("NK cells touching a T cell", nk & touch), ("NK cells not touching one", nk & ~touch),
+                        ("other cells touching a T cell", other & touch), ("other cells not touching one", other & ~touch)):
+            r = {"slide": s.name, "cells": name, "n": int(m.sum()),
+                 "median_transcripts": float(np.median(d.loc[m, "xenium_transcript_counts"]))}
+            r.update({g: float((d.loc[m, g] > 0).mean()) for g in genes if g in d})
+            r[f"any of {', '.join(cd3)}"] = float(has_cd3[m].mean())
+            r[f"any of {', '.join(tonly)}"] = float(has_t[m].mean())
+            gene_rows.append(r)
+
+        v = log1p0(d[PROTEINS["CD3"][1]])
+        mid = (np.median(v[t]) + np.median(v[other])) / 2
+        above = v > mid
+        blocks = spatial_blocks(d[["x", "y"]].to_numpy(float), block_um)
+        nb = int(blocks.max() + 1)
+        rng = np.random.default_rng(seed)
+        W = np.stack([np.bincount(rng.integers(0, nb, nb), minlength=nb) for _ in range(n_boot)]).astype(float)
+        base = above[other].mean()
+        nk_excess = (above[nk].mean() - base) * nk.sum()
+
+        def summary(cells, m, split, group):
+            share, lo, hi = block_share(above, m, blocks, W)
+            r = {"slide": s.name, "cells": cells, "split": split, "group": group, "n": int(m.sum()),
+                 "median_intensity": float(np.expm1(np.median(v[m]))), "midpoint_intensity": float(np.expm1(mid)),
+                 "share_above_midpoint": share, "share_lo90": lo, "share_hi90": hi,
+                 "auc_vs_other_cells": mask_auc(v, m, other)[0],
+                 "median_transcripts": float(np.median(d.loc[m, "xenium_transcript_counts"])),
+                 "share_touching_t_cell": float(touch[m].mean()) if cells != "T cells" else np.nan}
+            if cells == "NK cells":
+                r["share_of_nk_excess"] = float((share - base) * m.sum() / nk_excess)
+            return r
+
+        split_rows.append(summary("T cells", t, "all", "all"))
+        splits = [("all", [("all", np.ones(len(d), bool))]),
+                  ("CD3 genes", [(f"{cd3_name} detected", has_cd3), ("neither", ~has_cd3)]),
+                  ("T cell genes", [(t_name, has_t), ("CD3E only", has_e & ~has_t), ("no T cell gene", ~has_e & ~has_t)]),
+                  ("T cell contact", [("touching a T cell", touch), ("not touching one", ~touch)]),
+                  ("contact and CD3 genes", [(f"touching, {cd3_name}", touch & has_cd3), ("touching, neither", touch & ~has_cd3),
+                                             (f"not touching, {cd3_name}", ~touch & has_cd3),
+                                             ("not touching, neither", ~touch & ~has_cd3)]),
+                  ("T cells touched", [("0", n_t == 0), ("1", n_t == 1), ("2", n_t == 2), ("3 or more", n_t >= 3)])]
+        for cells, cm in (("NK cells", nk), ("other cells", other)):
+            for split, parts in splits:
+                split_rows += [summary(cells, cm & m, split, group) for group, m in parts if (cm & m).any()]
+
+        fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5), gridspec_kw={"width_ratios": [1.15, 1]})
+        grid = np.linspace(*np.quantile(v[t | nk | other], [0.005, 0.995]), 400)
+        pick = np.random.default_rng(seed)
+        for name, m, color, ls in (("T cells", t, "#2a78d6", "-"), ("other cells", other, "#52514e", "-"),
+                                   (f"NK, {t_name}", nk & has_t, "#b8371c", "-"),
+                                   ("NK, CD3E only", nk & has_e & ~has_t, "#eb6834", "--"),
+                                   ("NK, no T cell gene", nk & ~has_e & ~has_t, "#e8a33d", ":")):
+            x = v[m] if m.sum() <= 20000 else pick.choice(v[m], 20000, replace=False)
+            a1.plot(grid, gaussian_kde(x)(grid), color=color, ls=ls, lw=1.9,
+                    label=f"{name} ({int(m.sum()):,}): {above[m].mean():.0%} above")
+        a1.axvline(mid, color=INK2, lw=0.9, ls=(0, (2, 2)))
+        a1.text(mid, 0.02, f" midpoint\n {np.expm1(mid):.0f} a.u.", transform=a1.get_xaxis_transform(),
+                fontsize=8.5, color=INK2, va="bottom")
+        a1.set_ylim(0, a1.get_ylim()[1] * 1.45)
+        a1.legend(fontsize=9, loc="upper left", facecolor="white", edgecolor="none", framealpha=1)   # over the midpoint line
+        a1.set_xlabel("CD3 level, ln(1 + intensity)\nafter the standard (interpolated) background correction",
+                      fontsize=9, color=INK2)
+        a1.set_ylabel("density", fontsize=9, color=INK2)
+        a1.set_title("NK cells by the T cell genes they detect", fontsize=11, color=INK, loc="left")
+        rows = [("T cells", t, "#2a78d6"), ("other cells", other, "#52514e"), ("NK cells", nk, "#eb6834"),
+                (f"NK: {t_name}", nk & has_t, "#b8371c"), ("NK: CD3E only", nk & has_e & ~has_t, "#eb6834"),
+                ("NK: no T cell gene", nk & ~has_e & ~has_t, "#e8a33d"),
+                ("NK: touching a T cell", nk & touch, "#eb6834"), ("NK: not touching one", nk & ~touch, "#eb6834"),
+                ("other: touching a T cell", other & touch, "#52514e"), ("other: not touching one", other & ~touch, "#52514e")]
+        for i, (name, m, color) in enumerate(rows):
+            share, lo, hi = block_share(above, m, blocks, W)
+            a2.errorbar(share, i, xerr=[[share - lo], [hi - share]], fmt="o", color=color, ms=5.5, capsize=2.5, lw=1.4)
+            a2.text(hi + 0.015, i, f"{share:.0%}  ({int(m.sum()):,})", va="center", fontsize=8.5, color=INK)
+        for y in (2.5, 5.5, 7.5):
+            a2.axhline(y, color=GRID, lw=0.8)
+        for ref, color in ((base, "#52514e"), (above[t].mean(), "#2a78d6")):
+            a2.axvline(ref, color=color, lw=0.8, ls=(0, (2, 2)))
+        a2.set_yticks(range(len(rows)))
+        a2.set_yticklabels([r[0] for r in rows], fontsize=9, color=INK)
+        a2.invert_yaxis()
+        a2.set_xlim(0, 1)
+        a2.xaxis.set_major_formatter(PercentFormatter(1.0))
+        a2.set_xlabel("share above the midpoint (90% spatial block interval); cells in brackets", fontsize=9, color=INK2)
+        a2.set_title("By T cell genes and by touching a T cell", fontsize=11, color=INK, loc="left")
+        for ax in (a1, a2):
+            ax.tick_params(labelsize=8.5, colors=INK2)
+            ax.grid(color=GRID, lw=0.6, axis="x" if ax is a2 else "both")
+            ax.set_axisbelow(True)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            for side in ("left", "bottom"):
+                ax.spines[side].set_color(GRID)
+        fig.suptitle(f"{s.name}: COMET CD3 in NK cells, by T cell genes and T cell contact",
+                     x=0.01, ha="left", fontsize=12, color=INK)
+        fig.tight_layout(rect=(0, 0, 1, 0.97))
+        path = os.path.join(out, f"fig_nk_cd3_{s.name}.png")
+        fig.savefig(path, dpi=300)
+        plt.close(fig)
+        print(f"wrote {path}")
+    if not split_rows:
+        return
+    write(pd.DataFrame(gene_rows), out, "nk_cd3_genes.csv")
+    sp_ = write(pd.DataFrame(split_rows), out, "nk_cd3_split.csv")
+    print(sp_.drop(columns=["midpoint_intensity"]).round(3).to_string(index=False))
+    if amp:
+        det = amp_detection(amp, genes + ["CD3D"])
+        have = [g for g in genes + ["CD3D"] if g in det]
+        det["any of CD3E, CD3G"] = det[["CD3E", "CD3G"]].any(axis=1)
+        det[f"any of {', '.join(T_ONLY_GENES)}"] = det[T_ONLY_GENES].any(axis=1)
+        det["cells"] = np.where(det["cell_type"].isin(["T cell", "NK"]), det["cell_type"], "other cells")
+        cols = have + ["any of CD3E, CD3G", f"any of {', '.join(T_ONLY_GENES)}"]
+        a = det.groupby("cells")[cols].mean().reset_index()
+        a.insert(1, "n", det.groupby("cells").size().reindex(a["cells"]).to_numpy())
+        write(a, out, "amp_t_nk_gene_detection.csv")
+        print(a.round(3).to_string(index=False))
+
+
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
             "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit,
-            "anchors": anchors, "leaveout": leaveout, "endaf": endaf, "startauc": startauc}
+            "anchors": anchors, "leaveout": leaveout, "endaf": endaf, "startauc": startauc, "nkcd3": nkcd3}
 
 
 def main():
@@ -936,6 +1167,7 @@ def main():
                     help="shift: x,y shifts in um, separated by semicolons")
     ap.add_argument("--rows", default=None, help="shift: first,last tile row (default: the densest four)")
     ap.add_argument("--tiff", default=None, help="copy: the original tiff (default: the manifest's path)")
+    ap.add_argument("--amp", default=None, help="nkcd3: the AMP h5ad, for the same genes' detection in its T and NK cells")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     slides = [Slide(f) for f in args.slide]
@@ -944,9 +1176,10 @@ def main():
           "labels": {"band": tuple(int(b) for b in args.band.split(","))},
           "shift": {"shifts": tuple(tuple(float(v) for v in p.split(",")) for p in args.shifts.split(";")),
                     "rows": None if args.rows is None else range(int(args.rows.split(",")[0]), int(args.rows.split(",")[1]) + 1)},
-          "copy": {"tiff": args.tiff}}
+          "copy": {"tiff": args.tiff},
+          "nkcd3": {"amp": args.amp}}
     todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "affit", "anchors", "leaveout", "endaf",
-             "startauc", "shift"] if args.analysis == "all"
+             "startauc", "nkcd3", "shift"] if args.analysis == "all"
             else [args.analysis])
     for a in todo:
         print(f"== {a}")
