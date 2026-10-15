@@ -98,6 +98,7 @@ Check the neighbor distance percentile first: 0.5 means a slide's cells sit as c
 | Draft labels: one lineage at a time (T / NK, then B / plasma) re-annotated by clustering first (subclusters named from marker genes, a dot plot, the AMP transfer's calls as a check), written beside the current labels | `phase2/reannotate.py` |
 | COMET AUC per protein under two label sets | `phase2/compare_labels.py` |
 | Maps of a slide's labels: cell types or lineages under each label set, and the cells whose label changed | `phase2/label_maps.py` |
+| The PsA clustering step's annotation figures (dot plots, detection rate heatmap, composition by cluster, neighborhood enrichment, immune subregion, maps) for any label table, drawn by that step's own functions | `phase2/annotation_figures.py` |
 | Imputed protein against COMET within cell types (the Phase 2 gate) | `phase2/comet_gate.py` |
 | Calibration to the COMET scale, and its figures | `phase2/calibrate_slide.py`, `phase2/calibration_figures.py` |
 | Diagnostics behind the comparison (zeros, depth, labels, mast cells, vascular split, autofluorescence by cycle, AUC raw and unclipped, autofluorescence fitted per marker, anchor cells by lineage under both corrections, AUC with each lineage left out and anchor residuals under each background version, end against start autofluorescence and leftover antibody, AUC with the start image only, NK cells' CD3 by T cell genes and T cell contact, registration shift, autofluorescence model, copy check) | `phase2/comet_diagnostics.py` |
