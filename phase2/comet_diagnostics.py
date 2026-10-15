@@ -16,7 +16,8 @@ the slow ones, autofluorescence and copy):
                      subtracted --marker (default HLA-DR) in all, myeloid and non mast myeloid cells;
                      a map of where its zeros fall (500 um tiles)
     depth            COMET AUC per protein at transcript floors (0, 100, 200, 400), and each
-                     protein's contrast (median of the expressing cells over the rest)
+                     protein's contrast (median of the expressing cells over the rest, minus 1) and the
+                     share of expressing cells above the rest's 90th percentile
     labels           label agreement (the slide's lineage against a confident AMP transfer); COMET AUC
                      where the two agree and where they disagree, in one transcript band; and which
                      label COMET backs when they disagree (CD31 for vascular, CD14 for myeloid)
@@ -55,6 +56,8 @@ the slow ones, autofluorescence and copy):
                      CD8B) and by touching a T cell (Xenium outlines within 0.5 um), with the other
                      cells split the same way as the control, and a figure per slide; --amp adds the
                      same genes' detection in AMP's T and NK cells
+    discordant       COMET AUC with and without the cells a cluster first round flagged discordant
+                     (xenium_discordant in the label table), as a sensitivity check
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -231,6 +234,7 @@ def depth(slides, out, floors=(0, 100, 200, 400)):
             mp, mr = np.median(raw[scored & pos]), np.median(raw[scored & ~pos])
             contrast.append({"slide": s.name, "protein": prot, "scored_on": describe(prot),
                              "median_expressing": mp, "median_rest": mr, "contrast": mp / mr - 1 if mr > 0 else np.nan,
+                             "share_expressing_above_rest_p90": float(np.mean(raw[scored & pos] > np.quantile(raw[scored & ~pos], 0.9))),
                              "median_transcripts": float(np.median(tx))})
     write(pd.DataFrame(rows), out, "depth.csv")
     write(pd.DataFrame(contrast), out, "contrast.csv")
@@ -1189,9 +1193,38 @@ def nkcd3(slides, out, amp=None, nk_type="NK_cell", touch_um=0.5, block_um=1000.
         print(a.round(3).to_string(index=False))
 
 
+# --------------------------------------------------------------------------------- discordant
+
+def discordant(slides, out):
+    """COMET AUC per protein with and without the cells a cluster first round flagged discordant
+    (xenium_discordant in the slide's label table: a lineage's label outside that lineage's clusters,
+    moved to its cluster's main type), left out of both groups; a sensitivity check."""
+    import pyarrow.parquet as pq
+    rows = []
+    for s in slides:
+        if "xenium_discordant" not in pq.read_schema(s.labels_path).names:
+            print(f"{s.name}: no xenium_discordant column; skipped")
+            continue
+        flags = pd.read_parquet(s.labels_path, columns=["cell_id", "xenium_discordant"])
+        d = s.cells()
+        disc = flags.set_index("cell_id")["xenium_discordant"].reindex(d["cell_id"]).fillna(False).astype(bool).to_numpy()
+        for prot, (_, col, _) in PROTEINS.items():
+            pos, scored = groups(d, prot)
+            v = log1p0(d[col])
+            a_all, n_p, n_n = mask_auc(v, pos & scored, ~pos & scored)
+            a_kept, k_p, k_n = mask_auc(v, pos & scored & ~disc, ~pos & scored & ~disc)
+            rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot), "auc_all": a_all,
+                         "auc_discordant_left_out": a_kept, "change": a_kept - a_all,
+                         "discordant_expressing": int((pos & scored & disc).sum()), "discordant_rest": int((~pos & scored & disc).sum()),
+                         "n_expressing": n_p, "n_rest": n_n})
+    if rows:
+        write(pd.DataFrame(rows), out, "auc_discordant_left_out.csv")
+
+
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
             "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit,
-            "anchors": anchors, "leaveout": leaveout, "endaf": endaf, "startauc": startauc, "nkcd3": nkcd3}
+            "anchors": anchors, "leaveout": leaveout, "endaf": endaf, "startauc": startauc, "nkcd3": nkcd3,
+            "discordant": discordant}
 
 
 def main():
