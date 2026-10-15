@@ -21,7 +21,9 @@ the slow ones, autofluorescence and copy):
                      where the two agree and where they disagree, in one transcript band; and which
                      label COMET backs when they disagree (CD31 for vascular, CD14 for myeloid)
     mast             where mast cells sit in each scoring rule, their KIT / MS4A2 / HDC counts, their
-                     rank across COMET channels (signal and autofluorescence), AUC without them
+                     rank across COMET channels (signal and autofluorescence), and every protein's AUC
+                     with mast cells in the expressing group, among the other cells, or left out
+                     (CD68's rule leaves them out: KP1 stains mast cell granules)
     vascular         vascular cells split at the valley between their two CD31 peaks, with endothelial,
                      mural, lymphatic and macrophage gene counts per group, and each group broken down
                      by the slide's label and by the AMP transfer
@@ -304,8 +306,13 @@ def mast(slides, out, min_type_cells=200):
                            "mast_in_expressing_group": int((is_mast & pos & scored).sum()),
                            "mast_in_rest": int((is_mast & ~pos & scored).sum())})
             v = log1p0(d[col])
-            auc_rows.append({"slide": s.name, "protein": prot, "auc_with_mast": mask_auc(v, pos & scored, ~pos & scored)[0],
-                             "auc_without_mast": mask_auc(v, pos & scored & ~is_mast, ~pos & scored & ~is_mast)[0]})
+            p_, n_ = pos & scored & ~is_mast, ~pos & scored & ~is_mast       # the groups without mast cells
+            mast_ok = is_mast & np.isin(d["lin"].to_numpy(), LINEAGES)
+            auc_rows.append({"slide": s.name, "protein": prot, "scored_on": describe(prot),
+                             "auc_rule": mask_auc(v, pos & scored, ~pos & scored)[0],
+                             "auc_mast_in_expressing_group": mask_auc(v, p_ | mast_ok, n_)[0],
+                             "auc_mast_among_other_cells": mask_auc(v, p_, n_ | mast_ok)[0],
+                             "auc_mast_left_out": mask_auc(v, p_, n_)[0], "n_mast": int(mast_ok.sum())})
     write(pd.DataFrame(g_rows), out, "mast_groups.csv")
     write(pd.DataFrame(gene_rows), out, "mast_genes.csv")
     write(pd.DataFrame(rank_rows), out, "mast_rank.csv")

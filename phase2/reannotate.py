@@ -8,6 +8,8 @@ table the previous one wrote.
         --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad
     python phase2/reannotate.py --slide 100153F1S --lineage bplasma --rules v1 \
         --labels labels_tnk_v2/100153F1S/imputed_totalvi.parquet --out labels_tnk_v2_bplasma_v1 --amp ...
+    python phase2/reannotate.py --slide 100153F1S --lineage myeloid --rules v1 \
+        --labels labels_tnk_v2_bplasma_v1/100153F1S/imputed_totalvi.parquet --out labels_tnk_v2_bplasma_v1_myeloid_v1 --amp ...
 
 A round takes the slide's Leiden clusters where most cells carry the lineage's labels (xenium_leiden in
 <slide>/imputed.h5ad, from the PsA clustering step; --cluster names them instead) and subclusters
@@ -35,6 +37,20 @@ T / NK rules, in order ("low" = under half the first pass subclusters' median of
      and pDC (LILRA4, CLEC4C, IL3RA), each named Dendritic_cell. PSRGEN prompted it (three of its
      T / NK subclusters were unnamed dendritic cells under v1), so v2 has no held out replication;
      PSRGEN under v1 remains the held out result.
+
+Myeloid rules (v1, set on 100153F1S from RNA and frozen before PSRGEN; "low" as above for the broad
+myeloid set CD68, CSF1R, CD14, SPI1, CYBB, ITGAM):
+    few transcripts, proliferating                                                as above
+    mast              the PsA clustering step's mast set (KIT, HPGDS, HDC, CTSG, MS4A2, GATA2) at least 0.4
+                                                                                  -> Mast_cell
+    dendritic cells   cDC1, cDC2 or pDC (as in T / NK v2) or mature DC (LAMP3, CCL19, FSCN1) at
+                      least 0.4                                                   -> Dendritic_cell
+    myeloid genes low T cell genes at least 0.2 -> T_cell; else plasma, B, stromal or endothelial
+                      genes at least 0.4 -> that type; else -> Unassigned
+    osteoclast        ACP5, CTSK, MMP9, NFATC1, TNFRSF11A, ITGB3, CALCR at least 0.4 -> Osteoclast
+    neutrophil        CSF3R, FCGR3B, CXCR2, CXCR1 at least 0.4                     -> Neutrophil
+    monocyte          FCN1, CCR2, LILRB2, CD300E at least 0.25                     -> Monocyte
+    else                                                                          -> Macrophage
 
 B / plasma rules (v1, set on 100153F1S; PSRGEN has no B / plasma cluster, so there they act only
 through the T / NK round and the discordant step):
@@ -82,14 +98,22 @@ MARKERS = {"T": ["CD3E", "CD3G", "CD5", "CD6", "CD28", "BCL11B"], "CD4": ["CD4",
            "cDC1": ["CLEC9A", "XCR1"], "cDC2": ["CD1C", "FCER1A", "CLEC10A"], "pDC": ["LILRA4", "CLEC4C", "IL3RA"],
            # B / plasma v1
            "B_lineage": ["CD79A", "CD79B"], "plasma_genes": ["MZB1", "PRDM1", "TNFRSF17", "DERL3", "FKBP11"],
-           "B_genes": ["MS4A1", "CD19", "PAX5", "BANK1", "CD22"]}
+           "B_genes": ["MS4A1", "CD19", "PAX5", "BANK1", "CD22"],
+           # myeloid v1 (mast_genes: the PsA clustering step's mast set)
+           "myeloid_lineage": ["CD68", "CSF1R", "CD14", "SPI1", "CYBB", "ITGAM"],
+           "mac_genes": ["CD163", "MRC1", "MERTK", "MSR1", "MARCO", "SIGLEC1", "TREM2", "FOLR2", "LYVE1", "STAB1", "F13A1"],
+           "mono_genes": ["FCN1", "CCR2", "LILRB2", "CD300E"], "neut_genes": ["CSF3R", "FCGR3B", "CXCR2", "CXCR1"],
+           "osteo_genes": ["ACP5", "CTSK", "MMP9", "NFATC1", "TNFRSF11A", "ITGB3", "CALCR"],
+           "mast_genes": ["KIT", "HPGDS", "HDC", "CTSG", "MS4A2", "GATA2"], "mregDC": ["LAMP3", "CCL19", "FSCN1"]}
 OTHER_V1 = ["Plasma_cell", "B_cell", "Macrophage", "Stromal", "Endothelial", "Mast_cell"]
 DC = ["cDC1", "cDC2", "pDC"]
-NAME = {"cDC1": "Dendritic_cell", "cDC2": "Dendritic_cell", "pDC": "Dendritic_cell"}
-LINEAGE = {"tnk": "T / NK lymphoid", "bplasma": "B / plasma"}
+NAME = {"cDC1": "Dendritic_cell", "cDC2": "Dendritic_cell", "pDC": "Dendritic_cell", "plasma_genes": "Plasma_cell",
+        "B_genes": "B_cell"}
+LINEAGE = {"tnk": "T / NK lymphoid", "bplasma": "B / plasma", "myeloid": "Myeloid"}
 TYPES = {"tnk": ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "Th1", "Th17", "TRM", "gamma_delta_T_cell", "NK_cell"],
-         "bplasma": ["B_cell", "Plasma_cell"]}
-REFERENCE = {"tnk": "T", "bplasma": "B_lineage"}          # the set whose first pass median sets "low"
+         "bplasma": ["B_cell", "Plasma_cell"],
+         "myeloid": ["Macrophage", "Monocyte", "Dendritic_cell", "Neutrophil", "Mast_cell", "Osteoclast"]}
+REFERENCE = {"tnk": "T", "bplasma": "B_lineage", "myeloid": "myeloid_lineage"}   # the set whose first pass median sets "low"
 DOTPLOT = {
     "tnk": {"T": ["CD3E", "CD3G", "CD5", "CD6", "CD28", "BCL11B", "CD2", "LCK"],
             "CD4": ["CD4", "CD40LG", "TCF7", "CCR7"], "CD8": ["CD8A", "CD8B", "GZMK", "GZMB", "PRF1"],
@@ -101,7 +125,14 @@ DOTPLOT = {
     "bplasma": {"B lineage": ["CD79A", "CD79B"], "B": ["MS4A1", "CD19", "PAX5", "BANK1", "CD22", "CR2", "TNFRSF13C"],
                 "plasma": ["MZB1", "XBP1", "PRDM1", "TNFRSF17", "DERL3", "FKBP11", "CD38"],
                 "cycling": ["MKI67", "TOP2A"], "T": ["CD3E", "CD3G", "CD2"], "myeloid": ["CD68", "CD14", "CD163"],
-                "DC": ["CLEC9A", "CD1C", "LILRA4"], "stromal, vessels": ["PDGFRA", "PECAM1", "CDH5"], "mast": ["KIT"]}}
+                "DC": ["CLEC9A", "CD1C", "LILRA4"], "stromal, vessels": ["PDGFRA", "PECAM1", "CDH5"], "mast": ["KIT"]},
+    "myeloid": {"myeloid": ["CD68", "CSF1R", "CD14", "SPI1", "CYBB"],
+                "macrophage": ["CD163", "MRC1", "MERTK", "MARCO", "FOLR2", "LYVE1", "TREM2"],
+                "monocyte": ["FCN1", "CCR2", "LILRB2", "CD300E"], "neutrophil": ["CSF3R", "FCGR3B", "CXCR2"],
+                "osteoclast": ["ACP5", "CTSK", "MMP9", "NFATC1", "CALCR"],
+                "mast": ["KIT", "HPGDS", "HDC", "CTSG", "MS4A2", "GATA2"],
+                "DC": ["CLEC9A", "CD1C", "FCER1A", "LILRA4", "CLEC4C", "LAMP3"], "cycling": ["MKI67", "TOP2A"],
+                "other": ["CD3E", "MZB1", "MS4A1", "PDGFRA", "PECAM1"]}}
 
 
 def leiden_clusters(a, resolution, seed):
@@ -179,9 +210,46 @@ def label_bplasma(det, tx, min_transcripts, ref, rules="v1"):
     return pd.DataFrame(rows).set_index("subcluster")
 
 
+def label_myeloid(det, tx, min_transcripts, ref, rules="v1"):
+    """Myeloid names and rules per subcluster; ref is the broad myeloid set's (CD68, CSF1R, CD14, SPI1,
+    CYBB, ITGAM) first pass median."""
+    other_sets = ["plasma_genes", "B_genes", "Stromal", "Endothelial"]
+    rows = []
+    for sc_id, r in det.iterrows():
+        low_m = r["myeloid_lineage"] < 0.5 * ref
+        other = r[other_sets].astype(float)
+        dc = r[DC + ["mregDC"]].astype(float)
+        if tx[sc_id] < min_transcripts:
+            lab, why = "Unassigned", f"median {tx[sc_id]:.0f} transcripts"
+        elif r["prolif"] >= 0.25:
+            lab, why = "Proliferating", "MKI67, TOP2A"
+        elif r["mast_genes"] >= 0.4:
+            lab, why = "Mast_cell", "mast genes"
+        elif dc.max() >= 0.4:
+            lab, why = "Dendritic_cell", f"{dc.idxmax()} genes"
+        elif low_m and r["T"] >= 0.2:
+            lab, why = "T_cell", "T cell genes, few myeloid genes"
+        elif low_m and other.max() >= 0.4:
+            lab, why = NAME.get(other.idxmax(), other.idxmax()), f"{other.idxmax()} genes, few myeloid genes"
+        elif low_m:
+            lab, why = "Unassigned", "few myeloid genes, no other identity"
+        elif r["osteo_genes"] >= 0.4:
+            lab, why = "Osteoclast", "osteoclast genes"
+        elif r["neut_genes"] >= 0.4:
+            lab, why = "Neutrophil", "neutrophil genes"
+        elif r["mono_genes"] >= 0.25:
+            lab, why = "Monocyte", "monocyte genes"
+        else:
+            lab, why = "Macrophage", "myeloid genes"
+        rows.append({"subcluster": sc_id, "label": lab, "rule": why})
+    return pd.DataFrame(rows).set_index("subcluster")
+
+
 RULES = {"tnk": {"v1": lambda *x: label_tnk(*x, rules="v1"), "v2": lambda *x: label_tnk(*x, rules="v2")},
-         "bplasma": {"v1": lambda *x: label_bplasma(*x, rules="v1")}}
-REFINE = {"tnk": lambda det: det.index[det["NK"] >= 0.1], "bplasma": lambda det: det.index[:0]}
+         "bplasma": {"v1": lambda *x: label_bplasma(*x, rules="v1")},
+         "myeloid": {"v1": lambda *x: label_myeloid(*x, rules="v1")}}
+REFINE = {"tnk": lambda det: det.index[det["NK"] >= 0.1], "bplasma": lambda det: det.index[:0],
+          "myeloid": lambda det: det.index[:0]}
 
 
 def amp_state_names(path):
@@ -295,7 +363,9 @@ def main(argv=None):
         new_sub.to_parquet(os.path.join(out, f"{lineage}_subclusters.parquet"), index=False)
         pd.set_option("display.width", 250)
         sets = {"tnk": ["T", "NK", "CD4", "CD8", "Treg", "gd", "prolif"] + DC,
-                "bplasma": ["B_lineage", "plasma_genes", "B_genes", "T", "prolif", "Macrophage"]}[lineage]
+                "bplasma": ["B_lineage", "plasma_genes", "B_genes", "T", "prolif", "Macrophage"],
+                "myeloid": ["myeloid_lineage", "mac_genes", "mono_genes", "neut_genes", "osteo_genes", "mast_genes",
+                            "cDC2", "pDC", "T", "plasma_genes", "prolif"]}[lineage]
         show = ["n_cells", "median_transcripts", "label", "rule"] + sets + ["amp_top_states", "input_labels"]
         print(table[show].to_string())
         in_sub = new["cell_id"].isin(new_sub["cell_id"]).to_numpy()
@@ -327,7 +397,8 @@ def main(argv=None):
     lineage_of = lab.groupby("xenium_cell_type")["xenium_lineage"].agg(lambda s: s.mode()[0]).to_dict()
     lineage_of.update({"Unassigned": "Unassigned", "Proliferating": "Proliferating", "NK_cell": "T / NK lymphoid",
                        "gamma_delta_T_cell": "T / NK lymphoid", "Dendritic_cell": "Myeloid", "T_cell": "T / NK lymphoid",
-                       "B_cell": "B / plasma", "Plasma_cell": "B / plasma"})
+                       "B_cell": "B / plasma", "Plasma_cell": "B / plasma", "Macrophage": "Myeloid",
+                       "Monocyte": "Myeloid", "Neutrophil": "Myeloid", "Mast_cell": "Myeloid", "Osteoclast": "Myeloid"})
     changed = in_sub | elsewhere
     new.loc[changed, "xenium_lineage"] = new.loc[changed, "xenium_cell_type"].map(lineage_of).fillna("Unassigned")
     new.to_parquet(os.path.join(out, "imputed_totalvi.parquet"), index=False)

@@ -437,3 +437,13 @@ def test_asinh_scale_ticks_thin_out_near_zero():
         np.testing.assert_allclose(sc["v"], np.arcsinh(u / (86.0 if sc is wide else 6.5)))
     assert "10" not in wide["labels"] and "−30" not in wide["labels"] and "−100" in wide["labels"]
     assert {"10", "30", "−10"} <= set(narrow["labels"])
+
+
+def test_cd68_leaves_mast_cells_out_of_both_groups():
+    from synatlas.scoring import describe, slide_groups
+    lin = np.array(["Myeloid", "Myeloid", "Stromal", "T / NK"])
+    typ = np.array(["Macrophage", "Mast_cell", "Stromal", "T_cell"])
+    pos, scored = slide_groups("CD68", lin, typ)
+    assert pos.tolist() == [True, True, False, False] and scored.tolist() == [True, False, True, True]
+    assert slide_groups("CD14", lin, typ)[1].tolist() == [True, True, True, True]     # only CD68
+    assert describe("CD68") == "Myeloid vs other lineages, mast cells left out"

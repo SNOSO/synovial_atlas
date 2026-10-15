@@ -44,3 +44,15 @@ def test_bplasma_rules():
     assert calls == {"plasma": "Plasma_cell", "b": "B_cell", "both, b ahead": "B_cell", "neither clear": "Unassigned",
                      "t cells": "T_cell",
                      "macrophages": "Macrophage", "cycling": "Proliferating"}
+
+
+def test_myeloid_rules():
+    det, tx = frame({"mast": {"myeloid_lineage": 0.4, "mast_genes": 0.6},
+                     "pdc": {"myeloid_lineage": 0.3, "pDC": 0.7}, "mature dc": {"myeloid_lineage": 0.2, "mregDC": 0.7},
+                     "t cells": {"myeloid_lineage": 0.1, "T": 0.3}, "fibroblasts": {"myeloid_lineage": 0.1, "Stromal": 0.6},
+                     "osteoclasts": {"myeloid_lineage": 0.7, "osteo_genes": 0.7},
+                     "monocytes": {"myeloid_lineage": 0.65, "mono_genes": 0.33, "mac_genes": 0.38},
+                     "macrophages": {"myeloid_lineage": 0.7, "mac_genes": 0.6, "mono_genes": 0.05}})
+    calls = ra.label_myeloid(det, tx, 50, 0.64)["label"].to_dict()
+    assert calls == {"mast": "Mast_cell", "pdc": "Dendritic_cell", "mature dc": "Dendritic_cell", "t cells": "T_cell",
+                     "fibroblasts": "Stromal", "osteoclasts": "Osteoclast", "monocytes": "Monocyte", "macrophages": "Macrophage"}

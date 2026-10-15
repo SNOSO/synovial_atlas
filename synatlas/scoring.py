@@ -70,11 +70,18 @@ FINE = {
 }
 
 
+# slide cell types left out of a lineage rule's groups: mast cells for CD68, whose COMET clone (KP1)
+# stains mast cell granules, so they belong in neither the myeloid group nor the rest (AMP has no mast cells)
+LEFT_OUT = {"CD68": ["Mast_cell"]}
+
+
 def describe(prot):
     """The scoring rule in words, as the AUC figure labels it."""
     if prot in FINE:
         return f"{FINE[prot][0]} vs all other cells"
-    return " + ".join(PROTEINS[prot][2]) + " vs other lineages"
+    rule = " + ".join(PROTEINS[prot][2]) + " vs other lineages"
+    return rule + (", " + " and ".join(t.replace("_", " ").lower() + "s" for t in LEFT_OUT[prot]) + " left out"
+                   if prot in LEFT_OUT else "")
 
 
 def amp_groups(prot, amp_obs, amp_lin):
@@ -94,7 +101,7 @@ def slide_groups(prot, slide_lin, slide_type):
     if prot in FINE:
         _, _, types, _, unknown = FINE[prot]
         return np.isin(slide_type, types), scored & ~np.isin(slide_type, unknown)
-    return np.isin(slide_lin, PROTEINS[prot][2]), scored
+    return np.isin(slide_lin, PROTEINS[prot][2]), scored & ~np.isin(slide_type, LEFT_OUT.get(prot, []))
 
 
 ANCHOR_COLUMNS = ["pred_cell_type", "agree_cell_type", "xenium_transcript_counts"]   # the AMP transfer
