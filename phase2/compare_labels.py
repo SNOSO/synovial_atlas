@@ -1,17 +1,17 @@
 """COMET AUC per protein under two label sets for one slide, drawn side by side: each protein's AUC
 and 90% spatial block interval from two cite_vs_comet.py runs that differ only in --labels (e.g.
-the current labels and phase2/reannotate_tnk.py's cluster first T / NK labels).
+the current labels and phase2/reannotate.py's cluster first labels).
 
     python phase2/compare_labels.py --a 100153F1S/comet/cite_vs_comet_auc.csv --a-name "current labels" \
-        --b labels_v2/100153F1S/cite_vs_comet_auc.csv --b-name "cluster first T / NK labels" \
-        --title 100153F1S --out results/labels_v2/fig_auc_by_labels_100153F1S.png
+        --b labels_tnk_v2/100153F1S/cite_vs_comet_auc.csv --b-name "cluster first T / NK labels" \
+        --title 100153F1S --out results/labels_tnk_v2/fig_auc_by_labels_100153F1S.png
 
 Also writes the table beside the figure (same name, .csv): both AUCs, intervals and group sizes,
 and the change. With --labels-a, --labels-b (the two label tables) and --comet (the slide's COMET
 table), two more tables beside it:
-    _groups.csv         for the proteins scored on a cell type (CD3, CD4, CD8a, CD20, CD56), under each
-                        label set: expressing and other cells, T cells left out of both because their
-                        CD4 / CD8 subset is unknown, cells in no scored lineage, median transcripts of
+    _groups.csv         for every protein, under each label set: expressing and other cells, T cells
+                        left out of both because their CD4 / CD8 subset is unknown (CD4, CD8a), cells
+                        in no scored lineage, median transcripts of
                         each group, and the COMET AUC three ways: all scored cells, only the cells
                         scored under both label sets, and only cells in one transcript band (--band)
     _amp_agreement.csv  among cells the second set relabeled (its xenium_label_source: subcluster,
@@ -30,7 +30,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from synatlas.scoring import FINE, LINEAGES, PROTEINS, SLIDE_LINEAGE, mask_auc, slide_groups  # noqa: E402
+from synatlas.scoring import LINEAGES, PROTEINS, SLIDE_LINEAGE, mask_auc, slide_groups  # noqa: E402
 
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 TYPE_TO_AMP = {**{t: "T cell" for t in ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "Th1", "Th17", "TRM",
@@ -45,7 +45,7 @@ LABEL_COLS = ["cell_id", "xenium_cell_type", "xenium_lineage", "xenium_transcrip
 
 def groups_table(la, lb, comet_path, names, band):
     """Group sizes and three COMET AUCs per cell type rule under each label set."""
-    cols = [PROTEINS[p][1] for p in FINE]
+    cols = [PROTEINS[p][1] for p in PROTEINS]
     comet = pd.read_parquet(comet_path, columns=["cell_id"] + cols)
     sets = {}
     for name, lab in zip(names, (la, lb)):
@@ -54,7 +54,7 @@ def groups_table(la, lb, comet_path, names, band):
     ids = sets[names[0]]["cell_id"]
     assert (ids.to_numpy() == sets[names[1]]["cell_id"].to_numpy()).all()
     rows = []
-    for p in FINE:
+    for p in PROTEINS:
         masks = {}
         for name, d in sets.items():
             lin = d["xenium_lineage"].astype(str).map(SLIDE_LINEAGE).to_numpy()

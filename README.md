@@ -95,7 +95,7 @@ Check the neighbor distance percentile first: 0.5 means a slide's cells sit as c
 | Each marker's distribution by the slide's own lineages | `phase2/comet_distributions.py` |
 | Measured protein on both platforms (densities, AUC with spatial block intervals) | `phase2/cite_vs_comet.py` |
 | One protein's separation of its expressing cells from the rest on both platforms, drawn (e.g. CD3: T cells against all other cells, NK cells apart) | `phase2/marker_separation.py` |
-| Draft labels: a slide's T / NK cells re-annotated by clustering first (subclusters, marker dot plot, the AMP transfer's calls), written beside the current labels | `phase2/reannotate_tnk.py` |
+| Draft labels: one lineage at a time (T / NK, then B / plasma) re-annotated by clustering first (subclusters named from marker genes, a dot plot, the AMP transfer's calls as a check), written beside the current labels | `phase2/reannotate.py` |
 | COMET AUC per protein under two label sets | `phase2/compare_labels.py` |
 | Maps of a slide's labels: cell types or lineages under each label set, and the cells whose label changed | `phase2/label_maps.py` |
 | Imputed protein against COMET within cell types (the Phase 2 gate) | `phase2/comet_gate.py` |
