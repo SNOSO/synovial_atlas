@@ -4,12 +4,12 @@ score every cell for about 20 marker gene sets (sc.tl.score_genes) and take the 
 is labeled by clustering first, one round per lineage, and the rounds chain: a round reads the label
 table the previous one wrote.
 
-    python phase2/reannotate.py --slide 100153F1S --lineage tnk --rules v2 --out labels_tnk_v2 \
+    python phase2/reannotate.py --slide 100153F1S --lineage tnk --rules v2 --out labels/tnk_v2 \
         --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad
     python phase2/reannotate.py --slide 100153F1S --lineage bplasma --rules v1 \
-        --labels labels_tnk_v2/100153F1S/imputed_totalvi.parquet --out labels_tnk_v2_bplasma_v1 --amp ...
+        --labels labels/tnk_v2/100153F1S/imputed_totalvi.parquet --out labels/tnk_v2_bplasma_v1 --amp ...
     python phase2/reannotate.py --slide 100153F1S --lineage myeloid --rules v1 \
-        --labels labels_tnk_v2_bplasma_v1/100153F1S/imputed_totalvi.parquet --out labels_tnk_v2_bplasma_v1_myeloid_v1 --amp ...
+        --labels labels/tnk_v2_bplasma_v1/100153F1S/imputed_totalvi.parquet --out labels/tnk_v2_bplasma_v1_myeloid_v1 --amp ...
     then --lineage stromal, vascular and remaining the same way, each reading the previous round's table
 
 A round takes the slide's Leiden clusters where most cells carry the lineage's labels (xenium_leiden in

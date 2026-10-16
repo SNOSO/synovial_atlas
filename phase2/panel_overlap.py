@@ -2,7 +2,7 @@
 by the gene each one's target is encoded by, with each reference protein's Phase 1 within type
 Spearman and its rank among the 46.
 
-    python phase2/panel_overlap.py --phase1 result/spearman_by_type.csv --out results/panel_overlap
+    python phase2/panel_overlap.py --phase1 results/phase1/spearman_by_type.csv --out results/panel_overlap/panel_overlap
 
 Within type Spearman is totalVI's against measured CLR protein in held out donors, in each cell type
 that expresses the protein (Phase 1's rule), summarized by the median over those types. Writes

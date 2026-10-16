@@ -2,7 +2,7 @@
 
     python phase2/comet_gate.py --comet <slide>/comet/<name>_comet_registered.parquet \
         --imputed totalvi=<slide>/imputed_totalvi.parquet --imputed knn_mean=<slide>/imputed_knn_mean.parquet \
-        --phase1 result/spearman_by_type_wide.csv --out <slide>/gate
+        --phase1 results/phase1/spearman_by_type_wide.csv --out <slide>/gate
 
 Atlas cells only (at least --min-transcripts transcripts and agree_cell_type at least
 --min-agreement). Cell types are the transferred ones (pred_cell_type), each with at least

@@ -3,9 +3,9 @@ dropped that still look like mast cells. It never changes a label; the AUCs it r
 flagged cells three ways, as a sensitivity check.
 
     python phase2/mast_rescue.py --slide 100153F1S \
-        --labels labels_tnk_v2_bplasma_v1_myeloid_v1/100153F1S/imputed_totalvi.parquet \
-        --out labels_tnk_v2_bplasma_v1_myeloid_v1/100153F1S/mast_rescue_v1.parquet \
-        --summary results/labels_tnk_v2_bplasma_v1_myeloid_v1/mast_rescue_v1/100153F1S \
+        --labels labels/tnk_v2_bplasma_v1_myeloid_v1/100153F1S/imputed_totalvi.parquet \
+        --out labels/tnk_v2_bplasma_v1_myeloid_v1/100153F1S/mast_rescue_v1.parquet \
+        --summary results/labels/tnk_v2_bplasma_v1_myeloid_v1/mast_rescue_v1/100153F1S \
         --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad
 
 Rule v1, set on 100153F1S and frozen (the README's draft, unchanged): a per cell mast call (the

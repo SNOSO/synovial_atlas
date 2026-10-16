@@ -1,6 +1,6 @@
 """Imputed protein against COMET, before and after the calibration, one figure per run.
 
-    python phase2/calibration_figures.py --calibration <slide>/calibration_asinh_totalvi \
+    python phase2/calibration_figures.py --calibration <slide>/calibration/asinh_totalvi \
         --title "totalVI, COMET asinh background"
 
     (a compact version, e.g. for slides: --proteins CD3,CD4,CD8a,CD14,CD68,HLA-DR

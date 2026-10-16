@@ -5,7 +5,7 @@ tests whether COMET agrees with the reference's pattern of which cell types carr
 is not used to set either.
 
     python phase2/scoring_table.py --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad \
-        --out phase2/scoring_rules_v2.csv --wide results/scoring_rules_v2_wide.csv
+        --out phase2/scoring_rules_v2.csv --wide results/scoring_rules_v2/scoring_rules_v2_wide.csv
 
 Marks come from AMP's CITE-seq protein where the reference has the type (QC'd CLR, background 0;
 AMP cells take the slide type their cluster stands for, synatlas.scoring.amp_slide_type; T_cell,

@@ -5,7 +5,7 @@ for COMET, its 90% spatial block bootstrap interval (the same as cite_vs_comet.p
 
     python phase2/marker_separation.py --protein CD3 --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad \
         --slide 100153F1S --slide PSRGEN_051_023PA4 --highlight-amp NK --highlight-slide NK_cell \
-        --out results/fig_cd3_t_cells_vs_others.png
+        --out results/comet_diagnostics/fig_cd3_t_cells_vs_others.png
 
 Each --slide is a slide folder with comet/<slide>_comet_registered.parquet and imputed_totalvi.parquet.
 --highlight-amp and --highlight-slide draw one group of the other cells apart (AMP cell type, slide
