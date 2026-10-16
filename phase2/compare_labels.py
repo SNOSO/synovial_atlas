@@ -2,8 +2,8 @@
 and 90% spatial block interval from two cite_vs_comet.py runs that differ only in --labels (e.g.
 the current labels and phase2/reannotate.py's cluster first labels).
 
-    python phase2/compare_labels.py --a 100153F1S/comet/cite_vs_comet_auc.csv --a-name "current labels" \
-        --b labels/final/100153F1S/cite_vs_comet_auc.csv --b-name "cluster first, all rounds" \
+    python phase2/compare_labels.py --a 100153F1S/comet/cite_vs_comet_auc.csv --a-name "previous labels" \
+        --b labels/final/100153F1S/cite_vs_comet_auc.csv --b-name "new labels, cluster first" \
         --title 100153F1S --out labels/final/figures/fig_auc_by_labels_100153F1S.png
 
 Also writes the table beside the figure (same name, .csv): both AUCs, intervals and group sizes,

@@ -7,6 +7,9 @@ for COMET, its 90% spatial block bootstrap interval (the same as cite_vs_comet.p
         --slide 100153F1S --slide PSRGEN_051_023PA4 --highlight-amp NK --highlight-slide NK_cell \
         --out results/comet_diagnostics/fig_cd3_t_cells_vs_others.png
 
+With the final labels: --slide labels/final/100153F1S --slide labels/final/PSRGEN_051_023PA4 \
+        --out labels/final/figures/fig_cd3_t_cells_vs_others.png
+
 Each --slide is a slide folder with comet/<slide>_comet_registered.parquet and imputed_totalvi.parquet.
 --highlight-amp and --highlight-slide draw one group of the other cells apart (AMP cell type, slide
 cell types), e.g. NK cells for CD3; the AUC still counts them among the other cells. Values are as
