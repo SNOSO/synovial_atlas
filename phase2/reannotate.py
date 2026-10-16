@@ -10,6 +10,7 @@ table the previous one wrote.
         --labels labels_tnk_v2/100153F1S/imputed_totalvi.parquet --out labels_tnk_v2_bplasma_v1 --amp ...
     python phase2/reannotate.py --slide 100153F1S --lineage myeloid --rules v1 \
         --labels labels_tnk_v2_bplasma_v1/100153F1S/imputed_totalvi.parquet --out labels_tnk_v2_bplasma_v1_myeloid_v1 --amp ...
+    then --lineage stromal, vascular and remaining the same way, each reading the previous round's table
 
 A round takes the slide's Leiden clusters where most cells carry the lineage's labels (xenium_leiden in
 <slide>/imputed.h5ad, from the PsA clustering step; --cluster names them instead) and subclusters
@@ -63,6 +64,40 @@ through the T / NK round and the discordant step):
                       the B set under half of it, B_cell when the B set is at least 0.2 and the
                       plasma set under twice it, else Unassigned (neither set clear)
 
+Stromal rules (v1, set on 100153F1S and frozen before PSRGEN; "low" for the broad stromal set PDGFRA,
+PDGFRB, THY1, CDH11, CD248, CCDC80; the panel has no collagens, ACTA2 or MYH11):
+    few transcripts, proliferating                                                as above
+    fat, nerve, cartilage  adipocyte (ADIPOQ, PLIN1, PLIN4, LEP, CIDEC, LIPE), Schwann cell (SOX10, MPZ,
+                      SCN7A, L1CAM, NGFR) or cartilage (COL2A1, COMP, CHAD, COL10A1) genes at least 0.3
+                                                                -> Adipocyte, Schwann_cell, Chondrocyte
+    stromal genes low T cell genes at least 0.2 -> T_cell; else plasma, B, myeloid, mast, endothelial,
+                      lymphatic or dendritic genes at least 0.4 -> that type; else -> Unassigned
+    vessels           endothelial (PECAM1, CDH5, PLVAP, CLDN5, KDR, TIE1, ERG, CD93, EGFL7) or lymphatic
+                      (PROX1, FLT4, RELN) genes at least 0.4 and above the mural and fibroblast sets
+                      -> Endothelial, or Lymphatic_endothelial with the lymphatic set at least 0.3
+    mural             RGS5, NOTCH3, MCAM, CSPG4, KCNJ8 at least 0.3 and above the fibroblast set (PDGFRA,
+                      DPT, MFAP5, CCDC80, PI16, CD34, CXCL12, SFRP1, FAP, PRG4, CD55, POSTN, DKK3, HTRA1)
+                                                                                  -> Pericyte_SMC
+    else                                                                          -> Stromal
+Vascular rules (v1, likewise; "low" for the endothelial set):
+    few transcripts, proliferating                                                as above
+    endothelial genes low  mural genes at least 0.3 -> Pericyte_SMC; T cell genes at least 0.2 -> T_cell;
+                      else fibroblast, plasma, B, myeloid, mast, dendritic, fat, nerve or cartilage genes
+                      at least 0.4 -> that type; else -> Unassigned
+    lymphatic         PROX1, FLT4, RELN at least 0.3                              -> Lymphatic_endothelial
+    else                                                                          -> Endothelial
+Remaining rules (v1, likewise), for the clusters no round subclustered (no lineage holds most of their
+cells; mostly low quality):
+    few transcripts, proliferating                                                as above
+    mast genes at least 0.4 -> Mast_cell; fat, nerve or cartilage genes at least 0.3 -> that type;
+    dendritic genes at least 0.4 -> Dendritic_cell; T cell genes at least 0.2 -> T_cell; B genes at
+    least 0.2 and above the plasma set -> B_cell; plasma, myeloid, fibroblast, mural, endothelial or
+    lymphatic genes at least 0.4 -> that type; else -> Unassigned
+New types: Adipocyte (lineage Stromal), Schwann_cell and Chondrocyte (lineage Other, as the clustering
+step files keratinocytes; Other is not scored). They were prompted partly by PSRGEN (its CD56 positive
+NK calls turned out to be Schwann cells, and an adipocyte cluster carries pericyte labels), so on
+PSRGEN they have no held out replication.
+
 Labels of cells outside the round's clusters: cells whose label is one of the lineage's types and
 that no earlier round relabeled take their cluster's main cell type (the most common label among the
 cluster's cells of other types) and are flagged discordant. Writes <out>/<slide>/, leaving the
@@ -104,16 +139,35 @@ MARKERS = {"T": ["CD3E", "CD3G", "CD5", "CD6", "CD28", "BCL11B"], "CD4": ["CD4",
            "mac_genes": ["CD163", "MRC1", "MERTK", "MSR1", "MARCO", "SIGLEC1", "TREM2", "FOLR2", "LYVE1", "STAB1", "F13A1"],
            "mono_genes": ["FCN1", "CCR2", "LILRB2", "CD300E"], "neut_genes": ["CSF3R", "FCGR3B", "CXCR2", "CXCR1"],
            "osteo_genes": ["ACP5", "CTSK", "MMP9", "NFATC1", "TNFRSF11A", "ITGB3", "CALCR"],
-           "mast_genes": ["KIT", "HPGDS", "HDC", "CTSG", "MS4A2", "GATA2"], "mregDC": ["LAMP3", "CCL19", "FSCN1"]}
+           "mast_genes": ["KIT", "HPGDS", "HDC", "CTSG", "MS4A2", "GATA2"], "mregDC": ["LAMP3", "CCL19", "FSCN1"],
+           # stromal v1, vascular v1, remaining v1 (no collagens, ACTA2, MYH11, VWF, S100B or PLP1 on the panel)
+           "stromal_lineage": ["PDGFRA", "PDGFRB", "THY1", "CDH11", "CD248", "CCDC80"],
+           "fibro_genes": ["PDGFRA", "DPT", "MFAP5", "CCDC80", "PI16", "CD34", "CXCL12", "SFRP1", "FAP", "PRG4", "CD55",
+                           "POSTN", "DKK3", "HTRA1"],
+           "mural_genes": ["RGS5", "NOTCH3", "MCAM", "CSPG4", "KCNJ8"],
+           "vascular_lineage": ["PECAM1", "CDH5", "PLVAP", "CLDN5", "KDR", "TIE1", "ERG", "CD93", "EGFL7"],
+           "lymph_genes": ["PROX1", "FLT4", "RELN"],
+           "schwann_genes": ["SOX10", "MPZ", "SCN7A", "L1CAM", "NGFR"],
+           "adipo_genes": ["ADIPOQ", "PLIN1", "PLIN4", "LEP", "CIDEC", "LIPE"],
+           "chondro_genes": ["COL2A1", "COMP", "CHAD", "COL10A1"]}
 OTHER_V1 = ["Plasma_cell", "B_cell", "Macrophage", "Stromal", "Endothelial", "Mast_cell"]
 DC = ["cDC1", "cDC2", "pDC"]
 NAME = {"cDC1": "Dendritic_cell", "cDC2": "Dendritic_cell", "pDC": "Dendritic_cell", "plasma_genes": "Plasma_cell",
-        "B_genes": "B_cell"}
-LINEAGE = {"tnk": "T / NK lymphoid", "bplasma": "B / plasma", "myeloid": "Myeloid"}
+        "B_genes": "B_cell", "myeloid_lineage": "Macrophage", "mast_genes": "Mast_cell", "fibro_genes": "Stromal",
+        "mural_genes": "Pericyte_SMC", "vascular_lineage": "Endothelial", "lymph_genes": "Lymphatic_endothelial",
+        "schwann_genes": "Schwann_cell", "adipo_genes": "Adipocyte", "chondro_genes": "Chondrocyte"}
+LINEAGE = {"tnk": "T / NK lymphoid", "bplasma": "B / plasma", "myeloid": "Myeloid", "stromal": "Stromal",
+           "vascular": "Vascular", "remaining": None}
+# lineages of the types the rounds add (Schwann cells and chondrocytes are not synovial stroma: Other, as the
+# clustering step files keratinocytes; Other is not scored)
+NEW_TYPE_LINEAGE = {"Adipocyte": "Stromal", "Schwann_cell": "Other", "Chondrocyte": "Other"}
 TYPES = {"tnk": ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "Th1", "Th17", "TRM", "gamma_delta_T_cell", "NK_cell"],
          "bplasma": ["B_cell", "Plasma_cell"],
-         "myeloid": ["Macrophage", "Monocyte", "Dendritic_cell", "Neutrophil", "Mast_cell", "Osteoclast"]}
-REFERENCE = {"tnk": "T", "bplasma": "B_lineage", "myeloid": "myeloid_lineage"}   # the set whose first pass median sets "low"
+         "myeloid": ["Macrophage", "Monocyte", "Dendritic_cell", "Neutrophil", "Mast_cell", "Osteoclast"],
+         "stromal": ["Stromal", "Fibroblast", "Synoviocyte_FLS", "Pericyte_SMC"],
+         "vascular": ["Endothelial", "Lymphatic_endothelial"], "remaining": []}
+REFERENCE = {"tnk": "T", "bplasma": "B_lineage", "myeloid": "myeloid_lineage",     # the set whose first pass median sets "low"
+             "stromal": "stromal_lineage", "vascular": "vascular_lineage", "remaining": None}
 DOTPLOT = {
     "tnk": {"T": ["CD3E", "CD3G", "CD5", "CD6", "CD28", "BCL11B", "CD2", "LCK"],
             "CD4": ["CD4", "CD40LG", "TCF7", "CCR7"], "CD8": ["CD8A", "CD8B", "GZMK", "GZMB", "PRF1"],
@@ -132,7 +186,21 @@ DOTPLOT = {
                 "osteoclast": ["ACP5", "CTSK", "MMP9", "NFATC1", "CALCR"],
                 "mast": ["KIT", "HPGDS", "HDC", "CTSG", "MS4A2", "GATA2"],
                 "DC": ["CLEC9A", "CD1C", "FCER1A", "LILRA4", "CLEC4C", "LAMP3"], "cycling": ["MKI67", "TOP2A"],
-                "other": ["CD3E", "MZB1", "MS4A1", "PDGFRA", "PECAM1"]}}
+                "other": ["CD3E", "MZB1", "MS4A1", "PDGFRA", "PECAM1"]},
+    "stromal": {"stromal": ["PDGFRA", "PDGFRB", "THY1", "CDH11", "CD248"], "lining": ["PRG4", "CD55", "HTRA1"],
+                "sublining": ["CXCL12", "CD34", "PI16", "DPT", "MFAP5", "POSTN", "FAP"],
+                "mural": ["RGS5", "NOTCH3", "MCAM", "CSPG4", "KCNJ8"], "vessels": ["PECAM1", "CDH5", "PLVAP", "PROX1", "FLT4"],
+                "fat": ["ADIPOQ", "PLIN1", "PLIN4", "LEP"], "nerve": ["SOX10", "MPZ", "SCN7A", "NGFR", "L1CAM"],
+                "cartilage": ["COL2A1", "COMP", "CHAD"], "cycling": ["MKI67", "TOP2A"],
+                "immune": ["CD3E", "MZB1", "MS4A1", "CD68", "CD14", "KIT"]},
+    "vascular": {"endothelial": ["PECAM1", "CDH5", "PLVAP", "CLDN5", "KDR", "TIE1", "ERG", "CD93", "EGFL7"],
+                 "venular": ["SELE", "SELP"], "lymphatic": ["PROX1", "FLT4", "RELN", "LYVE1", "PDPN"],
+                 "mural": ["RGS5", "NOTCH3", "MCAM", "CSPG4", "KCNJ8"], "fibroblast": ["PDGFRA", "DPT", "CXCL12", "PRG4"],
+                 "cycling": ["MKI67", "TOP2A"], "immune": ["CD3E", "MZB1", "CD68", "CD14", "KIT"]},
+    "remaining": {"T": ["CD3E", "CD3G", "CD2"], "B, plasma": ["MS4A1", "CD79A", "MZB1"], "myeloid": ["CD68", "CD14", "CSF1R"],
+                  "mast": ["KIT", "HPGDS", "MS4A2"], "DC": ["CLEC9A", "CD1C", "LILRA4"], "stromal": ["PDGFRA", "THY1", "PRG4"],
+                  "mural": ["RGS5", "NOTCH3"], "vessels": ["PECAM1", "CDH5", "PROX1"], "fat": ["ADIPOQ", "PLIN1"],
+                  "nerve": ["SOX10", "MPZ", "SCN7A"], "cycling": ["MKI67", "TOP2A"]}}
 
 
 def leiden_clusters(a, resolution, seed):
@@ -245,11 +313,108 @@ def label_myeloid(det, tx, min_transcripts, ref, rules="v1"):
     return pd.DataFrame(rows).set_index("subcluster")
 
 
+SPECIFIC = ["adipo_genes", "schwann_genes", "chondro_genes"]      # tissue types without a lineage of their own here
+
+
+def label_stromal(det, tx, min_transcripts, ref, rules="v1"):
+    """Stromal names and rules per subcluster; ref is the broad stromal set's (PDGFRA, PDGFRB, THY1, CDH11,
+    CD248, CCDC80) first pass median."""
+    other_sets = ["plasma_genes", "B_genes", "myeloid_lineage", "mast_genes", "vascular_lineage", "lymph_genes"] + DC
+    rows = []
+    for sc_id, r in det.iterrows():
+        low_s = r["stromal_lineage"] < 0.5 * ref
+        other = r[other_sets].astype(float)
+        specific = r[SPECIFIC].astype(float)
+        vessel = max(r["vascular_lineage"], r["lymph_genes"])
+        if tx[sc_id] < min_transcripts:
+            lab, why = "Unassigned", f"median {tx[sc_id]:.0f} transcripts"
+        elif r["prolif"] >= 0.25:
+            lab, why = "Proliferating", "MKI67, TOP2A"
+        elif specific.max() >= 0.3:
+            lab, why = NAME[specific.idxmax()], f"{specific.idxmax()}"
+        elif low_s and r["T"] >= 0.2:
+            lab, why = "T_cell", "T cell genes, few stromal genes"
+        elif low_s and other.max() >= 0.4:
+            lab, why = NAME.get(other.idxmax(), other.idxmax()), f"{other.idxmax()}, few stromal genes"
+        elif low_s:
+            lab, why = "Unassigned", "few stromal genes, no other identity"
+        elif vessel >= 0.4 and vessel > max(r["mural_genes"], r["fibro_genes"]):
+            lab = "Lymphatic_endothelial" if r["lymph_genes"] >= 0.3 else "Endothelial"
+            why = "vessel genes above mural and fibroblast genes"
+        elif r["mural_genes"] >= 0.3 and r["mural_genes"] > r["fibro_genes"]:
+            lab, why = "Pericyte_SMC", "mural genes above fibroblast genes"
+        else:
+            lab, why = "Stromal", "stromal genes"
+        rows.append({"subcluster": sc_id, "label": lab, "rule": why})
+    return pd.DataFrame(rows).set_index("subcluster")
+
+
+def label_vascular(det, tx, min_transcripts, ref, rules="v1"):
+    """Vascular names and rules per subcluster; ref is the endothelial set's (PECAM1, CDH5, PLVAP, CLDN5,
+    KDR, TIE1, ERG, CD93, EGFL7) first pass median."""
+    other_sets = ["fibro_genes", "plasma_genes", "B_genes", "myeloid_lineage", "mast_genes"] + DC + SPECIFIC
+    rows = []
+    for sc_id, r in det.iterrows():
+        low_v = r["vascular_lineage"] < 0.5 * ref
+        other = r[other_sets].astype(float)
+        if tx[sc_id] < min_transcripts:
+            lab, why = "Unassigned", f"median {tx[sc_id]:.0f} transcripts"
+        elif r["prolif"] >= 0.25:
+            lab, why = "Proliferating", "MKI67, TOP2A"
+        elif low_v and r["mural_genes"] >= 0.3:
+            lab, why = "Pericyte_SMC", "mural genes, few endothelial genes"
+        elif low_v and r["T"] >= 0.2:
+            lab, why = "T_cell", "T cell genes, few endothelial genes"
+        elif low_v and other.max() >= 0.4:
+            lab, why = NAME.get(other.idxmax(), other.idxmax()), f"{other.idxmax()}, few endothelial genes"
+        elif low_v:
+            lab, why = "Unassigned", "few endothelial genes, no other identity"
+        elif r["lymph_genes"] >= 0.3:
+            lab, why = "Lymphatic_endothelial", "PROX1, FLT4, RELN"
+        else:
+            lab, why = "Endothelial", "endothelial genes"
+        rows.append({"subcluster": sc_id, "label": lab, "rule": why})
+    return pd.DataFrame(rows).set_index("subcluster")
+
+
+def label_remaining(det, tx, min_transcripts, ref=None, rules="v1"):
+    """Names for the clusters no lineage round took (no majority lineage, mostly low quality): the
+    clearest identity of any set, else Unassigned."""
+    broad = ["plasma_genes", "B_genes", "myeloid_lineage", "fibro_genes", "mural_genes", "vascular_lineage", "lymph_genes"]
+    rows = []
+    for sc_id, r in det.iterrows():
+        spec, dc, b = r[SPECIFIC].astype(float), r[DC + ["mregDC"]].astype(float), r[broad].astype(float)
+        if tx[sc_id] < min_transcripts:
+            lab, why = "Unassigned", f"median {tx[sc_id]:.0f} transcripts"
+        elif r["prolif"] >= 0.25:
+            lab, why = "Proliferating", "MKI67, TOP2A"
+        elif r["mast_genes"] >= 0.4:
+            lab, why = "Mast_cell", "mast_genes"
+        elif spec.max() >= 0.3:
+            lab, why = NAME[spec.idxmax()], f"{spec.idxmax()}"
+        elif dc.max() >= 0.4:
+            lab, why = "Dendritic_cell", f"{dc.idxmax()} genes"
+        elif r["T"] >= 0.2:
+            lab, why = "T_cell", "T cell genes"
+        elif r["B_genes"] >= 0.2 and r["B_genes"] > r["plasma_genes"]:      # the B / plasma round's B cell level
+            lab, why = "B_cell", "B genes"
+        elif b.max() >= 0.4:
+            lab, why = NAME[b.idxmax()], f"{b.idxmax()}"
+        else:
+            lab, why = "Unassigned", "no clear identity"
+        rows.append({"subcluster": sc_id, "label": lab, "rule": why})
+    return pd.DataFrame(rows).set_index("subcluster")
+
+
 RULES = {"tnk": {"v1": lambda *x: label_tnk(*x, rules="v1"), "v2": lambda *x: label_tnk(*x, rules="v2")},
          "bplasma": {"v1": lambda *x: label_bplasma(*x, rules="v1")},
-         "myeloid": {"v1": lambda *x: label_myeloid(*x, rules="v1")}}
+         "myeloid": {"v1": lambda *x: label_myeloid(*x, rules="v1")},
+         "stromal": {"v1": lambda *x: label_stromal(*x, rules="v1")},
+         "vascular": {"v1": lambda *x: label_vascular(*x, rules="v1")},
+         "remaining": {"v1": lambda *x: label_remaining(*x, rules="v1")}}
 REFINE = {"tnk": lambda det: det.index[det["NK"] >= 0.1], "bplasma": lambda det: det.index[:0],
-          "myeloid": lambda det: det.index[:0]}
+          "myeloid": lambda det: det.index[:0], "stromal": lambda det: det.index[:0],
+          "vascular": lambda det: det.index[:0], "remaining": lambda det: det.index[:0]}
 
 
 def amp_state_names(path):
@@ -301,10 +466,17 @@ def main(argv=None):
     cur = lab.set_index("cell_id")
     by_cluster = pd.crosstab(leiden, cur["xenium_lineage"].reindex(leiden.index), normalize="index")
     majority = by_cluster.idxmax(axis=1).where(by_cluster.max(axis=1) > 0.5, "no majority")
-    clusters = (sorted(majority.index[majority == lin_name], key=int) if args.cluster == "auto"
-                else [c.strip() for c in args.cluster.split(",")])
-    print(f"{name}, {lineage} rules {rules}: share of each cluster's cells with {lin_name} labels: " + ", ".join(
-        f"{c} {v:.0%}" for c, v in by_cluster.get(lin_name, pd.Series(dtype=float)).sort_values(ascending=False).head(4).items()))
+    if args.cluster != "auto":
+        clusters = [c.strip() for c in args.cluster.split(",")]
+    elif lin_name is None:                     # remaining: the clusters no round subclustered
+        src = cur["xenium_label_source"] if "xenium_label_source" in cur else pd.Series("unchanged", index=cur.index)
+        done = src.reindex(leiden.index).astype(str).str.endswith("subcluster").groupby(leiden).any()
+        clusters = sorted(done.index[~done], key=int)
+    else:
+        clusters = sorted(majority.index[majority == lin_name], key=int)
+    if lin_name is not None:
+        print(f"{name}, {lineage} rules {rules}: share of each cluster's cells with {lin_name} labels: " + ", ".join(
+            f"{c} {v:.0%}" for c, v in by_cluster.get(lin_name, pd.Series(dtype=float)).sort_values(ascending=False).head(4).items()))
     keep = leiden.index[leiden.isin(clusters)]
     print(f"{len(keep):,} cells in Leiden cluster(s) {', '.join(clusters) or 'none'}")
 
@@ -332,7 +504,7 @@ def main(argv=None):
             return pd.DataFrame({k: share[[g for g in v if g in share]].mean(axis=1) for k, v in MARKERS.items()})
 
         first = detection(sub.to_numpy())
-        ref = float(first[REFERENCE[lineage]].median())
+        ref = float(first[REFERENCE[lineage]].median()) if REFERENCE[lineage] else None
         for s in REFINE[lineage](first):
             m = (sub == s).to_numpy()
             inner = leiden_clusters(a[m].copy(), args.refine_resolution, args.seed)
@@ -365,7 +537,13 @@ def main(argv=None):
         sets = {"tnk": ["T", "NK", "CD4", "CD8", "Treg", "gd", "prolif"] + DC,
                 "bplasma": ["B_lineage", "plasma_genes", "B_genes", "T", "prolif", "Macrophage"],
                 "myeloid": ["myeloid_lineage", "mac_genes", "mono_genes", "neut_genes", "osteo_genes", "mast_genes",
-                            "cDC2", "pDC", "T", "plasma_genes", "prolif"]}[lineage]
+                            "cDC2", "pDC", "T", "plasma_genes", "prolif"],
+                "stromal": ["stromal_lineage", "fibro_genes", "mural_genes", "vascular_lineage", "lymph_genes"] + SPECIFIC
+                           + ["T", "plasma_genes", "myeloid_lineage", "prolif"],
+                "vascular": ["vascular_lineage", "lymph_genes", "mural_genes", "fibro_genes", "T", "plasma_genes",
+                             "myeloid_lineage", "prolif"],
+                "remaining": ["T", "plasma_genes", "B_genes", "myeloid_lineage", "mast_genes", "fibro_genes", "mural_genes",
+                              "vascular_lineage"] + SPECIFIC + ["prolif"]}[lineage]
         show = ["n_cells", "median_transcripts", "label", "rule"] + sets + ["amp_top_states", "input_labels"]
         print(table[show].to_string())
         in_sub = new["cell_id"].isin(new_sub["cell_id"]).to_numpy()
@@ -398,7 +576,9 @@ def main(argv=None):
     lineage_of.update({"Unassigned": "Unassigned", "Proliferating": "Proliferating", "NK_cell": "T / NK lymphoid",
                        "gamma_delta_T_cell": "T / NK lymphoid", "Dendritic_cell": "Myeloid", "T_cell": "T / NK lymphoid",
                        "B_cell": "B / plasma", "Plasma_cell": "B / plasma", "Macrophage": "Myeloid",
-                       "Monocyte": "Myeloid", "Neutrophil": "Myeloid", "Mast_cell": "Myeloid", "Osteoclast": "Myeloid"})
+                       "Monocyte": "Myeloid", "Neutrophil": "Myeloid", "Mast_cell": "Myeloid", "Osteoclast": "Myeloid",
+                       "Stromal": "Stromal", "Pericyte_SMC": "Stromal", "Endothelial": "Vascular",
+                       "Lymphatic_endothelial": "Vascular", **NEW_TYPE_LINEAGE})
     changed = in_sub | elsewhere
     new.loc[changed, "xenium_lineage"] = new.loc[changed, "xenium_cell_type"].map(lineage_of).fillna("Unassigned")
     new.to_parquet(os.path.join(out, "imputed_totalvi.parquet"), index=False)

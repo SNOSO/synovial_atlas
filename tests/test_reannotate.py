@@ -56,3 +56,25 @@ def test_myeloid_rules():
     calls = ra.label_myeloid(det, tx, 50, 0.64)["label"].to_dict()
     assert calls == {"mast": "Mast_cell", "pdc": "Dendritic_cell", "mature dc": "Dendritic_cell", "t cells": "T_cell",
                      "fibroblasts": "Stromal", "osteoclasts": "Osteoclast", "monocytes": "Monocyte", "macrophages": "Macrophage"}
+
+
+def test_stromal_vascular_and_remaining_rules():
+    det, tx = frame({"fibroblast": {"stromal_lineage": 0.5, "fibro_genes": 0.35, "mural_genes": 0.05},
+                     "pericyte": {"stromal_lineage": 0.4, "fibro_genes": 0.12, "mural_genes": 0.45},
+                     "fat": {"stromal_lineage": 0.15, "adipo_genes": 0.6},
+                     "nerve": {"stromal_lineage": 0.3, "schwann_genes": 0.5},
+                     "vessel in stroma": {"stromal_lineage": 0.3, "fibro_genes": 0.2, "mural_genes": 0.1, "vascular_lineage": 0.5},
+                     "plasma in stroma": {"stromal_lineage": 0.1, "plasma_genes": 0.6},
+                     "low depth": {"stromal_lineage": 0.1}})
+    st = ra.label_stromal(det, tx, 50, 0.4)["label"].to_dict()
+    assert st == {"fibroblast": "Stromal", "pericyte": "Pericyte_SMC", "fat": "Adipocyte", "nerve": "Schwann_cell",
+                  "vessel in stroma": "Endothelial", "plasma in stroma": "Plasma_cell", "low depth": "Unassigned"}
+    det, tx = frame({"endothelial": {"vascular_lineage": 0.55}, "lymphatic": {"vascular_lineage": 0.5, "lymph_genes": 0.6},
+                     "mural": {"vascular_lineage": 0.1, "mural_genes": 0.5}, "cycling": {"vascular_lineage": 0.5, "prolif": 0.4}})
+    vs = ra.label_vascular(det, tx, 50, 0.5)["label"].to_dict()
+    assert vs == {"endothelial": "Endothelial", "lymphatic": "Lymphatic_endothelial", "mural": "Pericyte_SMC",
+                  "cycling": "Proliferating"}
+    det, tx = frame({"mast": {"mast_genes": 0.7}, "b": {"B_genes": 0.21, "plasma_genes": 0.1}, "t": {"T": 0.25},
+                     "nothing": {"fibro_genes": 0.1}, "macrophage": {"myeloid_lineage": 0.5}})
+    rm = ra.label_remaining(det, tx, 50)["label"].to_dict()
+    assert rm == {"mast": "Mast_cell", "b": "B_cell", "t": "T_cell", "nothing": "Unassigned", "macrophage": "Macrophage"}
