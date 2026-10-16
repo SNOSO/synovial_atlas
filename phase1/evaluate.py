@@ -15,6 +15,9 @@ and writes results/phase1/ (results/phase1_<scheme>/ for other schemes):
     spearman_by_type_donor.csv    per held out donor, then the median across donors
     spearman_within_state.csv     median over states inside each cell type
     bootstrap_ci.csv              donor bootstrap CIs, including totalVI minus each baseline
+--add-run RUN scores the methods of work/<scheme>_<RUN>/ (for example cvae, from train_cvae.py) beside
+these, on the same held out cells, as extra candidates (with RUN minus totalVI in bootstrap_ci.csv), and
+writes results/phase1_<RUN>/ by default, leaving results/phase1/ as phase 1's record.
     calibration_*.csv             error by confidence decile, error retention curves
     summary.md                    headline numbers and the phase 1 gate
     fig_*.png
@@ -47,7 +50,8 @@ IMMUNE = {"T cell", "B cell", "NK", "Myeloid"}
 GATE_TYPES = ["T cell", "B cell"]
 # reference palette slots 1 to 4 (dataviz skill), fixed per method
 COLORS = {"totalvi": "#2a78d6", "state_mean": "#eb6834", "rna": "#1baf7a", "knn_mean": "#eda100",
-          "state_mean_pred": "#e87ba4"}
+          "state_mean_pred": "#e87ba4", "cvae": "#6a3d9a"}
+LABELS = {"totalvi": "totalVI", "knn_mean": "neighbor mean (totalVI latent)", "cvae": "conditional VAE"}
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
 
@@ -94,15 +98,33 @@ def main():
     ap.add_argument("--min-cells", type=int, default=50)
     ap.add_argument("--out", help="default: results/phase1 in the repo (results/phase1_<scheme> "
                                   "for schemes other than donor_k5)")
+    ap.add_argument("--add-run", default="", help="also score the methods of work/<scheme>_<this>/ (e.g. cvae)")
+    ap.add_argument("--add-methods", nargs="*", default=["cvae"], help="obsm keys of --add-run to score")
     args = ap.parse_args()
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     tag = args.scheme + (f"_{args.run}" if args.run else "")
     ftag = ("_fold" + "".join(map(str, args.folds))) if args.folds else ""
     out = args.out or os.path.join(repo, "results",
+                                   f"phase1_{args.add_run}{ftag}" if args.add_run else
                                    "phase1" + ftag if tag == "donor_k5" else f"phase1_{tag}{ftag}")
     os.makedirs(out, exist_ok=True)
 
     a, folds = load(args.work, tag, args.folds)
+    added = []
+    if args.add_run:
+        b, _ = load(args.work, f"{args.scheme}_{args.add_run}", args.folds)
+        common = a.obs_names.intersection(b.obs_names)
+        if len(common) < a.n_obs:
+            print(f"WARNING: {args.add_run} predicts {len(common):,} of the {a.n_obs:,} held out cells; scoring those only")
+            a = a[common].copy()
+        assert (b.obs["donor"].astype(str).reindex(a.obs_names) == a.obs["donor"].astype(str)).all()
+        for k in b.obsm:
+            if k.split("_")[0] in args.add_methods:
+                a.obsm[k] = pd.DataFrame(b.obsm[k], index=b.obs_names).loc[a.obs_names]
+        for m in args.add_methods:
+            METHODS.append(m)
+            CANDIDATES.append(m)
+            added.append(m)
     prots = list(a.var_names)
     truth = np.asarray(a.X, dtype=np.float64)
     preds = {m: a.obsm[m].to_numpy(dtype=np.float64) for m in METHODS}
@@ -146,7 +168,7 @@ def main():
 
     # 4. within state: the state mean is constant here by construction, so this asks
     # whether the method resolves variation that annotation cannot
-    wc = add_expr(M.grouped_spearman(truth, {m: preds[m] for m in ["totalvi", "knn_mean", "rna"]},
+    wc = add_expr(M.grouped_spearman(truth, {m: preds[m] for m in ["totalvi", "knn_mean", "rna"] + added},
                                      obs[["cell_type", "cluster_number"]].astype(str), prots,
                                      args.min_cells))
     wc.to_csv(os.path.join(out, "spearman_within_cluster.csv"), index=False)
@@ -166,7 +188,7 @@ def main():
 
     # 5. donor bootstrap CIs: each candidate against each baseline and against each other,
     # always scored on the same resampled donors
-    pairs = [(c, b) for c in CANDIDATES for b in BASELINES] + [("totalvi", "knn_mean")]
+    pairs = [(c, b) for c in CANDIDATES for b in BASELINES] + [("totalvi", "knn_mean")] + [(m, "totalvi") for m in added]
     boot = M.donor_bootstrap(truth, preds, obs["cell_type"].to_numpy(), obs["donor"].astype(str).to_numpy(),
                              prots, CANDIDATES + BASELINES, n_boot=args.n_boot, min_cells=args.min_cells,
                              pairs=pairs)
@@ -181,6 +203,10 @@ def main():
     own_conf = {"totalvi": {"posterior_sd": -scaled_sd("totalvi_sd", "totalvi")}}
     if "knn_sd" in a.obsm:
         own_conf["knn_mean"] = {"neighbor_sd": -scaled_sd("knn_sd", "knn_mean")}
+    for m in added:
+        if f"{m}_q95" in a.obsm:
+            width = np.asarray(a.obsm[f"{m}_q95"], dtype=np.float64) - np.asarray(a.obsm[f"{m}_q05"], dtype=np.float64)
+            own_conf[m] = {"interval_width": -np.nanmean(width / (np.nanstd(preds[m], axis=0) + 1e-6), axis=1)}
     cal_rows, ret_rows, share_rows = [], [], []
     for m in CANDIDATES:
         err = M.per_cell_error(truth, preds[m], obs["cell_type"].to_numpy())
@@ -235,7 +261,7 @@ def main():
     cw["encoding_gene"] = cw.protein.map(lambda p: enc.get(p) or ENCODING_GENE.get(
         a.uns.get("protein_full_name", {}).get(p, p), ""))
     cw["rna_on_panel"] = cw["rna"].notna()
-    cols = ["protein", "cell_type", "encoding_gene", "rna_on_panel", "totalvi", "knn_mean", "state_mean",
+    cols = ["protein", "cell_type", "encoding_gene", "rna_on_panel", "totalvi", "knn_mean", *added, "state_mean",
             "state_mean_pred", "rna"]
     cw = cw[[c for c in cols if c in cw.columns]].sort_values(["protein", "cell_type"])
     cw.to_csv(os.path.join(out, "summary_comet_overlap.csv"), index=False)
@@ -291,7 +317,7 @@ def method_choice(truth, preds, obs, prots, expr, wide, diffs, args):
                          vs_cluster_mean=_verdict(blo, bhi)))
     # per lineage: donors resampled once across all the lineage's cell types
     expressed = set(expr[expr].index)
-    methods = CANDIDATES + ["state_mean"]
+    methods = ["totalvi", "knn_mean", "state_mean"]          # the pick is between these two
     point, draws = M.lineage_bootstrap(truth, preds, obs["cell_type"].to_numpy(), obs["lineage"].to_numpy(),
                                        obs["donor"].astype(str).to_numpy(), prots, expressed, methods,
                                        n_boot=args.n_boot, min_cells=args.min_cells)
@@ -322,7 +348,6 @@ def gain_figure(out, gains):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    lab = {"totalvi": "totalVI", "knn_mean": "neighbor mean (totalVI latent)"}
     for ct in GATE_TYPES:
         g = gains[(gains.cell_type == ct) & (gains.baseline_name == "state_mean")]
         if g.empty:
@@ -332,11 +357,11 @@ def gain_figure(out, gains):
         fig, ax = plt.subplots(figsize=(6.4, 0.32 * len(order) + 1.4))
         setup_axes(ax)
         ax.axvline(0, color=INK2, lw=1)
-        for m, off in [("totalvi", 0.15), ("knn_mean", -0.15)]:
+        for m, off in zip(CANDIDATES, np.linspace(0.15, -0.15, len(CANDIDATES))):
             h = g[g.method == m]
             yy = h.protein.map(y).to_numpy() + off
-            ax.errorbar(h.gain, yy, xerr=[h.gain - h.ci_lo, h.ci_hi - h.gain], fmt="o", ms=5,
-                        color=COLORS[m], ecolor=COLORS[m], elinewidth=1.5, capsize=0, label=lab[m])
+            ax.errorbar(h.gain, yy, xerr=[np.maximum(h.gain - h.ci_lo, 0), np.maximum(h.ci_hi - h.gain, 0)], fmt="o", ms=5,
+                        color=COLORS[m], ecolor=COLORS[m], elinewidth=1.5, capsize=0, label=LABELS.get(m, m))
         ax.set_yticks(range(len(order)), [p.split("/")[0] for p in order], fontsize=8)
         ax.set_xlabel("Spearman gain over the annotated cluster mean (95% donor bootstrap interval)")
         ax.set_title(f"{ct}: gain over the cluster mean", loc="left", fontsize=10)
@@ -389,7 +414,7 @@ def figures(out, wide, by_ctap, cal, ret):
         fig, ax = plt.subplots(figsize=(6, 0.28 * len(w) + 1.2))
         setup_axes(ax)
         y = np.arange(len(w))
-        for k, m in enumerate(["totalvi", "state_mean", "rna"]):
+        for k, m in enumerate(["totalvi", *[c for c in CANDIDATES if c not in ("totalvi", "knn_mean")], "state_mean", "rna"]):
             ax.scatter(w[m], y, s=28, color=COLORS[m], edgecolor="white", linewidth=1,
                        label=m.replace("_", " "), zorder=3 - k * 0.1)
         ax.set_yticks(y, [p.split("/")[0] for p in w.protein], fontsize=8)
@@ -425,9 +450,9 @@ def figures(out, wide, by_ctap, cal, ret):
 
     # calibration, one figure per candidate: error by confidence decile, error after masking
     names = {"label_agreement": "label agreement", "neighbor_distance": "neighbor distance",
-             "posterior_sd": "posterior SD", "neighbor_sd": "neighbor SD"}
+             "posterior_sd": "posterior SD", "neighbor_sd": "neighbor SD", "interval_width": "interval width"}
     cols = {"label_agreement": "#2a78d6", "neighbor_distance": "#eb6834", "posterior_sd": "#1baf7a",
-            "neighbor_sd": "#1baf7a"}
+            "neighbor_sd": "#1baf7a", "interval_width": "#1baf7a"}
     for m in CANDIDATES:
         cm, rm = cal[cal.method == m], ret[ret.method == m]
         if cm.empty:
@@ -447,7 +472,7 @@ def figures(out, wide, by_ctap, cal, ret):
         axes[0].set_ylabel("Mean per cell rank error")
         axes[1].set_xlabel("Fraction of cells masked, least confident first")
         axes[1].set_ylabel("Mean error of cells kept")
-        title = "totalVI" if m == "totalvi" else "neighbor mean"
+        title = {"knn_mean": "neighbor mean"}.get(m, LABELS.get(m, m))
         axes[0].set_title(f"{title}: error by confidence", loc="left", fontsize=10)
         axes[1].set_title(f"{title}: error after masking", loc="left", fontsize=10)
         fig.tight_layout()

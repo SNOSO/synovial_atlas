@@ -1,0 +1,189 @@
+"""Stage A of the imputation model: the negative binomial and KL terms, the depth factor, the count
+calibration helpers, the inner validation and OA splits, the own gene slopes, a small fit on data
+drawn from the model itself, and evaluate.py scoring an added run."""
+import json
+import os
+import subprocess
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+from scipy.stats import nbinom, spearmanr
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from synatlas import cvae, depth, splits  # noqa: E402
+
+
+def test_nb_logpmf_matches_scipy():
+    a = torch.tensor([0.0, 3.0, 10.0, 250.0])
+    mean = torch.tensor([1.0, 2.0, 30.0, 180.0])
+    theta = torch.tensor([2.0, 5.0, 0.5, 12.0])
+    got = cvae.nb_logpmf(a, mean, theta).numpy()
+    want = nbinom.logpmf(a.numpy(), theta.numpy(), (theta / (theta + mean)).numpy())
+    assert np.allclose(got, want, atol=1e-4)
+
+
+def test_kl_closed_form_matches_monte_carlo():
+    g = torch.Generator().manual_seed(0)
+    mu_q, ls_q = torch.randn(3, generator=g), 0.3 * torch.randn(3, generator=g)
+    mu_p, ls_p = torch.randn(3, generator=g), 0.3 * torch.randn(3, generator=g)
+    z = mu_q + torch.exp(ls_q) * torch.randn(400_000, 3, generator=g)
+    logq = (-0.5 * ((z - mu_q) / torch.exp(ls_q)) ** 2 - ls_q).sum(1)
+    logp = (-0.5 * ((z - mu_p) / torch.exp(ls_p)) ** 2 - ls_p).sum(1)
+    assert abs(float((logq - logp).mean()) - float(cvae.kl_normal(mu_q, ls_q, mu_p, ls_p))) < 0.01
+
+
+def simulated_counts(n=3000, seed=0):
+    """Cells of three types, each expressing its own antibodies; every antibody has its own background
+    level (spanning two orders of magnitude) and every cell a depth factor that multiplies everything."""
+    rng = np.random.default_rng(seed)
+    n_ab = 40
+    bg = np.exp(rng.uniform(np.log(0.5), np.log(50), n_ab))
+    cell_type = rng.integers(0, 3, n)
+    expressed = np.zeros((3, n_ab), bool)
+    for t in range(3):
+        expressed[t, rng.choice(n_ab, 8, replace=False)] = True
+    ell = np.exp(rng.normal(0, 0.4, n))
+    signal = np.where(expressed[cell_type], 40 * bg.mean(), 0.0)
+    counts = rng.poisson(ell[:, None] * (bg[None] + signal))
+    return pd.DataFrame(counts.astype(float)), ell, cell_type
+
+
+def test_depth_factor_tracks_depth_not_cell_type():
+    counts, ell, cell_type = simulated_counts()
+    pools = np.where(np.arange(len(counts)) % 2 == 0, "1", "2")
+    cells, centers, offset = depth.depth_factor(counts, pools)
+    assert spearmanr(cells["ell"], ell).statistic > 0.8
+    # true depth is the same in every type, so the estimate's medians should be too
+    med = pd.Series(cells["ell"].to_numpy() / ell).groupby(cell_type).median()
+    assert med.max() / med.min() < 1.15
+    # an antibody that most cells express has no clear negative population and is left out
+    assert centers["usable"].mean() > 0.7 and np.isfinite(offset)
+
+
+def test_lower_half_median():
+    x = np.array([[5.0, 1.0, 3.0, 2.0, 9.0], [4.0, 4.0, 1.0, 0.0, 0.0]])
+    m = np.array([[1, 1, 1, 1, 1], [1, 1, 1, 0, 0]], bool)
+    # row 0: lower half of 1, 2, 3, 5, 9 is 1, 2, 3 (median 2); row 1: of 1, 4, 4 it is 1, 4 (median 2.5)
+    assert np.allclose(depth.lower_half_median(x, m), [2.0, 2.5])
+
+
+def test_crps_samples_matches_pairwise():
+    rng = np.random.default_rng(1)
+    draws = rng.poisson(5, size=(30, 4, 3)).astype(float)
+    obs = rng.poisson(5, size=(4, 3)).astype(float)
+    pair = np.abs(draws[:, None] - draws[None]).mean((0, 1)) / 2
+    want = np.abs(draws - obs[None]).mean(0) - pair
+    assert np.allclose(cvae.crps_samples(draws, obs), want)
+
+
+def toy_splits():
+    rows = []
+    for i in range(40):
+        stratum = "OA" if i >= 34 else ["A", "B", "C"][i % 3]
+        fold = -2 if stratum == "OA" else i % 5
+        rows.append({"sample": f"S{i}", "donor": f"D{i}", "stratum": stratum, "fold": fold, "n_cells": 10})
+    return splits._roles(pd.DataFrame(rows))
+
+
+def test_inner_validation_takes_a_tenth_of_training_donors_per_stratum():
+    sp = toy_splits()
+    inner = splits.inner_validation(sp, 0.1, seed=0)
+    for k in range(5):
+        r = inner[inner.fold == k]
+        val = r[r.role == "inner_val"]
+        assert len(val) == round(0.1 * (r.role.isin(["train", "inner_val"])).sum())
+        assert set(val.donor).isdisjoint(r[r.role == "test"].donor)
+        assert (r[r.role == "test"].donor.isin(sp[sp.fold == k].donor)).all()
+    assert inner.equals(splits.inner_validation(sp, 0.1, seed=0))
+    tr, va, te = splits.inner_masks(["S0", "S1", "S35"], inner, 0)
+    assert te[0] and not (tr[0] or va[0]) and (tr[2] or va[2])
+
+
+def test_deal_oa_keeps_every_other_fold():
+    sp = toy_splits()
+    oa = splits.deal_oa(sp, seed=0)
+    assert (oa.loc[oa.stratum != "OA", "fold"].to_numpy() == sp.loc[sp.stratum != "OA", "fold"].to_numpy()).all()
+    assert (oa.loc[oa.stratum == "OA", "fold"] >= 0).all()
+    assert set(oa.loc[oa.stratum == "OA", "role"]) == {"test_fold"}
+
+
+def test_own_slopes_forward_mode_matches_difference():
+    torch.manual_seed(0)
+    m = cvae.CVAE(30, 4, 1, d=3, width=12, dec_width=8, dropout=0.0)
+    m.eval()
+    u = torch.rand(6, 30)
+    a = m.own_slopes(u, [(0, 2), (3, 7)], method="jvp")
+    b = m.own_slopes(u, [(0, 2), (3, 7)], method="difference")
+    assert torch.allclose(a, b, atol=1e-4)
+
+
+def test_fit_on_data_from_the_model_recovers_ranks():
+    """RNA and protein both follow a 2 dimensional cell state; the fit, from RNA alone on held out
+    cells, should rank cells by each protein's true level."""
+    rng = np.random.default_rng(0)
+    n, n_genes, n_prot = 2400, 60, 4
+    z = rng.normal(size=(n, 2))
+    W = rng.normal(size=(2, n_genes))
+    rna = rng.poisson(np.exp(0.8 * z @ W / np.sqrt(2) + 1.0))
+    x = 30 * np.log1p(np.exp(z @ rng.normal(size=(2, n_prot)) * 1.5))
+    bg = np.full((1, n_prot), 3.0)
+    ell = np.exp(rng.normal(0, 0.2, n))
+    A = rng.negative_binomial(20, 20 / (20 + ell[:, None] * (bg + x)))
+    import scipy.sparse as sp
+    data = cvae.Data(sp.csr_matrix(rna.astype(np.float32)), A, ell, np.zeros(n, int), torch.device("cpu"))
+    unit = cvae.protein_unit(A[:2000], ell[:2000], bg)
+    model = cvae.CVAE(n_genes, n_prot, 1, d=4, width=32, dec_width=16, dropout=0.0, bg_init=bg, x_scale=unit)
+    state, hist = cvae.fit(model, data, np.arange(1800), np.arange(1800, 2000), batch_size=128, max_epochs=40,
+                           warmup=5, patience=10, s_stop=8, log=lambda *_: None)
+    model.load_state_dict(state)
+    p = cvae.predict(model, data, np.arange(2000, n), S=30, seed=0, n_iw=4)
+    rho = [spearmanr(p["median"][:, j], x[2000:, j]).statistic for j in range(n_prot)]
+    assert min(rho) > 0.6, rho
+    assert 0.6 < p["in90"].mean() <= 1.0
+    assert hist[-1]["val_pred_ll"] > hist[0]["val_pred_ll"]
+
+
+def fake_fold(path, rng, cells, methods, cvae_run=False):
+    import anndata as ad
+    prots = ["CD3", "CD19", "CD14"]
+    n = len(cells)
+    types = np.array(["T cell", "B cell", "Myeloid", "Fibroblast"])[np.arange(n) % 4]
+    truth = rng.normal(size=(n, 3)) + (types[:, None] == np.array(["T cell", "B cell", "Myeloid"])) * 2
+    obs = pd.DataFrame({"sample": [f"S{i % 6}" for i in range(n)], "donor": [f"D{i % 6}" for i in range(n)],
+                        "stratum": "A", "cell_type": types, "cluster_number": [str(i % 8) for i in range(n)],
+                        "cluster_name": "c", "CTAP": "A", "tissue_type": "Biopsy"}, index=cells)
+    if not cvae_run:
+        obs = obs.assign(agree_state=rng.random(n), knn_dist_pct=rng.random(n), pred_cell_type=types,
+                         pred_state=obs.cluster_number, agree_cell_type=rng.random(n))
+    a = ad.AnnData(X=truth.astype(np.float32), obs=obs, var=pd.DataFrame(index=pd.Index(prots, name="protein")))
+    for m in methods:
+        a.obsm[m] = pd.DataFrame((truth + rng.normal(size=truth.shape)).astype(np.float32), index=cells, columns=prots)
+    if cvae_run:
+        a.obsm["cvae_q05"] = a.obsm["cvae"] - 1
+        a.obsm["cvae_q95"] = a.obsm["cvae"] + 1
+    else:
+        a.obsm["totalvi_sd"] = pd.DataFrame(np.ones((n, 3), np.float32), index=cells, columns=prots)
+        a.obsm["knn_sd"] = a.obsm["totalvi_sd"].copy()
+        a.uns["args"] = json.dumps({"n_latent": 20})
+    os.makedirs(path, exist_ok=True)
+    a.write_h5ad(os.path.join(path, "predictions.h5ad"))
+
+
+def test_evaluate_scores_an_added_run(tmp_path):
+    rng = np.random.default_rng(0)
+    cells = [f"c{i}" for i in range(600)]
+    base = ["totalvi", "state_mean", "state_mean_pred", "knn_mean", "rna", "type_mean"]
+    fake_fold(tmp_path / "donor_k5" / "fold0", rng, cells, base)
+    fake_fold(tmp_path / "donor_k5_cvae" / "fold0", rng, cells, ["cvae"], cvae_run=True)
+    out = tmp_path / "results"
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "phase1", "evaluate.py"), "--work", str(tmp_path),
+                        "--add-run", "cvae", "--n-boot", "5", "--min-cells", "20", "--out", str(out)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-3000:]
+    boot = pd.read_csv(out / "bootstrap_ci.csv")
+    assert (boot.method == "cvae-minus-totalvi").any()
+    assert "cvae" in set(pd.read_csv(out / "spearman_by_type.csv").method)

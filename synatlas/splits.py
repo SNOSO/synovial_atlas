@@ -105,6 +105,56 @@ def leave_one_ctap_out(samples, oa="train"):
     return _roles(s)
 
 
+def inner_validation(splits, frac=0.1, seed=0):
+    """Inner validation donors inside each test fold's training set: about frac of the training
+    donor groups, taken from every stratum (OA included) in proportion to its size, seeded per
+    fold. The test folds are untouched. Returns one row per (fold, sample) with role test, train,
+    inner_val or excluded."""
+    folds = sorted(int(k) for k in splits["fold"].unique() if k >= 0)
+    rows = []
+    for k in folds:
+        train = splits[(splits.fold != k) & (splits.fold != EXCLUDED)]
+        donors = train.drop_duplicates("donor")[["donor", "stratum"]]
+        n_val = max(1, int(np.floor(frac * len(donors) + 0.5)))
+        size = donors.groupby("stratum").size().sort_index()
+        quota = size * n_val / len(donors)
+        take = np.floor(quota).astype(int)
+        extra = (quota - take).sort_values(ascending=False, kind="stable").index[:n_val - take.sum()]
+        take.loc[extra] += 1                        # largest remainders, ties in stratum order
+        rng = np.random.default_rng([seed, k])
+        val = set()
+        for stratum, grp in donors.groupby("stratum", sort=True):
+            d = grp["donor"].to_numpy().copy()
+            rng.shuffle(d)
+            val.update(d[:take[stratum]])
+        role = np.select([splits.fold.eq(k), splits.fold.eq(EXCLUDED), splits.donor.isin(val)],
+                         ["test", "excluded", "inner_val"], "train")
+        rows.append(splits[["sample", "donor", "stratum"]].assign(fold=k, role=role))
+    return pd.concat(rows, ignore_index=True)
+
+
+def inner_masks(cell_samples, inner, fold):
+    """Boolean masks over cells (train, inner validation, test) for one fold of an inner_validation table."""
+    role = inner[inner.fold == fold].set_index("sample")["role"]
+    r = pd.Series(cell_samples).astype(str).map(role).to_numpy()
+    return r == "train", r == "inner_val", r == "test"
+
+
+def deal_oa(splits, seed=0):
+    """OA donor groups dealt into the existing test folds, round robin after a seeded shuffle,
+    so held out OA donors can be scored (goal 6) while every other sample keeps its fold."""
+    s = splits.copy()
+    folds = sorted(int(k) for k in s["fold"].unique() if k >= 0)
+    oa = s["stratum"].eq("OA")
+    d = s.loc[oa, "donor"].drop_duplicates().to_numpy().copy()
+    np.random.default_rng(seed).shuffle(d)
+    s.loc[oa, "fold"] = s.loc[oa, "donor"].map({x: folds[i % len(folds)] for i, x in enumerate(d)})
+    s["fold"] = s["fold"].astype(int)
+    s = _roles(s)
+    assert (s.loc[~oa, "fold"].to_numpy() == splits.loc[~oa, "fold"].to_numpy()).all(), "a non OA fold moved"
+    return s
+
+
 def train_test_masks(cell_samples, splits, fold):
     """Boolean masks over cells for a given fold. Train only samples are always in
     training; excluded samples are in neither."""

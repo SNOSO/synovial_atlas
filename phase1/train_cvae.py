@@ -1,0 +1,239 @@
+"""Stage A of the imputation model: train the conditional VAE (synatlas/cvae.py) on one fold's
+training donors (clean CITE-seq, no simulator), stop on its inner validation donors, and predict
+the held out donors from RNA alone.
+
+    python phase1/train_cvae.py --work work/ --scheme donor_k5 --fold 0 --run-name cvae
+
+Reads, under --work: ref_panel.h5ad and splits_<scheme>_inner.csv (phase1/prepare.py and
+phase1/prepare_cvae.py), cvae_depth.csv.gz (each cell's depth factor, from its own ADT background,
+held out cells included) and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>/fold<k>/:
+    predictions.h5ad  train_fold.py's layout (X = measured CLR protein of the held out cells, the same
+                      obs and cell order): obsm cvae (median of x over S prior draws), cvae_q05 and
+                      cvae_q95; the count checks against each cell's measured ADT, from predictive
+                      counts NB(ell (bg + x_s), theta): cvae_pit (randomized PIT), cvae_in90 (inside the
+                      90% interval), cvae_width90 and cvae_crps; obs cvae_pred_ll (prior predictive log
+                      likelihood), cvae_elbo (helper sees ADT) and cvae_iw_ll (importance weighted)
+    history.csv       per epoch: training loss and its parts, the inner validation donors' prior
+                      predictive log likelihood (the stopping criterion, fixed draws) and ELBO
+    model.pt          the chosen epoch's weights and settings
+    gap.json          the prior gap check on held out donors, sizes and runtime
+    own_slopes.csv    per protein with its own gene on the panel: the share of held out cells whose
+                      prediction from RNA alone falls as the gene rises (before and after L_own)
+With --model-from RUN the model of work/<scheme>_<RUN>/fold<k>/ is loaded instead of trained, and
+--thin-profile thins the held out RNA to a Xenium slide first (the degraded stress test).
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas import cvae, io  # noqa: E402
+from synatlas.splits import inner_masks  # noqa: E402
+
+OBS = ["sample", "donor", "stratum", "cell_type", "cluster_number", "cluster_name", "CTAP", "tissue_type"]
+
+
+def log(msg, t0=[time.time()]):
+    print(f"[{time.time() - t0[0]:7.0f}s] {msg}", flush=True)
+
+
+def pick_device(name):
+    import torch
+    if name != "auto":
+        return torch.device(name)
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+
+
+def own_pairs(proteins, genes, encoding):
+    """(protein index, gene index) for the proteins whose encoding gene is on the panel, matched as
+    io.match_panel does (the current symbol, else its older one)."""
+    pos = {g: j for j, g in enumerate(genes)}
+    pairs = []
+    for i, p in enumerate(proteins):
+        g = encoding.get(p) or ""
+        g = g if g in pos else io.OLD_SYMBOL.get(g, "")
+        if g in pos:
+            pairs.append((i, pos[g]))
+    return pairs
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--scheme", default="donor_k5")
+    ap.add_argument("--fold", type=int, required=True)
+    ap.add_argument("--run-name", default="cvae")
+    ap.add_argument("--d", type=int, default=16)
+    ap.add_argument("--width", type=int, default=256)
+    ap.add_argument("--dec-width", type=int, default=128)
+    ap.add_argument("--dropout", type=float, default=0.1)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--batch-size", type=int, default=512)
+    ap.add_argument("--max-epochs", type=int, default=200)
+    ap.add_argument("--warmup", type=int, default=20, help="epochs over which beta ramps from 0 to 1")
+    ap.add_argument("--patience", type=int, default=15)
+    ap.add_argument("--s-stop", type=int, default=32, help="prior draws per inner validation cell for stopping")
+    ap.add_argument("--s-pred", type=int, default=100, help="prior draws per held out cell for predictions")
+    ap.add_argument("--n-iw", type=int, default=32, help="helper draws for the importance weighted check")
+    ap.add_argument("--hybrid", type=float, default=None, metavar="ALPHA",
+                    help="Sohn et al. hybrid objective, off by default; use only if the prior gap check asks")
+    ap.add_argument("--lambda-own", type=float, default=0.0, help="weight of L_own (0 = off)")
+    ap.add_argument("--own-k", type=int, default=8, help="proteins per batch in L_own (scaled by 39 / k)")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (Mac runs are for debugging)")
+    ap.add_argument("--inner-split", default="", help="default: <work>/splits_<scheme>_inner.csv")
+    ap.add_argument("--model-from", default="", help="load work/<scheme>_<this>/fold<k>/model.pt, no training")
+    ap.add_argument("--thin-profile", default="", help="Xenium profile .npz: thin the held out RNA first")
+    ap.add_argument("--subsample-train", type=float, default=1.0, help="debugging: keep this share of training cells")
+    ap.add_argument("--max-test-cells", type=int, default=0, help="debugging: predict at most this many held out cells")
+    args = ap.parse_args()
+
+    import anndata as ad
+    import torch
+    torch.set_float32_matmul_precision("high")
+    dev = pick_device(args.device)
+    run = f"{args.scheme}_{args.run_name}"
+    out_dir = os.path.join(args.work, run, f"fold{args.fold}")
+    os.makedirs(out_dir, exist_ok=True)
+    log(f"torch {torch.__version__}, device {dev}; writing {out_dir}")
+
+    a = ad.read_h5ad(os.path.join(args.work, "ref_panel.h5ad"))
+    proteins, genes = list(a.obsm["protein_counts"].columns), list(a.var_names)
+    inner = pd.read_csv(args.inner_split or os.path.join(args.work, f"splits_{args.scheme}_inner.csv"))
+    tr, va, te = inner_masks(a.obs["sample"], inner, args.fold)
+    donors = {k: set(a.obs.loc[m, "donor"]) for k, m in [("train", tr), ("val", va), ("test", te)]}
+    assert not (donors["train"] & donors["test"] or donors["val"] & donors["test"] or donors["train"] & donors["val"]), \
+        "donor leak across train, inner validation and test"
+    depth = pd.read_csv(os.path.join(args.work, "cvae_depth.csv.gz"), index_col=0)
+    depth.index = depth.index.astype(str)
+    ell = depth.reindex(a.obs_names.astype(str))["ell"].to_numpy()
+    assert np.isfinite(ell).all(), "cells without a depth factor"
+    bg_init = pd.read_csv(os.path.join(args.work, "cvae_bg_init.csv"), index_col=0)
+    bg_init.index = bg_init.index.astype(str)
+    pools = list(bg_init.index)
+    pool = a.obs["sequencing_pool"].astype(str).map({p: i for i, p in enumerate(pools)}).to_numpy()
+    assert not np.isnan(pool.astype(float)).any(), "a pool without a starting background"
+    rng = np.random.default_rng(args.seed)
+    tr_idx, va_idx, te_idx = (np.flatnonzero(m) for m in (tr, va, te))
+    if args.subsample_train < 1:
+        tr_idx = np.sort(rng.choice(tr_idx, int(len(tr_idx) * args.subsample_train), replace=False))
+        va_idx = np.sort(rng.choice(va_idx, int(len(va_idx) * args.subsample_train), replace=False))
+    if args.max_test_cells and len(te_idx) > args.max_test_cells:
+        te_idx = np.sort(rng.choice(te_idx, args.max_test_cells, replace=False))
+    log(f"fold {args.fold}: train {len(tr_idx):,} cells / {len(donors['train'])} donors; inner validation "
+        f"{len(va_idx):,} / {len(donors['val'])}; held out {len(te_idx):,} / {len(donors['test'])}; "
+        f"{len(genes)} genes, {len(proteins)} proteins, {len(pools)} pools")
+
+    X = a.X.tocsr().astype(np.float32)
+    A = a.obsm["protein_counts"][proteins].to_numpy(dtype=np.float32)
+    thin_report = None
+    if args.thin_profile:
+        # stress test: no training, so only the held out cells are kept, their RNA thinned
+        assert args.model_from, "--thin-profile predicts with a trained model: give --model-from"
+        from synatlas.thin import load_profile, thin_to_profile
+        prof = load_profile(args.thin_profile)
+        Xt, thin_report = thin_to_profile(X[te_idx], genes, prof, np.random.default_rng(args.seed + 1000 * args.fold))
+        data = cvae.Data(Xt, A[te_idx], ell[te_idx], pool[te_idx], dev)
+        log(f"thinned held out RNA to {prof['name']}: median counts {thin_report['median_counts_before']:.0f} -> "
+            f"{thin_report['median_counts_after']:.0f} (target {thin_report['target_median_counts']:.0f})")
+    else:
+        data = cvae.Data(X, A, ell, pool, dev)
+    rows = np.arange(len(te_idx)) if args.thin_profile else te_idx      # held out cells' rows in data
+    pairs = own_pairs(proteins, genes, dict(a.uns["encoding_gene"]))
+    log(f"{len(pairs)} proteins with their own gene on the panel (L_own)")
+
+    t0 = time.time()
+    hist = []
+    if args.model_from:
+        model, ck = cvae.load(os.path.join(args.work, f"{args.scheme}_{args.model_from}", f"fold{args.fold}", "model.pt"))
+        model = model.to(dev)
+        log(f"model loaded from {args.model_from} (epoch {ck.get('best_epoch')})")
+    else:
+        bg0 = bg_init[proteins].to_numpy(dtype=np.float32)
+        unit = cvae.protein_unit(A[tr_idx], ell[tr_idx], bg0[pool[tr_idx]])      # training cells only
+        model = cvae.CVAE(len(genes), len(proteins), len(pools), d=args.d, width=args.width,
+                          dec_width=args.dec_width, dropout=args.dropout, bg_init=bg0, x_scale=unit).to(dev)
+        log("protein units (95th percentile of background corrected counts): median "
+            f"{np.median(unit):.1f}, range {unit.min():.1f} to {unit.max():.1f}")
+        state, hist = cvae.fit(model, data, tr_idx, va_idx, lr=args.lr, batch_size=args.batch_size,
+                               max_epochs=args.max_epochs, warmup=args.warmup, patience=args.patience,
+                               s_stop=args.s_stop, hybrid=args.hybrid, lambda_own=args.lambda_own,
+                               own_pairs=pairs, own_k=args.own_k, seed=args.seed, n_iw=0, log=log)
+        model.load_state_dict(state)
+        # pools never seen in training keep the median background of the seen ones
+        seen = np.unique(pool[tr_idx])
+        unseen = np.setdiff1d(np.arange(len(pools)), seen)
+        if len(unseen):
+            with torch.no_grad():
+                med = torch.nn.functional.softplus(model.bg_raw[seen]).median(0).values
+                model.bg_raw[unseen] = cvae.inv_softplus(med).to(dev)
+            log(f"pools unseen in training, given the median background: {[pools[i] for i in unseen]}")
+        h = pd.DataFrame(hist)
+        best_epoch = int(h.loc[h.epoch >= args.warmup - 1, "val_pred_ll"].idxmax()) if len(h) else -1
+        cvae.save(model, os.path.join(out_dir, "model.pt"),
+                  {"proteins": proteins, "genes": genes, "pools": pools, "best_epoch": best_epoch,
+                   "args": vars(args)})
+        h.to_csv(os.path.join(out_dir, "history.csv"), index=False)
+    train_seconds = time.time() - t0
+
+    t1 = time.time()
+    p = cvae.predict(model, data, rows, S=args.s_pred, seed=args.seed, n_iw=args.n_iw)
+    log(f"predicted {len(te_idx):,} held out cells in {time.time() - t1:.0f}s")
+
+    q = a[te_idx]
+    out = ad.AnnData(X=q.obsm["protein_clr"][proteins].to_numpy().astype(np.float32),
+                     obs=q.obs[OBS].copy(), var=pd.DataFrame(index=pd.Index(proteins, name="protein")))
+    for k, key in [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"),
+                   ("in90", "cvae_in90"), ("width90", "cvae_width90"), ("crps", "cvae_crps")]:
+        out.obsm[key] = pd.DataFrame(np.asarray(p[k], dtype=np.float32), index=out.obs_names, columns=proteins)
+    for k in ["pred_ll", "elbo", "iw_ll"]:
+        out.obs[f"cvae_{k}"] = np.asarray(p[k], dtype=np.float32)
+    out.obs["cvae_ell"] = ell[te_idx].astype(np.float32)
+
+    # L_own check: the share of held out cells whose prediction from RNA alone falls as its own gene rises
+    model.eval()
+    sl = rows if len(rows) <= 20000 else np.sort(rng.choice(rows, 20000, replace=False))
+    slopes = []
+    for b in cvae.batches(sl, 2048):
+        u = data.get(b)[0]
+        slopes.append(model.own_slopes(u, pairs).detach().cpu().numpy())
+    slopes = np.concatenate(slopes)
+    own = pd.DataFrame({"protein": [proteins[i] for i, _ in pairs], "gene": [genes[g] for _, g in pairs],
+                        "share_negative": (slopes < 0).mean(0), "median_slope": np.median(slopes, 0)})
+    own.to_csv(os.path.join(out_dir, "own_slopes.csv"), index=False)
+
+    gap = {"fold": args.fold, "run": run, "held_out_cells": int(len(te_idx)),
+           "held_out_pred_ll": float(np.mean(p["pred_ll"])), "held_out_elbo": float(np.mean(p["elbo"])),
+           "held_out_iw_ll": float(np.mean(p["iw_ll"])), "s_pred": args.s_pred, "n_iw": args.n_iw,
+           "train_cells": int(len(tr_idx)), "inner_val_cells": int(len(va_idx)),
+           "train_donors": len(donors["train"]), "inner_val_donors": len(donors["val"]),
+           "test_donors": len(donors["test"]), "epochs": len(hist),
+           "best_epoch": (int(pd.DataFrame(hist).loc[lambda d: d.epoch >= args.warmup - 1, "val_pred_ll"].idxmax())
+                          if hist else None),
+           "train_seconds": round(train_seconds, 1), "predict_seconds": round(time.time() - t1, 1),
+           "share_negative_own_slope": float((slopes < 0).mean()), "device": str(dev),
+           "coverage90": float(np.mean(p["in90"])), "mean_crps": float(np.mean(p["crps"]))}
+    with open(os.path.join(out_dir, "gap.json"), "w") as f:
+        json.dump(gap, f, indent=1)
+    out.uns.update({"fold": args.fold, "scheme": args.scheme, "run": run, "args": json.dumps(vars(args)),
+                    "versions": {"torch": str(torch.__version__), "anndata": str(ad.__version__), "device": str(dev)},
+                    "gap": json.dumps(gap)})
+    if thin_report is not None:
+        out.uns["thinning"] = {k: (float(v) if isinstance(v, (int, float, np.floating, np.integer)) else str(v))
+                               for k, v in thin_report.items()}
+    out.write_h5ad(os.path.join(out_dir, "predictions.h5ad"))
+    log(f"held out: prior predictive log likelihood {gap['held_out_pred_ll']:.2f}, ELBO {gap['held_out_elbo']:.2f}, "
+        f"importance weighted {gap['held_out_iw_ll']:.2f}; 90% count coverage {gap['coverage90']:.3f}; "
+        f"negative own gene slopes {gap['share_negative_own_slope']:.3f}")
+    log(f"wrote {out_dir}")
+
+
+if __name__ == "__main__":
+    main()

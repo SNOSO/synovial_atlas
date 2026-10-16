@@ -44,7 +44,8 @@ def read_panel(path):
 
 
 # Current HGNC symbols used by Xenium panels -> the older symbols in the AMP reference
-# (Cell Ranger GRCh38 2020-A). Used only when the current symbol is absent.
+# (its 33,538 genes are Cell Ranger's GRCh38 3.0.0 reference, not 2020-A). Used only when the
+# current symbol is absent.
 OLD_SYMBOL = {
     "CCN1": "CYR61", "CCN2": "CTGF", "CCN3": "NOV", "CCN4": "WISP1", "CCN5": "WISP2",
     "MRTFA": "MKL1", "MRTFB": "MKL2", "SEPTIN5": "SEPT5", "SEPTIN6": "SEPT6", "SEPTIN9": "SEPT9",

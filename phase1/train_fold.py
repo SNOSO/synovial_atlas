@@ -11,6 +11,9 @@ take in phase 2. Writes work/<scheme>/fold<k>/:
                        method; obs holds mapping confidence and predicted labels
     model_ref/         trained reference model
     history.csv        training losses
+With --inner-split (splits_<scheme>_inner.csv from phase1/prepare_cvae.py) the reference model stops on
+the fold's inner validation donors instead of a random 10% of training cells, as the conditional VAE
+does (phase1/train_cvae.py); use phase 1's scvi-tools version (1.4.1) so the split is the only change.
 """
 import argparse
 import json
@@ -22,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from synatlas.splits import train_test_masks  # noqa: E402
+from synatlas.splits import inner_masks, train_test_masks  # noqa: E402
 from synatlas.transfer import impute_protein, knn_transfer  # noqa: E402
 
 
@@ -56,6 +59,9 @@ def main():
     ap.add_argument("--ref-model-from", default="",
                     help="reuse the reference model saved in work/<this>/fold<k>/model_ref instead of "
                          "training one (e.g. donor_k5); only the query mapping is redone")
+    ap.add_argument("--inner-split", default="",
+                    help="splits_<scheme>_inner.csv: stop the reference model on the fold's inner validation "
+                         "donors (the conditional VAE's split) instead of a random 10%% of training cells")
     ap.add_argument("--thin-profile", default="",
                     help="Xenium profile .npz from phase1/xenium_profile.py: thin the held out RNA to "
                          "that slide's depth and gene detection before mapping")
@@ -112,8 +118,15 @@ def main():
         model = scvi.model.TOTALVI(ref, n_latent=args.n_latent, latent_distribution="normal",
                                    use_layer_norm="both", use_batch_norm="none",
                                    n_layers_decoder=2, n_layers_encoder=2)
+        split = {}
+        if args.inner_split:
+            if scvi.__version__ != "1.4.1":
+                log(f"WARNING: scvi-tools {scvi.__version__}; phase 1 ran 1.4.1, so the split is not the only change")
+            _, val, _ = inner_masks(ref.obs["sample"], pd.read_csv(args.inner_split), args.fold)
+            split = {"external_indexing": [np.flatnonzero(~val), np.flatnonzero(val), np.array([], dtype=int)]}
+            log(f"stopping on {int(val.sum()):,} cells of {ref.obs.loc[val, 'donor'].nunique()} inner validation donors")
         model.train(max_epochs=args.max_epochs, batch_size=args.batch_size, early_stopping=True,
-                    accelerator=args.accelerator)
+                    accelerator=args.accelerator, **split)
         model.save(os.path.join(out_dir, "model_ref"), overwrite=True)
         hist = pd.concat({k: v.iloc[:, 0] for k, v in model.history.items()}, axis=1)
         log(f"reference trained, {len(model.history['elbo_train'])} epochs")
