@@ -117,8 +117,8 @@ AMP_ILC = ["NK-12", "NK-13"]
 AMP_MONOCYTE = ["M-7", "M-11"]
 AMP_DC = ["M-9", "M-10", "M-12", "M-13", "M-14"]
 # extra rows reported beside v2, each changing marks to show one choice's effect: CD3 with NK cells
-# among the negatives instead of left out; CD14 with T cells negative (the share rule leaves them out,
-# though their 21% to 23% at CLR 1 or above looks like antibody background); CD68 with stromal and
+# among the negatives instead of left out; CD14 with T cells negative (the first v2's share rule left them
+# out; with the RNA condition they are negative, so this row now matches v2); CD68 with stromal and
 # plasma cells negative (KP1 stains both inside the cell, so v2 leaves them out)
 T_TYPES = ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "gamma_delta_T_cell", "Th1", "Th17", "TRM"]
 V2_VARIANTS = {"CD3, NK cells as negative": ("CD3", {"NK_cell": "-"}),

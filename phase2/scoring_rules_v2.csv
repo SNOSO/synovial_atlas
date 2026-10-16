@@ -1,231 +1,251 @@
-protein,cell_type,mark,rule,reason,citation,amp_median,amp_share_at_least_1,amp_cells
-CD3,T_cell,+,AMP: median at least 1,"all AMP T clusters: median 2.74, 100% at 1 or above",AMP,2.7441343682053416,0.9976926185058376,94046.0
-CD4,T_cell,x,override (AMP gave +),"T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 1.45, 57% at 1 or above",,1.4536875222004384,0.566871530952938,94046.0
-CD8a,T_cell,x,override (AMP gave x),"T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 0.39, 37% at 1 or above",,0.3877684046340901,0.36623567190523787,94046.0
-CD14,T_cell,x,"AMP share rule: median at the background, 20% or more at 1 or above","all AMP T clusters: median 0.00, 22% at 1 or above",AMP,0.0,0.22230610552282926,94046.0
-CD20,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 0% at 1 or above",AMP,0.0,0.0037853816217595644,94046.0
-CD45,T_cell,+,AMP: median at least 1,"all AMP T clusters: median 4.92, 100% at 1 or above",AMP,4.9241675315016025,0.9999362014333412,94046.0
-CD56,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 13% at 1 or above",AMP,0.0,0.13422155115581735,94046.0
-CD68,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 2% at 1 or above",AMP,0.0,0.018320821725538568,94046.0
-HLA-DR,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 11% at 1 or above",AMP,0.0,0.10842566403674797,94046.0
-CD31,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 18% at 1 or above",AMP,0.0,0.17729621674499713,94046.0
-CD3,CD4_T_cell,+,AMP: median at least 1,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.75, 100% at 1 or above",AMP,2.754185712543855,0.9974532945625938,52617.0
-CD4,CD4_T_cell,+,AMP: median at least 1,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.16, 82% at 1 or above",AMP,2.1625824167945407,0.8206663245719065,52617.0
-CD8a,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above",AMP,0.0,0.13275177224091073,52617.0
-CD14,CD4_T_cell,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 23% at 1 or above",AMP,0.0,0.23003972100271775,52617.0
-CD20,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 0% at 1 or above",AMP,0.0,0.0027937738753634755,52617.0
-CD45,CD4_T_cell,+,AMP: median at least 1,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 4.90, 100% at 1 or above",AMP,4.901460940814163,0.9999429842066252,52617.0
-CD56,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above",AMP,0.0,0.13159245110895718,52617.0
-CD68,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 2% at 1 or above",AMP,0.0,0.018986259193796682,52617.0
-HLA-DR,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above",AMP,0.0,0.07731341581618108,52617.0
-CD31,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above",AMP,0.0,0.07788357374992873,52617.0
-CD3,Treg,+,AMP: median at least 1,"AMP T-8, T-9 (Tregs): median 2.82, 100% at 1 or above",AMP,2.815726566138275,0.9983600583090378,5488.0
-CD4,Treg,+,AMP: median at least 1,"AMP T-8, T-9 (Tregs): median 2.15, 88% at 1 or above",AMP,2.1484513462234114,0.8775510204081632,5488.0
-CD8a,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 8% at 1 or above",AMP,0.0,0.07835276967930029,5488.0
-CD14,Treg,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 21% at 1 or above",AMP,0.0,0.21173469387755103,5488.0
-CD20,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 0% at 1 or above",AMP,0.0,0.002551020408163265,5488.0
-CD45,Treg,+,AMP: median at least 1,"AMP T-8, T-9 (Tregs): median 4.88, 100% at 1 or above",AMP,4.881412625616241,0.9998177842565598,5488.0
-CD56,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 13% at 1 or above",AMP,0.0,0.13301749271137026,5488.0
-CD68,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 2% at 1 or above",AMP,0.0,0.015306122448979591,5488.0
-HLA-DR,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 14% at 1 or above",AMP,0.0,0.1392128279883382,5488.0
-CD31,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 3% at 1 or above",AMP,0.0,0.03279883381924198,5488.0
-CD3,CD8_T_cell,+,AMP: median at least 1,"AMP T clusters named CD8+: median 2.69, 100% at 1 or above",AMP,2.6896099563495284,0.9981983393388689,25532.0
-CD4,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 9% at 1 or above",AMP,0.0,0.0946655177816074,25532.0
-CD8a,CD8_T_cell,+,AMP: median at least 1,"AMP T clusters named CD8+: median 2.54, 91% at 1 or above",AMP,2.541014495022159,0.9137944540184866,25532.0
-CD14,CD8_T_cell,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP T clusters named CD8+: median 0.00, 21% at 1 or above",AMP,0.0,0.20899263669121104,25532.0
-CD20,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 0% at 1 or above",AMP,0.0,0.003603321322262259,25532.0
-CD45,CD8_T_cell,+,AMP: median at least 1,"AMP T clusters named CD8+: median 4.99, 100% at 1 or above",AMP,4.988438346622678,0.9999608334638884,25532.0
-CD56,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 14% at 1 or above",AMP,0.0,0.1373178756070813,25532.0
-CD68,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 2% at 1 or above",AMP,0.0,0.016998276672411092,25532.0
-HLA-DR,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 12% at 1 or above",AMP,0.0,0.118870437098543,25532.0
-CD31,CD8_T_cell,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP T clusters named CD8+: median 0.00, 34% at 1 or above",AMP,0.0,0.3367930440231866,25532.0
-CD3,gamma_delta_T_cell,+,AMP: median at least 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 3.09, 100% at 1 or above",AMP,3.091218908051119,0.998014997794442,4534.0
-CD4,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 10% at 1 or above",AMP,0.0,0.09505955006616675,4534.0
-CD8a,gamma_delta_T_cell,x,AMP: median between the background and 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.18, 23% at 1 or above",AMP,0.18302841943383097,0.23378914865460962,4534.0
-CD14,gamma_delta_T_cell,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 23% at 1 or above",AMP,0.0,0.2309219232465814,4534.0
-CD20,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 0% at 1 or above",AMP,0.0,0.0041905602117335685,4534.0
-CD45,gamma_delta_T_cell,+,AMP: median at least 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 4.91, 100% at 1 or above",AMP,4.910925935072665,1.0,4534.0
-CD56,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 14% at 1 or above",AMP,0.0,0.14181737979708867,4534.0
-CD68,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 1% at 1 or above",AMP,0.0,0.0141155712395236,4534.0
-HLA-DR,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 13% at 1 or above",AMP,0.0,0.12637847375385972,4534.0
-CD31,gamma_delta_T_cell,+,AMP: median at least 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 1.17, 53% at 1 or above; Vdelta1 cells are CD31 positive and Vdelta2 cells negative, in line with AMP's 53% at 1 or above","Poggi 2002, J Immunol, PMID 12055216",1.1715122319585918,0.5299955888839877,4534.0
-CD3,NK_cell,x,override (AMP gave -),"NK cells hold cytoplasmic CD3 epsilon without surface CD3 (more when activated), and LN10 binds CD3's cytoplasmic C-terminal region; AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 2% at 1 or above","Lanier 1992, J Immunol, PMID 1387664; Phillips 1992, J Exp Med, PMID 1372642; Chan 1995, Hum Pathol, PMID 7557948",0.0,0.018088871411718443,7629.0
-CD4,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 4% at 1 or above",AMP,0.0,0.0424695241840346,7629.0
-CD8a,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 8% at 1 or above",AMP,0.0,0.07904050334250885,7629.0
-CD14,NK_cell,x,AMP: median between the background and 1,"AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.29, 30% at 1 or above",AMP,0.2936991100128055,0.30252982042207366,7629.0
-CD20,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 0% at 1 or above",AMP,0.0,0.003014811901953074,7629.0
-CD45,NK_cell,+,AMP: median at least 1,"AMP NK clusters, ILCs (NK-12, NK-13) aside: median 4.26, 100% at 1 or above",AMP,4.264800163639084,0.9997378424433084,7629.0
-CD56,NK_cell,+,AMP: median at least 1,"AMP NK clusters, ILCs (NK-12, NK-13) aside: median 1.45, 65% at 1 or above",AMP,1.4456052098431498,0.6544763402805086,7629.0
-CD68,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 2% at 1 or above",AMP,0.0,0.020841525756979944,7629.0
-HLA-DR,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 3% at 1 or above",AMP,0.0,0.02569144055577402,7629.0
-CD31,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 19% at 1 or above",AMP,0.0,0.18914667715296893,7629.0
-CD3,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 0% at 1 or above",AMP,0.0,0.003243744207599629,21580.0
-CD4,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 2% at 1 or above",AMP,0.0,0.02075996292863763,21580.0
-CD8a,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 4% at 1 or above",AMP,0.0,0.03767377201112141,21580.0
-CD14,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 17% at 1 or above",AMP,0.0,0.1650602409638554,21580.0
-CD20,B_cell,+,AMP: median at least 1,"AMP B-0 to B-5: median 1.65, 79% at 1 or above",AMP,1.6509365210440214,0.7854031510658017,21580.0
-CD45,B_cell,+,AMP: median at least 1,"AMP B-0 to B-5: median 4.39, 100% at 1 or above",AMP,4.385312508352866,1.0,21580.0
-CD56,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 13% at 1 or above",AMP,0.0,0.131047265987025,21580.0
-CD68,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 2% at 1 or above",AMP,0.0,0.018952734012974978,21580.0
-HLA-DR,B_cell,+,AMP: median at least 1,"AMP B-0 to B-5: median 2.75, 84% at 1 or above",AMP,2.751713330583725,0.8412882298424467,21580.0
-CD31,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 7% at 1 or above",AMP,0.0,0.06978683966635774,21580.0
-CD3,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 1% at 1 or above",AMP,0.0,0.007243990780375371,9111.0
-CD4,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 2% at 1 or above",AMP,0.0,0.02392712106245198,9111.0
-CD8a,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 4% at 1 or above",AMP,0.0,0.036000439029744265,9111.0
-CD14,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 15% at 1 or above",AMP,0.0,0.15223356382394906,9111.0
-CD20,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 3% at 1 or above",AMP,0.0,0.02930523542970036,9111.0
-CD45,Plasma_cell,+,AMP: median at least 1,"AMP B-6, B-7, B-8: median 4.12, 100% at 1 or above; tissue plasma cells are CD45 bright; bone marrow plasma cells lose it as they mature","Pellat-Deceunynck 2004, Blood Cells Mol Dis, PMID 15003821; Liu 2012, J Clin Pathol, PMID 22685235",4.117532823612123,1.0,9111.0
-CD56,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 12% at 1 or above",AMP,0.0,0.12402590275491164,9111.0
-CD68,Plasma_cell,x,override (AMP gave -),"reactive plasma cells are often KP1 positive in tissue; AMP B-6, B-7, B-8: median 0.00, 2% at 1 or above","Beschorner 1999, Histol Histopathol, PMID 10425550",0.0,0.019317308747667655,9111.0
-HLA-DR,Plasma_cell,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP B-6, B-7, B-8: median 0.00, 25% at 1 or above",AMP,0.0,0.2515640434639447,9111.0
-CD31,Plasma_cell,+,AMP: median at least 1,"AMP B-6, B-7, B-8: median 4.06, 93% at 1 or above; tissue staining with another clone (JC70) found CD31 only on occasional bone marrow plasma cells","Parums 1990, J Clin Pathol, PMID 2212067",4.058206796743725,0.9329382065634947,9111.0
-CD3,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 2% at 1 or above",AMP,0.0,0.0217455417707084,50861.0
-CD4,Macrophage,x,override (AMP gave x),"monocytes and macrophages carry CD4, much of it inside the cell, at lower levels than T cells; AMP M-0 to M-6, M-8: median 0.00, 22% at 1 or above","Wood 1983, J Immunol, PMID 6408171; Filion 1990, J Immunol Methods, PMID 1703191; Kazazi 1989, J Gen Virol, PMID 2677236",0.0,0.21682625194156624,50861.0
-CD8a,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 2% at 1 or above",AMP,0.0,0.015021332651737088,50861.0
-CD14,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 2.18, 83% at 1 or above",AMP,2.1847859504796654,0.8335070092998564,50861.0
-CD20,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 0% at 1 or above",AMP,0.0,0.001966143017243074,50861.0
-CD45,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 4.34, 99% at 1 or above",AMP,4.338803877017182,0.9930005308586146,50861.0
-CD56,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 5% at 1 or above",AMP,0.0,0.048858653978490395,50861.0
-CD68,Macrophage,+,override (AMP gave x),"lysosomal pan macrophage protein; CITE-seq reads only its surface share (about 4% on THP-1 cells); AMP M-0 to M-6, M-8: median 0.67, 44% at 1 or above","Holness 1993, Blood, PMID 7680921; Ramprasad 1996, PNAS, PMID 8962141; Pulford 1989, J Clin Pathol, PMID 2654191",0.6701502365815788,0.43646408839779005,50861.0
-HLA-DR,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 4.33, 97% at 1 or above",AMP,4.326789726797731,0.9710780362163544,50861.0
-CD31,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 2.59, 87% at 1 or above; CD31 positive macrophages are common in tissue","McKenney 2001, Am J Surg Pathol, PMID 11688576",2.5902193443247943,0.8710800023593717,50861.0
-CD3,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 2% at 1 or above",AMP,0.0,0.021735350373848026,11502.0
-CD4,Monocyte,x,override (AMP gave -),"monocytes and macrophages carry CD4, much of it inside the cell, at lower levels than T cells; AMP M-7, M-11: median 0.00, 9% at 1 or above","Wood 1983, J Immunol, PMID 6408171; Filion 1990, J Immunol Methods, PMID 1703191; Kazazi 1989, J Gen Virol, PMID 2677236",0.0,0.09207094418362025,11502.0
-CD8a,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 2% at 1 or above",AMP,0.0,0.0231264127977743,11502.0
-CD14,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 1.81, 77% at 1 or above",AMP,1.8143702091679752,0.773169883498522,11502.0
-CD20,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 0% at 1 or above",AMP,0.0,0.00165188662841245,11502.0
-CD45,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 4.61, 100% at 1 or above",AMP,4.613062353893804,0.9994783515910276,11502.0
-CD56,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 10% at 1 or above",AMP,0.0,0.10389497478699357,11502.0
-CD68,Monocyte,+,override (AMP gave -),"lysosomal pan macrophage protein; CITE-seq reads only its surface share (about 4% on THP-1 cells); AMP M-7, M-11: median 0.00, 12% at 1 or above","Holness 1993, Blood, PMID 7680921; Ramprasad 1996, PNAS, PMID 8962141; Pulford 1989, J Clin Pathol, PMID 2654191",0.0,0.12310902451747523,11502.0
-HLA-DR,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 2.70, 81% at 1 or above",AMP,2.701834817747126,0.8116849243609807,11502.0
-CD31,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 2.85, 91% at 1 or above",AMP,2.8458882633575584,0.9121022430881586,11502.0
-CD3,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 6% at 1 or above",AMP,0.0,0.05644811115935736,13818.0
-CD4,Dendritic_cell,x,AMP: median between the background and 1,"AMP M-9, M-10, M-12, M-13, M-14: median 0.43, 34% at 1 or above",AMP,0.4295725009284664,0.3366623245042698,13818.0
-CD8a,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 4% at 1 or above",AMP,0.0,0.044941380807642206,13818.0
-CD14,Dendritic_cell,x,AMP: median between the background and 1,"AMP M-9, M-10, M-12, M-13, M-14: median 0.56, 40% at 1 or above",AMP,0.5575154243167582,0.4030250398031553,13818.0
-CD20,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 1% at 1 or above",AMP,0.0,0.0060790273556231,13818.0
-CD45,Dendritic_cell,+,AMP: median at least 1,"AMP M-9, M-10, M-12, M-13, M-14: median 4.46, 100% at 1 or above",AMP,4.461711817388844,0.9983355044145318,13818.0
-CD56,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 11% at 1 or above",AMP,0.0,0.10652771746996671,13818.0
-CD68,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 10% at 1 or above",AMP,0.0,0.09972499638153133,13818.0
-HLA-DR,Dendritic_cell,+,AMP: median at least 1,"AMP M-9, M-10, M-12, M-13, M-14: median 3.61, 97% at 1 or above",AMP,3.6125936682316393,0.9719206831668837,13818.0
-CD31,Dendritic_cell,+,AMP: median at least 1,"AMP M-9, M-10, M-12, M-13, M-14: median 2.31, 82% at 1 or above",AMP,2.306182405710035,0.8151686206397453,13818.0
-CD3,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 2% at 1 or above",AMP,0.0,0.023477556894845732,77819.0
-CD4,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 3% at 1 or above",AMP,0.0,0.033025353705393286,77819.0
-CD8a,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 4% at 1 or above",AMP,0.0,0.03860239787198499,77819.0
-CD14,Stromal,x,AMP: median between the background and 1,"AMP F clusters: median 0.47, 35% at 1 or above",AMP,0.4744246085302277,0.3496061373186497,77819.0
-CD20,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 0% at 1 or above",AMP,0.0,0.002994127398193243,77819.0
-CD45,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 16% at 1 or above",AMP,0.0,0.16210694046441101,77819.0
-CD56,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 16% at 1 or above; no tissue source for CD56 on synovial fibroblasts; nerves and non-myelinating Schwann cells, inside the Stromal label, carry it","Mechtersheimer 1991, Cancer Res, PMID 1705171; Pestronk 2023, Neuropathol Appl Neurobiol, PMID 36868780",0.0,0.15595163134967038,77819.0
-CD68,Stromal,x,override (AMP gave -),"KP1 also stains synovial fibroblasts, inside the cell; AMP F clusters: median 0.00, 20% at 1 or above","Kunisch 2004, Ann Rheum Dis, PMID 15194571",0.0,0.19919299913902774,77819.0
-HLA-DR,Stromal,x,override (AMP gave -),"HLA-DR high sublining fibroblasts are expanded in RA (AMP's F-5, CD74-high); AMP's share at 1 or above, 19%, sits just under the share rule; AMP F clusters: median 0.00, 19% at 1 or above","Zhang 2019, Nat Immunol, PMID 31061532; Zhang 2023, Nature, PMID 37938773",0.0,0.19218956810033538,77819.0
-CD31,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 5% at 1 or above",AMP,0.0,0.048561405312327326,77819.0
-CD3,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 4% at 1 or above",AMP,0.0,0.041474654377880185,1736.0
-CD4,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 8% at 1 or above",AMP,0.0,0.08237327188940093,1736.0
-CD8a,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 6% at 1 or above",AMP,0.0,0.05587557603686636,1736.0
-CD14,Pericyte_SMC,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP Mu-0: median 0.00, 25% at 1 or above",AMP,0.0,0.25,1736.0
-CD20,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 0% at 1 or above",AMP,0.0,0.004608294930875576,1736.0
-CD45,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 14% at 1 or above",AMP,0.0,0.14112903225806453,1736.0
-CD56,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 17% at 1 or above",AMP,0.0,0.17108294930875576,1736.0
-CD68,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 5% at 1 or above",AMP,0.0,0.05184331797235023,1736.0
-HLA-DR,Pericyte_SMC,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP Mu-0: median 0.00, 24% at 1 or above",AMP,0.0,0.2390552995391705,1736.0
-CD31,Pericyte_SMC,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP Mu-0: median 0.00, 28% at 1 or above",AMP,0.0,0.27764976958525345,1736.0
-CD3,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 1% at 1 or above",AMP,0.0,0.010309696797499695,24637.0
-CD4,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 1% at 1 or above",AMP,0.0,0.010634411657263466,24637.0
-CD8a,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 2% at 1 or above",AMP,0.0,0.015586313268660957,24637.0
-CD14,Endothelial,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP E-0 to E-3: median 0.00, 27% at 1 or above",AMP,0.0,0.2672809189430531,24637.0
-CD20,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 0% at 1 or above",AMP,0.0,0.0019076998011121483,24637.0
-CD45,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 5% at 1 or above",AMP,0.0,0.0491131225392702,24637.0
-CD56,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 8% at 1 or above",AMP,0.0,0.0845476316109916,24637.0
-CD68,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 3% at 1 or above",AMP,0.0,0.028128424727036572,24637.0
-HLA-DR,Endothelial,+,AMP: median at least 1,"AMP E-0 to E-3: median 1.93, 64% at 1 or above",AMP,1.9268557803240292,0.6422454032552665,24637.0
-CD31,Endothelial,+,AMP: median at least 1,"AMP E-0 to E-3: median 5.71, 100% at 1 or above",AMP,5.712745920820072,0.9998782319275886,24637.0
-CD3,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 1% at 1 or above",AMP,0.0,0.007389162561576354,406.0
-CD4,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 2% at 1 or above",AMP,0.0,0.019704433497536946,406.0
-CD8a,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 1% at 1 or above",AMP,0.0,0.014778325123152709,406.0
-CD14,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 16% at 1 or above",AMP,0.0,0.15763546798029557,406.0
-CD20,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 0% at 1 or above",AMP,0.0,0.0024630541871921183,406.0
-CD45,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 4% at 1 or above",AMP,0.0,0.03694581280788178,406.0
-CD56,Lymphatic_endothelial,x,"AMP share rule: median at the background, 20% or more at 1 or above","AMP E-4: median 0.00, 22% at 1 or above",AMP,0.0,0.22167487684729065,406.0
-CD68,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 1% at 1 or above",AMP,0.0,0.014778325123152709,406.0
-HLA-DR,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 9% at 1 or above",AMP,0.0,0.08620689655172414,406.0
-CD31,Lymphatic_endothelial,+,AMP: median at least 1,"AMP E-4: median 4.69, 100% at 1 or above",AMP,4.692755676638875,0.9950738916256158,406.0
-CD3,Th1,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.75, 100% at 1 or above",AMP,2.754185712543855,0.9974532945625938,52617.0
-CD4,Th1,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.16, 82% at 1 or above",AMP,2.1625824167945407,0.8206663245719065,52617.0
-CD8a,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above",AMP,0.0,0.13275177224091073,52617.0
-CD14,Th1,x,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 23% at 1 or above",AMP,0.0,0.23003972100271775,52617.0
-CD20,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 0% at 1 or above",AMP,0.0,0.0027937738753634755,52617.0
-CD45,Th1,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 4.90, 100% at 1 or above",AMP,4.901460940814163,0.9999429842066252,52617.0
-CD56,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above",AMP,0.0,0.13159245110895718,52617.0
-CD68,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 2% at 1 or above",AMP,0.0,0.018986259193796682,52617.0
-HLA-DR,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above",AMP,0.0,0.07731341581618108,52617.0
-CD31,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above",AMP,0.0,0.07788357374992873,52617.0
-CD3,Th17,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.75, 100% at 1 or above",AMP,2.754185712543855,0.9974532945625938,52617.0
-CD4,Th17,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.16, 82% at 1 or above",AMP,2.1625824167945407,0.8206663245719065,52617.0
-CD8a,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above",AMP,0.0,0.13275177224091073,52617.0
-CD14,Th17,x,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 23% at 1 or above",AMP,0.0,0.23003972100271775,52617.0
-CD20,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 0% at 1 or above",AMP,0.0,0.0027937738753634755,52617.0
-CD45,Th17,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 4.90, 100% at 1 or above",AMP,4.901460940814163,0.9999429842066252,52617.0
-CD56,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above",AMP,0.0,0.13159245110895718,52617.0
-CD68,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 2% at 1 or above",AMP,0.0,0.018986259193796682,52617.0
-HLA-DR,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above",AMP,0.0,0.07731341581618108,52617.0
-CD31,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above",AMP,0.0,0.07788357374992873,52617.0
-CD3,TRM,+,as T_cell,"all AMP T clusters: median 2.74, 100% at 1 or above",AMP,2.7441343682053416,0.9976926185058376,94046.0
-CD4,TRM,x,as T_cell,"T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 1.45, 57% at 1 or above",,1.4536875222004384,0.566871530952938,94046.0
-CD8a,TRM,x,as T_cell,"T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 0.39, 37% at 1 or above",,0.3877684046340901,0.36623567190523787,94046.0
-CD14,TRM,x,as T_cell,"all AMP T clusters: median 0.00, 22% at 1 or above",AMP,0.0,0.22230610552282926,94046.0
-CD20,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 0% at 1 or above",AMP,0.0,0.0037853816217595644,94046.0
-CD45,TRM,+,as T_cell,"all AMP T clusters: median 4.92, 100% at 1 or above",AMP,4.9241675315016025,0.9999362014333412,94046.0
-CD56,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 13% at 1 or above",AMP,0.0,0.13422155115581735,94046.0
-CD68,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 2% at 1 or above",AMP,0.0,0.018320821725538568,94046.0
-HLA-DR,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 11% at 1 or above",AMP,0.0,0.10842566403674797,94046.0
-CD31,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 18% at 1 or above",AMP,0.0,0.17729621674499713,94046.0
-CD3,Mast_cell,-,literature (not in AMP),mast cells lack CD3,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Beil 1998, Exp Hematol, PMID 9472805",,,
-CD4,Mast_cell,-,literature (not in AMP),tissue mast cells lack CD4 (mast cell progenitors carry a little),"Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Beil 1998, Exp Hematol, PMID 9472805",,,
-CD8a,Mast_cell,x,literature (not in AMP),no source found,,,,
-CD14,Mast_cell,-,literature (not in AMP),mast cells lack CD14,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Beil 1998, Exp Hematol, PMID 9472805",,,
-CD20,Mast_cell,-,literature (not in AMP),mast cells lack CD20,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Li 1996, Mod Pathol, PMID 8902835",,,
-CD45,Mast_cell,+,literature (not in AMP),mast cells are CD45 positive,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Ghannadan 1998, J Invest Dermatol, PMID 9764855",,,
-CD56,Mast_cell,x,literature (not in AMP),no source found,,,,
-CD68,Mast_cell,x,literature (not in AMP),KP1 stains mast cell granules,"Horny 1990, J Clin Pathol, PMID 2212064; Horny 1993, Hum Pathol, PMID 8491475",,,
-HLA-DR,Mast_cell,-,literature (not in AMP),normal mast cells lack HLA-DR (interferon gamma can induce it),"Escribano 1998, Anal Cell Pathol, PMID 9699944",,,
-CD31,Mast_cell,-,literature (not in AMP),tissue mast cells lack CD31,"Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Jordan 2001, Hum Pathol, PMID 11381374",,,
-CD3,Neutrophil,x,literature (not in AMP),no source found,,,,
-CD4,Neutrophil,x,literature (not in AMP),CD4 on neutrophils in a minority of donors,"Biswas 2003, Blood, PMID 12531788",,,
-CD8a,Neutrophil,x,literature (not in AMP),no source found,,,,
-CD14,Neutrophil,x,literature (not in AMP),neutrophils carry little CD14 (about 3% of a monocyte's),"Antal-Szalmas 1997, J Leukoc Biol, PMID 9201263",,,
-CD20,Neutrophil,x,literature (not in AMP),no source found,,,,
-CD45,Neutrophil,+,literature (not in AMP),CD45 is on all nucleated blood forming cells,"Hermiston 2003, Annu Rev Immunol, PMID 12414720",,,
-CD56,Neutrophil,x,literature (not in AMP),no source found,,,,
-CD68,Neutrophil,x,literature (not in AMP),KP1 stains a subset of neutrophil primary granules,"Saito 1991, Am J Pathol, PMID 1719819; Pulford 1989, J Clin Pathol, PMID 2654191",,,
-HLA-DR,Neutrophil,x,literature (not in AMP),"fresh neutrophils lack surface class II, but RA synovial fluid neutrophils hold class II inside the cell, which TAL 1B5's intracellular epitope can reach","Cross 2003, Arthritis Rheum, PMID 14558085; Gosselin 1993, J Immunol, PMID 8335942",,,
-CD31,Neutrophil,+,literature (not in AMP),neutrophils carry CD31,"Stockinger 1990, J Immunol, PMID 1700999; Parums 1990, J Clin Pathol, PMID 2212067; Newman 1990, Science, PMID 1690453",,,
-CD3,Osteoclast,x,literature (not in AMP),no source found,,,,
-CD4,Osteoclast,x,literature (not in AMP),no source found,,,,
-CD8a,Osteoclast,x,literature (not in AMP),no source found,,,,
-CD14,Osteoclast,-,literature (not in AMP),osteoclasts lose CD14,"Athanasou 1990, J Clin Pathol, PMID 2266187; Maggiani 2011, J Clin Pathol, PMID 21561891",,,
-CD20,Osteoclast,x,literature (not in AMP),no source found,,,,
-CD45,Osteoclast,+,literature (not in AMP),osteoclasts are CD45 positive,"Athanasou 1990, J Clin Pathol, PMID 2266187; Athanasou 1991, J Clin Pathol, PMID 1890200",,,
-CD56,Osteoclast,x,literature (not in AMP),no source found,,,,
-CD68,Osteoclast,+,literature (not in AMP),osteoclasts stain with KP1,"Athanasou 1991, J Clin Pathol, PMID 1890200",,,
-HLA-DR,Osteoclast,-,literature (not in AMP),"osteoclasts lack HLA-DR, by TAL 1B5 among others","Athanasou 1991, J Clin Pathol, PMID 1890200; Doussis 1992, J Clin Pathol, PMID 1597517; Maggiani 2011, J Clin Pathol, PMID 21561891",,,
-CD31,Osteoclast,x,literature (not in AMP),one indirect source (absent from a table of osteoclast antigens),"Athanasou 1990, J Clin Pathol, PMID 2266187",,,
-CD3,Proliferating,x,no single identity,,,,,
-CD4,Proliferating,x,no single identity,,,,,
-CD8a,Proliferating,x,no single identity,,,,,
-CD14,Proliferating,x,no single identity,,,,,
-CD20,Proliferating,x,no single identity,,,,,
-CD45,Proliferating,x,no single identity,,,,,
-CD56,Proliferating,x,no single identity,,,,,
-CD68,Proliferating,x,no single identity,,,,,
-HLA-DR,Proliferating,x,no single identity,,,,,
-CD31,Proliferating,x,no single identity,,,,,
-CD3,Unassigned,x,no single identity,,,,,
-CD4,Unassigned,x,no single identity,,,,,
-CD8a,Unassigned,x,no single identity,,,,,
-CD14,Unassigned,x,no single identity,,,,,
-CD20,Unassigned,x,no single identity,,,,,
-CD45,Unassigned,x,no single identity,,,,,
-CD56,Unassigned,x,no single identity,,,,,
-CD68,Unassigned,x,no single identity,,,,,
-HLA-DR,Unassigned,x,no single identity,,,,,
-CD31,Unassigned,x,no single identity,,,,,
+protein,cell_type,mark,rule,reason,citation,amp_median,amp_share_at_least_1,amp_rna_detection,amp_main_type,amp_main_rna_detection,rna_supported,amp_cells
+CD3,T_cell,+,AMP: median at least 1,"all AMP T clusters: median 2.74, 100% at 1 or above; CD3E RNA in 87% (main type gamma_delta_T_cell: 87%)",AMP,2.7441343682053416,0.9976926185058376,0.8674478446717564,gamma_delta_T_cell,0.8698720776356418,True,94046.0
+CD3,CD4_T_cell,+,AMP: median at least 1,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.75, 100% at 1 or above; CD3E RNA in 87% (main type gamma_delta_T_cell: 87%)",AMP,2.754185712543855,0.9974532945625938,0.8670961856434233,gamma_delta_T_cell,0.8698720776356418,True,52617.0
+CD3,Treg,+,AMP: median at least 1,"AMP T-8, T-9 (Tregs): median 2.82, 100% at 1 or above; CD3E RNA in 86% (main type gamma_delta_T_cell: 87%)",AMP,2.815726566138275,0.9983600583090378,0.8618804664723032,gamma_delta_T_cell,0.8698720776356418,True,5488.0
+CD3,CD8_T_cell,+,AMP: median at least 1,"AMP T clusters named CD8+: median 2.69, 100% at 1 or above; CD3E RNA in 88% (main type gamma_delta_T_cell: 87%)",AMP,2.6896099563495284,0.9981983393388689,0.8843020523264923,gamma_delta_T_cell,0.8698720776356418,True,25532.0
+CD3,gamma_delta_T_cell,+,AMP: median at least 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 3.09, 100% at 1 or above; CD3E RNA in 87% (main type gamma_delta_T_cell: 87%)",AMP,3.091218908051119,0.998014997794442,0.8698720776356418,gamma_delta_T_cell,0.8698720776356418,True,4534.0
+CD3,NK_cell,x,"manual override, inside the cell (AMP gave -)","NK cells hold cytoplasmic CD3 epsilon without surface CD3 (more when activated), and LN10 binds CD3's cytoplasmic C-terminal region; AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 2% at 1 or above; CD3E RNA in 37% (main type gamma_delta_T_cell: 87%)","Lanier 1992, J Immunol, PMID 1387664; Phillips 1992, J Exp Med, PMID 1372642; Chan 1995, Hum Pathol, PMID 7557948",0.0,0.018088871411718443,0.37265696683706906,gamma_delta_T_cell,0.8698720776356418,True,7629.0
+CD3,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 0% at 1 or above; CD3E RNA in 2% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.003243744207599629,0.017006487488415198,gamma_delta_T_cell,0.8698720776356418,False,21580.0
+CD3,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 1% at 1 or above; CD3E RNA in 4% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.007243990780375371,0.03786631544287125,gamma_delta_T_cell,0.8698720776356418,False,9111.0
+CD3,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 2% at 1 or above; CD3E RNA in 3% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.0217455417707084,0.030140972454336327,gamma_delta_T_cell,0.8698720776356418,False,50861.0
+CD3,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 2% at 1 or above; CD3E RNA in 2% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.021735350373848026,0.021996174578334204,gamma_delta_T_cell,0.8698720776356418,False,11502.0
+CD3,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 6% at 1 or above; CD3E RNA in 5% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.05644811115935736,0.05362570560138949,gamma_delta_T_cell,0.8698720776356418,False,13818.0
+CD3,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 2% at 1 or above; CD3E RNA in 1% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.023477556894845732,0.013094488492527532,gamma_delta_T_cell,0.8698720776356418,False,77819.0
+CD3,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 4% at 1 or above; CD3E RNA in 2% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.041474654377880185,0.021889400921658985,gamma_delta_T_cell,0.8698720776356418,False,1736.0
+CD3,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 1% at 1 or above; CD3E RNA in 1% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.010309696797499695,0.012217396598611844,gamma_delta_T_cell,0.8698720776356418,False,24637.0
+CD3,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 1% at 1 or above; CD3E RNA in 1% (main type gamma_delta_T_cell: 87%)",AMP,0.0,0.007389162561576354,0.012315270935960592,gamma_delta_T_cell,0.8698720776356418,False,406.0
+CD4,T_cell,x,"manual override, subset unresolved (AMP gave +)","T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 1.45, 57% at 1 or above; CD4 RNA in 29% (main type CD4_T_cell: 43%)",,1.4536875222004384,0.566871530952938,0.29357973757522915,CD4_T_cell,0.43159055058251133,True,94046.0
+CD4,CD4_T_cell,+,AMP: median at least 1,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.16, 82% at 1 or above; CD4 RNA in 43% (main type CD4_T_cell: 43%)",AMP,2.1625824167945407,0.8206663245719065,0.43159055058251133,CD4_T_cell,0.43159055058251133,True,52617.0
+CD4,Treg,+,AMP: median at least 1,"AMP T-8, T-9 (Tregs): median 2.15, 88% at 1 or above; CD4 RNA in 43% (main type CD4_T_cell: 43%)",AMP,2.1484513462234114,0.8775510204081632,0.4293002915451895,CD4_T_cell,0.43159055058251133,True,5488.0
+CD4,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 9% at 1 or above; CD4 RNA in 4% (main type CD4_T_cell: 43%)",AMP,0.0,0.0946655177816074,0.04226069246435845,CD4_T_cell,0.43159055058251133,False,25532.0
+CD4,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 10% at 1 or above; CD4 RNA in 4% (main type CD4_T_cell: 43%)",AMP,0.0,0.09505955006616675,0.03925893250992501,CD4_T_cell,0.43159055058251133,False,4534.0
+CD4,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 4% at 1 or above; CD4 RNA in 1% (main type CD4_T_cell: 43%)",AMP,0.0,0.0424695241840346,0.014942980731419583,CD4_T_cell,0.43159055058251133,False,7629.0
+CD4,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 2% at 1 or above; CD4 RNA in 1% (main type CD4_T_cell: 43%)",AMP,0.0,0.02075996292863763,0.013948100092678406,CD4_T_cell,0.43159055058251133,False,21580.0
+CD4,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 2% at 1 or above; CD4 RNA in 3% (main type CD4_T_cell: 43%)",AMP,0.0,0.02392712106245198,0.03358577543628581,CD4_T_cell,0.43159055058251133,False,9111.0
+CD4,Macrophage,x,"AMP share rule: median at the background, 20% or more at 1 or above, RNA supports it","AMP M-0 to M-6, M-8: median 0.00, 22% at 1 or above; CD4 RNA in 81% (main type CD4_T_cell: 43%); macrophages carry CD4 at lower levels than T cells and lose much of it from the surface as they mature","Kazazi 1989, J Gen Virol, PMID 2677236; Wood 1983, J Immunol, PMID 6408171",0.0,0.21682625194156624,0.8145730520438057,CD4_T_cell,0.43159055058251133,True,50861.0
+CD4,Monocyte,x,"manual override, literature (AMP gave -)","most monocytes carry CD4 on their surface (65% to 91% by flow cytometry) and more inside the cell, at lower levels than T cells; COMET's clone binds CD4's extracellular domain; AMP M-7, M-11: median 0.00, 9% at 1 or above; CD4 RNA in 61% (main type CD4_T_cell: 43%)","Kazazi 1989, J Gen Virol, PMID 2677236; Filion 1990, J Immunol Methods, PMID 1703191",0.0,0.09207094418362025,0.6056338028169014,CD4_T_cell,0.43159055058251133,True,11502.0
+CD4,Dendritic_cell,x,AMP: median between the background and 1,"AMP M-9, M-10, M-12, M-13, M-14: median 0.43, 34% at 1 or above; CD4 RNA in 84% (main type CD4_T_cell: 43%)",AMP,0.4295725009284664,0.3366623245042698,0.8439716312056738,CD4_T_cell,0.43159055058251133,True,13818.0
+CD4,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 3% at 1 or above; CD4 RNA in 16% (main type CD4_T_cell: 43%)",AMP,0.0,0.033025353705393286,0.15902286074095015,CD4_T_cell,0.43159055058251133,True,77819.0
+CD4,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 8% at 1 or above; CD4 RNA in 21% (main type CD4_T_cell: 43%)",AMP,0.0,0.08237327188940093,0.2119815668202765,CD4_T_cell,0.43159055058251133,True,1736.0
+CD4,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 1% at 1 or above; CD4 RNA in 2% (main type CD4_T_cell: 43%)",AMP,0.0,0.010634411657263466,0.0191987660835329,CD4_T_cell,0.43159055058251133,False,24637.0
+CD4,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 2% at 1 or above; CD4 RNA in 2% (main type CD4_T_cell: 43%)",AMP,0.0,0.019704433497536946,0.024630541871921183,CD4_T_cell,0.43159055058251133,False,406.0
+CD8a,T_cell,x,"manual override, subset unresolved (AMP gave x)","T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 0.39, 37% at 1 or above; CD8A RNA in 31% (main type CD8_T_cell: 88%)",,0.3877684046340901,0.36623567190523787,0.3100185015843311,CD8_T_cell,0.8818345605514648,True,94046.0
+CD8a,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above; CD8A RNA in 6% (main type CD8_T_cell: 88%)",AMP,0.0,0.13275177224091073,0.06300245167911511,CD8_T_cell,0.8818345605514648,False,52617.0
+CD8a,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 8% at 1 or above; CD8A RNA in 3% (main type CD8_T_cell: 88%)",AMP,0.0,0.07835276967930029,0.03097667638483965,CD8_T_cell,0.8818345605514648,False,5488.0
+CD8a,CD8_T_cell,+,AMP: median at least 1,"AMP T clusters named CD8+: median 2.54, 91% at 1 or above; CD8A RNA in 88% (main type CD8_T_cell: 88%)",AMP,2.541014495022159,0.9137944540184866,0.8818345605514648,CD8_T_cell,0.8818345605514648,True,25532.0
+CD8a,gamma_delta_T_cell,x,AMP: median between the background and 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.18, 23% at 1 or above; CD8A RNA in 20% (main type CD8_T_cell: 88%)",AMP,0.18302841943383097,0.23378914865460962,0.19585355094838994,CD8_T_cell,0.8818345605514648,False,4534.0
+CD8a,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 8% at 1 or above; CD8A RNA in 14% (main type CD8_T_cell: 88%)",AMP,0.0,0.07904050334250885,0.1368462445930004,CD8_T_cell,0.8818345605514648,False,7629.0
+CD8a,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 4% at 1 or above; CD8A RNA in 1% (main type CD8_T_cell: 88%)",AMP,0.0,0.03767377201112141,0.008063021316033364,CD8_T_cell,0.8818345605514648,False,21580.0
+CD8a,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 4% at 1 or above; CD8A RNA in 1% (main type CD8_T_cell: 88%)",AMP,0.0,0.036000439029744265,0.013061134891888926,CD8_T_cell,0.8818345605514648,False,9111.0
+CD8a,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 2% at 1 or above; CD8A RNA in 1% (main type CD8_T_cell: 88%)",AMP,0.0,0.015021332651737088,0.012249070997424352,CD8_T_cell,0.8818345605514648,False,50861.0
+CD8a,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 2% at 1 or above; CD8A RNA in 1% (main type CD8_T_cell: 88%)",AMP,0.0,0.0231264127977743,0.008085550339071466,CD8_T_cell,0.8818345605514648,False,11502.0
+CD8a,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 4% at 1 or above; CD8A RNA in 2% (main type CD8_T_cell: 88%)",AMP,0.0,0.044941380807642206,0.02236213634389926,CD8_T_cell,0.8818345605514648,False,13818.0
+CD8a,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 4% at 1 or above; CD8A RNA in 1% (main type CD8_T_cell: 88%)",AMP,0.0,0.03860239787198499,0.005487091841324098,CD8_T_cell,0.8818345605514648,False,77819.0
+CD8a,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 6% at 1 or above; CD8A RNA in 1% (main type CD8_T_cell: 88%)",AMP,0.0,0.05587557603686636,0.010944700460829493,CD8_T_cell,0.8818345605514648,False,1736.0
+CD8a,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 2% at 1 or above; CD8A RNA in 1% (main type CD8_T_cell: 88%)",AMP,0.0,0.015586313268660957,0.0057230994033364456,CD8_T_cell,0.8818345605514648,False,24637.0
+CD8a,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 1% at 1 or above; CD8A RNA in 0% (main type CD8_T_cell: 88%)",AMP,0.0,0.014778325123152709,0.0049261083743842365,CD8_T_cell,0.8818345605514648,False,406.0
+CD14,T_cell,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","all AMP T clusters: median 0.00, 22% at 1 or above; CD14 RNA in 6% (main type Macrophage: 96%)",AMP,0.0,0.22230610552282926,0.05637666673755396,Macrophage,0.9583964137551365,False,94046.0
+CD14,CD4_T_cell,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 23% at 1 or above; CD14 RNA in 6% (main type Macrophage: 96%)",AMP,0.0,0.23003972100271775,0.05722485128380561,Macrophage,0.9583964137551365,False,52617.0
+CD14,Treg,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","AMP T-8, T-9 (Tregs): median 0.00, 21% at 1 or above; CD14 RNA in 5% (main type Macrophage: 96%)",AMP,0.0,0.21173469387755103,0.05211370262390671,Macrophage,0.9583964137551365,False,5488.0
+CD14,CD8_T_cell,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","AMP T clusters named CD8+: median 0.00, 21% at 1 or above; CD14 RNA in 5% (main type Macrophage: 96%)",AMP,0.0,0.20899263669121104,0.05420648597838007,Macrophage,0.9583964137551365,False,25532.0
+CD14,gamma_delta_T_cell,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 23% at 1 or above; CD14 RNA in 5% (main type Macrophage: 96%)",AMP,0.0,0.2309219232465814,0.05447728275253639,Macrophage,0.9583964137551365,False,4534.0
+CD14,NK_cell,x,AMP: median between the background and 1,"AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.29, 30% at 1 or above; CD14 RNA in 7% (main type Macrophage: 96%)",AMP,0.2936991100128055,0.30252982042207366,0.06711233451304234,Macrophage,0.9583964137551365,False,7629.0
+CD14,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 17% at 1 or above; CD14 RNA in 6% (main type Macrophage: 96%)",AMP,0.0,0.1650602409638554,0.05922150139017609,Macrophage,0.9583964137551365,False,21580.0
+CD14,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 15% at 1 or above; CD14 RNA in 14% (main type Macrophage: 96%)",AMP,0.0,0.15223356382394906,0.13708703764680058,Macrophage,0.9583964137551365,False,9111.0
+CD14,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 2.18, 83% at 1 or above; CD14 RNA in 96% (main type Macrophage: 96%)",AMP,2.1847859504796654,0.8335070092998564,0.9583964137551365,Macrophage,0.9583964137551365,True,50861.0
+CD14,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 1.81, 77% at 1 or above; CD14 RNA in 91% (main type Macrophage: 96%)",AMP,1.8143702091679752,0.773169883498522,0.906190227786472,Macrophage,0.9583964137551365,True,11502.0
+CD14,Dendritic_cell,x,AMP: median between the background and 1,"AMP M-9, M-10, M-12, M-13, M-14: median 0.56, 40% at 1 or above; CD14 RNA in 63% (main type Macrophage: 96%)",AMP,0.5575154243167582,0.4030250398031553,0.6317846287451151,Macrophage,0.9583964137551365,True,13818.0
+CD14,Stromal,x,AMP: median between the background and 1,"AMP F clusters: median 0.47, 35% at 1 or above; CD14 RNA in 34% (main type Macrophage: 96%)",AMP,0.4744246085302277,0.3496061373186497,0.3425256042868708,Macrophage,0.9583964137551365,True,77819.0
+CD14,Pericyte_SMC,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","AMP Mu-0: median 0.00, 25% at 1 or above; CD14 RNA in 12% (main type Macrophage: 96%)",AMP,0.0,0.25,0.11866359447004608,Macrophage,0.9583964137551365,False,1736.0
+CD14,Endothelial,x,"AMP share rule: median at the background, 20% or more at 1 or above, RNA supports it","AMP E-0 to E-3: median 0.00, 27% at 1 or above; CD14 RNA in 35% (main type Macrophage: 96%)",AMP,0.0,0.2672809189430531,0.3475260786621748,Macrophage,0.9583964137551365,True,24637.0
+CD14,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 16% at 1 or above; CD14 RNA in 18% (main type Macrophage: 96%)",AMP,0.0,0.15763546798029557,0.17980295566502463,Macrophage,0.9583964137551365,False,406.0
+CD20,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 0% at 1 or above; MS4A1 RNA in 6% (main type B_cell: 98%)",AMP,0.0,0.0037853816217595644,0.06393679688662994,B_cell,0.9798424467099166,False,94046.0
+CD20,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 0% at 1 or above; MS4A1 RNA in 5% (main type B_cell: 98%)",AMP,0.0,0.0027937738753634755,0.05272060360719919,B_cell,0.9798424467099166,False,52617.0
+CD20,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 0% at 1 or above; MS4A1 RNA in 3% (main type B_cell: 98%)",AMP,0.0,0.002551020408163265,0.027332361516034985,B_cell,0.9798424467099166,False,5488.0
+CD20,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 0% at 1 or above; MS4A1 RNA in 10% (main type B_cell: 98%)",AMP,0.0,0.003603321322262259,0.09556634811217296,B_cell,0.9798424467099166,False,25532.0
+CD20,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 0% at 1 or above; MS4A1 RNA in 6% (main type B_cell: 98%)",AMP,0.0,0.0041905602117335685,0.061314512571680635,B_cell,0.9798424467099166,False,4534.0
+CD20,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 0% at 1 or above; MS4A1 RNA in 6% (main type B_cell: 98%)",AMP,0.0,0.003014811901953074,0.06029623803906148,B_cell,0.9798424467099166,False,7629.0
+CD20,B_cell,+,AMP: median at least 1,"AMP B-0 to B-5: median 1.65, 79% at 1 or above; MS4A1 RNA in 98% (main type B_cell: 98%)",AMP,1.6509365210440214,0.7854031510658017,0.9798424467099166,B_cell,0.9798424467099166,True,21580.0
+CD20,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 3% at 1 or above; MS4A1 RNA in 8% (main type B_cell: 98%)",AMP,0.0,0.02930523542970036,0.08198880474152123,B_cell,0.9798424467099166,False,9111.0
+CD20,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 0% at 1 or above; MS4A1 RNA in 3% (main type B_cell: 98%)",AMP,0.0,0.001966143017243074,0.02723108078881658,B_cell,0.9798424467099166,False,50861.0
+CD20,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 0% at 1 or above; MS4A1 RNA in 2% (main type B_cell: 98%)",AMP,0.0,0.00165188662841245,0.02277864719179273,B_cell,0.9798424467099166,False,11502.0
+CD20,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 1% at 1 or above; MS4A1 RNA in 4% (main type B_cell: 98%)",AMP,0.0,0.0060790273556231,0.03676364162686351,B_cell,0.9798424467099166,False,13818.0
+CD20,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 0% at 1 or above; MS4A1 RNA in 2% (main type B_cell: 98%)",AMP,0.0,0.002994127398193243,0.016268520541255993,B_cell,0.9798424467099166,False,77819.0
+CD20,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 0% at 1 or above; MS4A1 RNA in 2% (main type B_cell: 98%)",AMP,0.0,0.004608294930875576,0.016129032258064516,B_cell,0.9798424467099166,False,1736.0
+CD20,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 0% at 1 or above; MS4A1 RNA in 2% (main type B_cell: 98%)",AMP,0.0,0.0019076998011121483,0.015099240979015303,B_cell,0.9798424467099166,False,24637.0
+CD20,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 0% at 1 or above; MS4A1 RNA in 2% (main type B_cell: 98%)",AMP,0.0,0.0024630541871921183,0.019704433497536946,B_cell,0.9798424467099166,False,406.0
+CD45,T_cell,+,AMP: median at least 1,"all AMP T clusters: median 4.92, 100% at 1 or above; PTPRC RNA in 98% (main type CD8_T_cell: 98%)",AMP,4.9241675315016025,0.9999362014333412,0.9756183144418689,CD8_T_cell,0.9832367225442582,True,94046.0
+CD45,CD4_T_cell,+,AMP: median at least 1,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 4.90, 100% at 1 or above; PTPRC RNA in 97% (main type CD8_T_cell: 98%)",AMP,4.901460940814163,0.9999429842066252,0.974057814014482,CD8_T_cell,0.9832367225442582,True,52617.0
+CD45,Treg,+,AMP: median at least 1,"AMP T-8, T-9 (Tregs): median 4.88, 100% at 1 or above; PTPRC RNA in 97% (main type CD8_T_cell: 98%)",AMP,4.881412625616241,0.9998177842565598,0.9715743440233237,CD8_T_cell,0.9832367225442582,True,5488.0
+CD45,CD8_T_cell,+,AMP: median at least 1,"AMP T clusters named CD8+: median 4.99, 100% at 1 or above; PTPRC RNA in 98% (main type CD8_T_cell: 98%)",AMP,4.988438346622678,0.9999608334638884,0.9832367225442582,CD8_T_cell,0.9832367225442582,True,25532.0
+CD45,gamma_delta_T_cell,+,AMP: median at least 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 4.91, 100% at 1 or above; PTPRC RNA in 98% (main type CD8_T_cell: 98%)",AMP,4.910925935072665,1.0,0.9783855315394795,CD8_T_cell,0.9832367225442582,True,4534.0
+CD45,NK_cell,+,AMP: median at least 1,"AMP NK clusters, ILCs (NK-12, NK-13) aside: median 4.26, 100% at 1 or above; PTPRC RNA in 97% (main type CD8_T_cell: 98%)",AMP,4.264800163639084,0.9997378424433084,0.9677546205269367,CD8_T_cell,0.9832367225442582,True,7629.0
+CD45,B_cell,+,AMP: median at least 1,"AMP B-0 to B-5: median 4.39, 100% at 1 or above; PTPRC RNA in 88% (main type CD8_T_cell: 98%)",AMP,4.385312508352866,1.0,0.883595922150139,CD8_T_cell,0.9832367225442582,True,21580.0
+CD45,Plasma_cell,+,AMP: median at least 1,"AMP B-6, B-7, B-8: median 4.12, 100% at 1 or above; PTPRC RNA in 58% (main type CD8_T_cell: 98%); tissue plasma cells are CD45 bright; bone marrow plasma cells lose it as they mature","Pellat-Deceunynck 2004, Blood Cells Mol Dis, PMID 15003821; Liu 2012, J Clin Pathol, PMID 22685235",4.117532823612123,1.0,0.5750192075513116,CD8_T_cell,0.9832367225442582,True,9111.0
+CD45,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 4.34, 99% at 1 or above; PTPRC RNA in 94% (main type CD8_T_cell: 98%)",AMP,4.338803877017182,0.9930005308586146,0.9379092035154637,CD8_T_cell,0.9832367225442582,True,50861.0
+CD45,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 4.61, 100% at 1 or above; PTPRC RNA in 93% (main type CD8_T_cell: 98%)",AMP,4.613062353893804,0.9994783515910276,0.9300991131977048,CD8_T_cell,0.9832367225442582,True,11502.0
+CD45,Dendritic_cell,+,AMP: median at least 1,"AMP M-9, M-10, M-12, M-13, M-14: median 4.46, 100% at 1 or above; PTPRC RNA in 97% (main type CD8_T_cell: 98%)",AMP,4.461711817388844,0.9983355044145318,0.971052250687509,CD8_T_cell,0.9832367225442582,True,13818.0
+CD45,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 16% at 1 or above; PTPRC RNA in 6% (main type CD8_T_cell: 98%)",AMP,0.0,0.16210694046441101,0.06468857219959136,CD8_T_cell,0.9832367225442582,False,77819.0
+CD45,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 14% at 1 or above; PTPRC RNA in 9% (main type CD8_T_cell: 98%)",AMP,0.0,0.14112903225806453,0.08928571428571429,CD8_T_cell,0.9832367225442582,False,1736.0
+CD45,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 5% at 1 or above; PTPRC RNA in 7% (main type CD8_T_cell: 98%)",AMP,0.0,0.0491131225392702,0.07099078621585421,CD8_T_cell,0.9832367225442582,False,24637.0
+CD45,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 4% at 1 or above; PTPRC RNA in 10% (main type CD8_T_cell: 98%)",AMP,0.0,0.03694581280788178,0.0960591133004926,CD8_T_cell,0.9832367225442582,False,406.0
+CD56,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 13% at 1 or above; NCAM1 RNA in 1% (main type NK_cell: 32%)",AMP,0.0,0.13422155115581735,0.005709971715968781,NK_cell,0.31550661947830644,False,94046.0
+CD56,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.13159245110895718,0.002451679115114887,NK_cell,0.31550661947830644,False,52617.0
+CD56,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 13% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.13301749271137026,0.004555393586005831,NK_cell,0.31550661947830644,False,5488.0
+CD56,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 14% at 1 or above; NCAM1 RNA in 1% (main type NK_cell: 32%)",AMP,0.0,0.1373178756070813,0.009556634811217296,NK_cell,0.31550661947830644,False,25532.0
+CD56,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 14% at 1 or above; NCAM1 RNA in 2% (main type NK_cell: 32%)",AMP,0.0,0.14181737979708867,0.015880017644464048,NK_cell,0.31550661947830644,False,4534.0
+CD56,NK_cell,+,AMP: median at least 1,"AMP NK clusters, ILCs (NK-12, NK-13) aside: median 1.45, 65% at 1 or above; NCAM1 RNA in 32% (main type NK_cell: 32%)",AMP,1.4456052098431498,0.6544763402805086,0.31550661947830644,NK_cell,0.31550661947830644,True,7629.0
+CD56,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 13% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.131047265987025,0.0012511584800741428,NK_cell,0.31550661947830644,False,21580.0
+CD56,Plasma_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-6, B-7, B-8: median 0.00, 12% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.12402590275491164,0.004829327186916914,NK_cell,0.31550661947830644,False,9111.0
+CD56,Macrophage,-,"AMP: median at the background, under 20% at 1 or above","AMP M-0 to M-6, M-8: median 0.00, 5% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.048858653978490395,0.0028312459448300267,NK_cell,0.31550661947830644,False,50861.0
+CD56,Monocyte,-,"AMP: median at the background, under 20% at 1 or above","AMP M-7, M-11: median 0.00, 10% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.10389497478699357,0.004086245870283429,NK_cell,0.31550661947830644,False,11502.0
+CD56,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 11% at 1 or above; NCAM1 RNA in 2% (main type NK_cell: 32%)",AMP,0.0,0.10652771746996671,0.022072658850774352,NK_cell,0.31550661947830644,False,13818.0
+CD56,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 16% at 1 or above; NCAM1 RNA in 2% (main type NK_cell: 32%); no tissue source for CD56 on synovial fibroblasts; nerves and non-myelinating Schwann cells, inside the Stromal label, carry it","Mechtersheimer 1991, Cancer Res, PMID 1705171; Pestronk 2023, Neuropathol Appl Neurobiol, PMID 36868780",0.0,0.15595163134967038,0.016718282167594033,NK_cell,0.31550661947830644,False,77819.0
+CD56,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 17% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.17108294930875576,0.002880184331797235,NK_cell,0.31550661947830644,False,1736.0
+CD56,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 8% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.0845476316109916,0.004789544181515607,NK_cell,0.31550661947830644,False,24637.0
+CD56,Lymphatic_endothelial,x,"AMP share rule: median at the background, 20% or more at 1 or above, RNA supports it","AMP E-4: median 0.00, 22% at 1 or above; NCAM1 RNA in 10% (main type NK_cell: 32%)",AMP,0.0,0.22167487684729065,0.0960591133004926,NK_cell,0.31550661947830644,True,406.0
+CD68,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 2% at 1 or above; CD68 RNA in 4% (main type Macrophage: 97%)",AMP,0.0,0.018320821725538568,0.04438253620568658,Macrophage,0.9749120150999784,False,94046.0
+CD68,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 2% at 1 or above; CD68 RNA in 4% (main type Macrophage: 97%)",AMP,0.0,0.018986259193796682,0.04072828173404033,Macrophage,0.9749120150999784,False,52617.0
+CD68,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 2% at 1 or above; CD68 RNA in 5% (main type Macrophage: 97%)",AMP,0.0,0.015306122448979591,0.04792274052478134,Macrophage,0.9749120150999784,False,5488.0
+CD68,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 2% at 1 or above; CD68 RNA in 5% (main type Macrophage: 97%)",AMP,0.0,0.016998276672411092,0.04821400595331349,Macrophage,0.9749120150999784,False,25532.0
+CD68,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 1% at 1 or above; CD68 RNA in 5% (main type Macrophage: 97%)",AMP,0.0,0.0141155712395236,0.049404499338332596,Macrophage,0.9749120150999784,False,4534.0
+CD68,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 2% at 1 or above; CD68 RNA in 4% (main type Macrophage: 97%)",AMP,0.0,0.020841525756979944,0.0397168698387731,Macrophage,0.9749120150999784,False,7629.0
+CD68,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 2% at 1 or above; CD68 RNA in 13% (main type Macrophage: 97%)",AMP,0.0,0.018952734012974978,0.12956441149212233,Macrophage,0.9749120150999784,False,21580.0
+CD68,Plasma_cell,x,"manual override, inside the cell (AMP gave -)","reactive plasma cells are often KP1 positive in tissue; AMP B-6, B-7, B-8: median 0.00, 2% at 1 or above; CD68 RNA in 14% (main type Macrophage: 97%)","Beschorner 1999, Histol Histopathol, PMID 10425550",0.0,0.019317308747667655,0.1366480079025354,Macrophage,0.9749120150999784,False,9111.0
+CD68,Macrophage,+,"manual override, inside the cell (AMP gave x)","lysosomal pan macrophage protein; CITE-seq reads only its surface share (about 4% on THP-1 cells); AMP M-0 to M-6, M-8: median 0.67, 44% at 1 or above; CD68 RNA in 97% (main type Macrophage: 97%)","Holness 1993, Blood, PMID 7680921; Ramprasad 1996, PNAS, PMID 8962141; Pulford 1989, J Clin Pathol, PMID 2654191",0.6701502365815788,0.43646408839779005,0.9749120150999784,Macrophage,0.9749120150999784,True,50861.0
+CD68,Monocyte,+,"manual override, inside the cell (AMP gave -)","lysosomal pan macrophage protein; CITE-seq reads only its surface share (about 4% on THP-1 cells); AMP M-7, M-11: median 0.00, 12% at 1 or above; CD68 RNA in 94% (main type Macrophage: 97%)","Holness 1993, Blood, PMID 7680921; Ramprasad 1996, PNAS, PMID 8962141; Pulford 1989, J Clin Pathol, PMID 2654191",0.0,0.12310902451747523,0.9440966788384628,Macrophage,0.9749120150999784,True,11502.0
+CD68,Dendritic_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP M-9, M-10, M-12, M-13, M-14: median 0.00, 10% at 1 or above; CD68 RNA in 86% (main type Macrophage: 97%)",AMP,0.0,0.09972499638153133,0.8601823708206687,Macrophage,0.9749120150999784,True,13818.0
+CD68,Stromal,x,"manual override, inside the cell (AMP gave -)","KP1 also stains synovial fibroblasts, inside the cell; AMP F clusters: median 0.00, 20% at 1 or above; CD68 RNA in 65% (main type Macrophage: 97%)","Kunisch 2004, Ann Rheum Dis, PMID 15194571",0.0,0.19919299913902774,0.6467315180097406,Macrophage,0.9749120150999784,True,77819.0
+CD68,Pericyte_SMC,-,"AMP: median at the background, under 20% at 1 or above","AMP Mu-0: median 0.00, 5% at 1 or above; CD68 RNA in 12% (main type Macrophage: 97%)",AMP,0.0,0.05184331797235023,0.1175115207373272,Macrophage,0.9749120150999784,False,1736.0
+CD68,Endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-0 to E-3: median 0.00, 3% at 1 or above; CD68 RNA in 13% (main type Macrophage: 97%)",AMP,0.0,0.028128424727036572,0.13017006940780126,Macrophage,0.9749120150999784,False,24637.0
+CD68,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 1% at 1 or above; CD68 RNA in 19% (main type Macrophage: 97%)",AMP,0.0,0.014778325123152709,0.19458128078817735,Macrophage,0.9749120150999784,False,406.0
+HLA-DR,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 11% at 1 or above; HLA-DRA RNA in 55% (main type Macrophage: 99%)",AMP,0.0,0.10842566403674797,0.5469344788720414,Macrophage,0.9913686321543029,True,94046.0
+HLA-DR,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above; HLA-DRA RNA in 48% (main type Macrophage: 99%)",AMP,0.0,0.07731341581618108,0.47832449588536025,Macrophage,0.9913686321543029,True,52617.0
+HLA-DR,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 14% at 1 or above; HLA-DRA RNA in 56% (main type Macrophage: 99%)",AMP,0.0,0.1392128279883382,0.5550291545189504,Macrophage,0.9913686321543029,True,5488.0
+HLA-DR,CD8_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD8+: median 0.00, 12% at 1 or above; HLA-DRA RNA in 63% (main type Macrophage: 99%)",AMP,0.0,0.118870437098543,0.63449788500705,Macrophage,0.9913686321543029,True,25532.0
+HLA-DR,gamma_delta_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 0.00, 13% at 1 or above; HLA-DRA RNA in 71% (main type Macrophage: 99%)",AMP,0.0,0.12637847375385972,0.7108513453903837,Macrophage,0.9913686321543029,True,4534.0
+HLA-DR,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 3% at 1 or above; HLA-DRA RNA in 51% (main type Macrophage: 99%)",AMP,0.0,0.02569144055577402,0.5146152837855551,Macrophage,0.9913686321543029,True,7629.0
+HLA-DR,B_cell,+,AMP: median at least 1,"AMP B-0 to B-5: median 2.75, 84% at 1 or above; HLA-DRA RNA in 100% (main type Macrophage: 99%)",AMP,2.751713330583725,0.8412882298424467,0.9969879518072289,Macrophage,0.9913686321543029,True,21580.0
+HLA-DR,Plasma_cell,x,"AMP share rule: median at the background, 20% or more at 1 or above, RNA supports it","AMP B-6, B-7, B-8: median 0.00, 25% at 1 or above; HLA-DRA RNA in 75% (main type Macrophage: 99%)",AMP,0.0,0.2515640434639447,0.7519481944901767,Macrophage,0.9913686321543029,True,9111.0
+HLA-DR,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 4.33, 97% at 1 or above; HLA-DRA RNA in 99% (main type Macrophage: 99%)",AMP,4.326789726797731,0.9710780362163544,0.9913686321543029,Macrophage,0.9913686321543029,True,50861.0
+HLA-DR,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 2.70, 81% at 1 or above; HLA-DRA RNA in 99% (main type Macrophage: 99%)",AMP,2.701834817747126,0.8116849243609807,0.9948704573117718,Macrophage,0.9913686321543029,True,11502.0
+HLA-DR,Dendritic_cell,+,AMP: median at least 1,"AMP M-9, M-10, M-12, M-13, M-14: median 3.61, 97% at 1 or above; HLA-DRA RNA in 100% (main type Macrophage: 99%)",AMP,3.6125936682316393,0.9719206831668837,0.9992039368939065,Macrophage,0.9913686321543029,True,13818.0
+HLA-DR,Stromal,x,"manual override, literature (AMP gave -)","HLA-DR high sublining fibroblasts are expanded in RA (AMP's F-5, CD74-high); AMP's share at 1 or above, 19%, sits just under the share rule; AMP F clusters: median 0.00, 19% at 1 or above; HLA-DRA RNA in 63% (main type Macrophage: 99%)","Zhang 2019, Nat Immunol, PMID 31061532; Zhang 2023, Nature, PMID 37938773",0.0,0.19218956810033538,0.63052724912939,Macrophage,0.9913686321543029,True,77819.0
+HLA-DR,Pericyte_SMC,x,"AMP share rule: median at the background, 20% or more at 1 or above, RNA supports it","AMP Mu-0: median 0.00, 24% at 1 or above; HLA-DRA RNA in 50% (main type Macrophage: 99%)",AMP,0.0,0.2390552995391705,0.5023041474654378,Macrophage,0.9913686321543029,True,1736.0
+HLA-DR,Endothelial,+,AMP: median at least 1,"AMP E-0 to E-3: median 1.93, 64% at 1 or above; HLA-DRA RNA in 92% (main type Macrophage: 99%)",AMP,1.9268557803240292,0.6422454032552665,0.9232049356658684,Macrophage,0.9913686321543029,True,24637.0
+HLA-DR,Lymphatic_endothelial,-,"AMP: median at the background, under 20% at 1 or above","AMP E-4: median 0.00, 9% at 1 or above; HLA-DRA RNA in 60% (main type Macrophage: 99%)",AMP,0.0,0.08620689655172414,0.5985221674876847,Macrophage,0.9913686321543029,True,406.0
+CD31,T_cell,-,"AMP: median at the background, under 20% at 1 or above","all AMP T clusters: median 0.00, 18% at 1 or above; PECAM1 RNA in 9% (main type Endothelial: 99%)",AMP,0.0,0.17729621674499713,0.09471960529953427,Endothelial,0.9916385923610829,False,94046.0
+CD31,CD4_T_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above; PECAM1 RNA in 5% (main type Endothelial: 99%)",AMP,0.0,0.07788357374992873,0.051789345648744704,Endothelial,0.9916385923610829,False,52617.0
+CD31,Treg,-,"AMP: median at the background, under 20% at 1 or above","AMP T-8, T-9 (Tregs): median 0.00, 3% at 1 or above; PECAM1 RNA in 2% (main type Endothelial: 99%)",AMP,0.0,0.03279883381924198,0.01967930029154519,Endothelial,0.9916385923610829,False,5488.0
+CD31,CD8_T_cell,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","AMP T clusters named CD8+: median 0.00, 34% at 1 or above; PECAM1 RNA in 16% (main type Endothelial: 99%)",AMP,0.0,0.3367930440231866,0.16128779570734764,Endothelial,0.9916385923610829,False,25532.0
+CD31,gamma_delta_T_cell,+,AMP: median at least 1,"AMP T-22 (Vdelta1) and T-23 (Vdelta2): median 1.17, 53% at 1 or above; PECAM1 RNA in 25% (main type Endothelial: 99%); Vdelta1 cells are CD31 positive and Vdelta2 cells negative, in line with AMP's 53% at 1 or above","Poggi 2002, J Immunol, PMID 12055216",1.1715122319585918,0.5299955888839877,0.25121305690339657,Endothelial,0.9916385923610829,True,4534.0
+CD31,NK_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP NK clusters, ILCs (NK-12, NK-13) aside: median 0.00, 19% at 1 or above; PECAM1 RNA in 11% (main type Endothelial: 99%)",AMP,0.0,0.18914667715296893,0.11482500983090838,Endothelial,0.9916385923610829,False,7629.0
+CD31,B_cell,-,"AMP: median at the background, under 20% at 1 or above","AMP B-0 to B-5: median 0.00, 7% at 1 or above; PECAM1 RNA in 7% (main type Endothelial: 99%)",AMP,0.0,0.06978683966635774,0.06936978683966635,Endothelial,0.9916385923610829,False,21580.0
+CD31,Plasma_cell,+,AMP: median at least 1,"AMP B-6, B-7, B-8: median 4.06, 93% at 1 or above; PECAM1 RNA in 71% (main type Endothelial: 99%); tissue staining with another clone (JC70) found CD31 only on occasional bone marrow plasma cells","Parums 1990, J Clin Pathol, PMID 2212067",4.058206796743725,0.9329382065634947,0.7080452200636593,Endothelial,0.9916385923610829,True,9111.0
+CD31,Macrophage,+,AMP: median at least 1,"AMP M-0 to M-6, M-8: median 2.59, 87% at 1 or above; PECAM1 RNA in 75% (main type Endothelial: 99%); CD31 positive macrophages are common in tissue","McKenney 2001, Am J Surg Pathol, PMID 11688576",2.5902193443247943,0.8710800023593717,0.753426004207546,Endothelial,0.9916385923610829,True,50861.0
+CD31,Monocyte,+,AMP: median at least 1,"AMP M-7, M-11: median 2.85, 91% at 1 or above; PECAM1 RNA in 69% (main type Endothelial: 99%)",AMP,2.8458882633575584,0.9121022430881586,0.6870978960180838,Endothelial,0.9916385923610829,True,11502.0
+CD31,Dendritic_cell,+,AMP: median at least 1,"AMP M-9, M-10, M-12, M-13, M-14: median 2.31, 82% at 1 or above; PECAM1 RNA in 58% (main type Endothelial: 99%)",AMP,2.306182405710035,0.8151686206397453,0.5761325806918512,Endothelial,0.9916385923610829,True,13818.0
+CD31,Stromal,-,"AMP: median at the background, under 20% at 1 or above","AMP F clusters: median 0.00, 5% at 1 or above; PECAM1 RNA in 6% (main type Endothelial: 99%)",AMP,0.0,0.048561405312327326,0.06214420642773616,Endothelial,0.9916385923610829,False,77819.0
+CD31,Pericyte_SMC,-,"AMP share rule not applied: 20% or more at 1 or above, but no RNA support","AMP Mu-0: median 0.00, 28% at 1 or above; PECAM1 RNA in 5% (main type Endothelial: 99%)",AMP,0.0,0.27764976958525345,0.04665898617511521,Endothelial,0.9916385923610829,False,1736.0
+CD31,Endothelial,+,AMP: median at least 1,"AMP E-0 to E-3: median 5.71, 100% at 1 or above; PECAM1 RNA in 99% (main type Endothelial: 99%)",AMP,5.712745920820072,0.9998782319275886,0.9916385923610829,Endothelial,0.9916385923610829,True,24637.0
+CD31,Lymphatic_endothelial,+,AMP: median at least 1,"AMP E-4: median 4.69, 100% at 1 or above; PECAM1 RNA in 95% (main type Endothelial: 99%)",AMP,4.692755676638875,0.9950738916256158,0.9482758620689655,Endothelial,0.9916385923610829,True,406.0
+CD3,Th1,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.75, 100% at 1 or above; CD3E RNA in 87% (main type gamma_delta_T_cell: 87%)",AMP,2.754185712543855,0.9974532945625938,0.8670961856434233,gamma_delta_T_cell,0.8698720776356418,True,52617.0
+CD4,Th1,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.16, 82% at 1 or above; CD4 RNA in 43% (main type CD4_T_cell: 43%)",AMP,2.1625824167945407,0.8206663245719065,0.43159055058251133,CD4_T_cell,0.43159055058251133,True,52617.0
+CD8a,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above; CD8A RNA in 6% (main type CD8_T_cell: 88%)",AMP,0.0,0.13275177224091073,0.06300245167911511,CD8_T_cell,0.8818345605514648,False,52617.0
+CD14,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 23% at 1 or above; CD14 RNA in 6% (main type Macrophage: 96%)",AMP,0.0,0.23003972100271775,0.05722485128380561,Macrophage,0.9583964137551365,False,52617.0
+CD20,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 0% at 1 or above; MS4A1 RNA in 5% (main type B_cell: 98%)",AMP,0.0,0.0027937738753634755,0.05272060360719919,B_cell,0.9798424467099166,False,52617.0
+CD45,Th1,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 4.90, 100% at 1 or above; PTPRC RNA in 97% (main type CD8_T_cell: 98%)",AMP,4.901460940814163,0.9999429842066252,0.974057814014482,CD8_T_cell,0.9832367225442582,True,52617.0
+CD56,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.13159245110895718,0.002451679115114887,NK_cell,0.31550661947830644,False,52617.0
+CD68,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 2% at 1 or above; CD68 RNA in 4% (main type Macrophage: 97%)",AMP,0.0,0.018986259193796682,0.04072828173404033,Macrophage,0.9749120150999784,False,52617.0
+HLA-DR,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above; HLA-DRA RNA in 48% (main type Macrophage: 99%)",AMP,0.0,0.07731341581618108,0.47832449588536025,Macrophage,0.9913686321543029,True,52617.0
+CD31,Th1,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above; PECAM1 RNA in 5% (main type Endothelial: 99%)",AMP,0.0,0.07788357374992873,0.051789345648744704,Endothelial,0.9916385923610829,False,52617.0
+CD3,Th17,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.75, 100% at 1 or above; CD3E RNA in 87% (main type gamma_delta_T_cell: 87%)",AMP,2.754185712543855,0.9974532945625938,0.8670961856434233,gamma_delta_T_cell,0.8698720776356418,True,52617.0
+CD4,Th17,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 2.16, 82% at 1 or above; CD4 RNA in 43% (main type CD4_T_cell: 43%)",AMP,2.1625824167945407,0.8206663245719065,0.43159055058251133,CD4_T_cell,0.43159055058251133,True,52617.0
+CD8a,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above; CD8A RNA in 6% (main type CD8_T_cell: 88%)",AMP,0.0,0.13275177224091073,0.06300245167911511,CD8_T_cell,0.8818345605514648,False,52617.0
+CD14,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 23% at 1 or above; CD14 RNA in 6% (main type Macrophage: 96%)",AMP,0.0,0.23003972100271775,0.05722485128380561,Macrophage,0.9583964137551365,False,52617.0
+CD20,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 0% at 1 or above; MS4A1 RNA in 5% (main type B_cell: 98%)",AMP,0.0,0.0027937738753634755,0.05272060360719919,B_cell,0.9798424467099166,False,52617.0
+CD45,Th17,+,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 4.90, 100% at 1 or above; PTPRC RNA in 97% (main type CD8_T_cell: 98%)",AMP,4.901460940814163,0.9999429842066252,0.974057814014482,CD8_T_cell,0.9832367225442582,True,52617.0
+CD56,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 13% at 1 or above; NCAM1 RNA in 0% (main type NK_cell: 32%)",AMP,0.0,0.13159245110895718,0.002451679115114887,NK_cell,0.31550661947830644,False,52617.0
+CD68,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 2% at 1 or above; CD68 RNA in 4% (main type Macrophage: 97%)",AMP,0.0,0.018986259193796682,0.04072828173404033,Macrophage,0.9749120150999784,False,52617.0
+HLA-DR,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above; HLA-DRA RNA in 48% (main type Macrophage: 99%)",AMP,0.0,0.07731341581618108,0.47832449588536025,Macrophage,0.9913686321543029,True,52617.0
+CD31,Th17,-,as CD4_T_cell,"AMP T clusters named CD4+, Tregs (T-8, T-9) aside: median 0.00, 8% at 1 or above; PECAM1 RNA in 5% (main type Endothelial: 99%)",AMP,0.0,0.07788357374992873,0.051789345648744704,Endothelial,0.9916385923610829,False,52617.0
+CD3,TRM,+,as T_cell,"all AMP T clusters: median 2.74, 100% at 1 or above; CD3E RNA in 87% (main type gamma_delta_T_cell: 87%)",AMP,2.7441343682053416,0.9976926185058376,0.8674478446717564,gamma_delta_T_cell,0.8698720776356418,True,94046.0
+CD4,TRM,x,as T_cell,"T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 1.45, 57% at 1 or above; CD4 RNA in 29% (main type CD4_T_cell: 43%)",,1.4536875222004384,0.566871530952938,0.29357973757522915,CD4_T_cell,0.43159055058251133,True,94046.0
+CD8a,TRM,x,as T_cell,"T cells with the subset unresolved: a mix of CD4 and CD8 T cells; all AMP T clusters: median 0.39, 37% at 1 or above; CD8A RNA in 31% (main type CD8_T_cell: 88%)",,0.3877684046340901,0.36623567190523787,0.3100185015843311,CD8_T_cell,0.8818345605514648,True,94046.0
+CD14,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 22% at 1 or above; CD14 RNA in 6% (main type Macrophage: 96%)",AMP,0.0,0.22230610552282926,0.05637666673755396,Macrophage,0.9583964137551365,False,94046.0
+CD20,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 0% at 1 or above; MS4A1 RNA in 6% (main type B_cell: 98%)",AMP,0.0,0.0037853816217595644,0.06393679688662994,B_cell,0.9798424467099166,False,94046.0
+CD45,TRM,+,as T_cell,"all AMP T clusters: median 4.92, 100% at 1 or above; PTPRC RNA in 98% (main type CD8_T_cell: 98%)",AMP,4.9241675315016025,0.9999362014333412,0.9756183144418689,CD8_T_cell,0.9832367225442582,True,94046.0
+CD56,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 13% at 1 or above; NCAM1 RNA in 1% (main type NK_cell: 32%)",AMP,0.0,0.13422155115581735,0.005709971715968781,NK_cell,0.31550661947830644,False,94046.0
+CD68,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 2% at 1 or above; CD68 RNA in 4% (main type Macrophage: 97%)",AMP,0.0,0.018320821725538568,0.04438253620568658,Macrophage,0.9749120150999784,False,94046.0
+HLA-DR,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 11% at 1 or above; HLA-DRA RNA in 55% (main type Macrophage: 99%)",AMP,0.0,0.10842566403674797,0.5469344788720414,Macrophage,0.9913686321543029,True,94046.0
+CD31,TRM,-,as T_cell,"all AMP T clusters: median 0.00, 18% at 1 or above; PECAM1 RNA in 9% (main type Endothelial: 99%)",AMP,0.0,0.17729621674499713,0.09471960529953427,Endothelial,0.9916385923610829,False,94046.0
+CD3,Mast_cell,-,literature (not in AMP),mast cells lack CD3,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Beil 1998, Exp Hematol, PMID 9472805",,,,,,,
+CD4,Mast_cell,-,literature (not in AMP),tissue mast cells lack CD4 (mast cell progenitors carry a little),"Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Beil 1998, Exp Hematol, PMID 9472805",,,,,,,
+CD8a,Mast_cell,x,literature (not in AMP),no source found,,,,,,,,
+CD14,Mast_cell,-,literature (not in AMP),mast cells lack CD14,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Beil 1998, Exp Hematol, PMID 9472805",,,,,,,
+CD20,Mast_cell,-,literature (not in AMP),mast cells lack CD20,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Li 1996, Mod Pathol, PMID 8902835",,,,,,,
+CD45,Mast_cell,+,literature (not in AMP),mast cells are CD45 positive,"Escribano 1998, Anal Cell Pathol, PMID 9699944; Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Ghannadan 1998, J Invest Dermatol, PMID 9764855",,,,,,,
+CD56,Mast_cell,x,literature (not in AMP),no source found,,,,,,,,
+CD68,Mast_cell,x,literature (not in AMP),KP1 stains mast cell granules,"Horny 1990, J Clin Pathol, PMID 2212064; Horny 1993, Hum Pathol, PMID 8491475",,,,,,,
+HLA-DR,Mast_cell,-,literature (not in AMP),normal mast cells lack HLA-DR (interferon gamma can induce it),"Escribano 1998, Anal Cell Pathol, PMID 9699944",,,,,,,
+CD31,Mast_cell,-,literature (not in AMP),tissue mast cells lack CD31,"Krauth 2005, Int Arch Allergy Immunol, PMID 16179791; Jordan 2001, Hum Pathol, PMID 11381374",,,,,,,
+CD3,Neutrophil,x,literature (not in AMP),no source found,,,,,,,,
+CD4,Neutrophil,x,literature (not in AMP),CD4 on neutrophils in a minority of donors,"Biswas 2003, Blood, PMID 12531788",,,,,,,
+CD8a,Neutrophil,x,literature (not in AMP),no source found,,,,,,,,
+CD14,Neutrophil,x,literature (not in AMP),neutrophils carry little CD14 (about 3% of a monocyte's),"Antal-Szalmas 1997, J Leukoc Biol, PMID 9201263",,,,,,,
+CD20,Neutrophil,x,literature (not in AMP),no source found,,,,,,,,
+CD45,Neutrophil,+,literature (not in AMP),CD45 is on all nucleated blood forming cells,"Hermiston 2003, Annu Rev Immunol, PMID 12414720",,,,,,,
+CD56,Neutrophil,x,literature (not in AMP),no source found,,,,,,,,
+CD68,Neutrophil,x,literature (not in AMP),KP1 stains a subset of neutrophil primary granules,"Saito 1991, Am J Pathol, PMID 1719819; Pulford 1989, J Clin Pathol, PMID 2654191",,,,,,,
+HLA-DR,Neutrophil,x,literature (not in AMP),"fresh neutrophils lack surface class II, but RA synovial fluid neutrophils hold class II inside the cell, which TAL 1B5's intracellular epitope can reach","Cross 2003, Arthritis Rheum, PMID 14558085; Gosselin 1993, J Immunol, PMID 8335942",,,,,,,
+CD31,Neutrophil,+,literature (not in AMP),neutrophils carry CD31,"Stockinger 1990, J Immunol, PMID 1700999; Parums 1990, J Clin Pathol, PMID 2212067; Newman 1990, Science, PMID 1690453",,,,,,,
+CD3,Osteoclast,x,literature (not in AMP),no source found,,,,,,,,
+CD4,Osteoclast,x,literature (not in AMP),no source found,,,,,,,,
+CD8a,Osteoclast,x,literature (not in AMP),no source found,,,,,,,,
+CD14,Osteoclast,-,literature (not in AMP),osteoclasts lose CD14,"Athanasou 1990, J Clin Pathol, PMID 2266187; Maggiani 2011, J Clin Pathol, PMID 21561891",,,,,,,
+CD20,Osteoclast,x,literature (not in AMP),no source found,,,,,,,,
+CD45,Osteoclast,+,literature (not in AMP),osteoclasts are CD45 positive,"Athanasou 1990, J Clin Pathol, PMID 2266187; Athanasou 1991, J Clin Pathol, PMID 1890200",,,,,,,
+CD56,Osteoclast,x,literature (not in AMP),no source found,,,,,,,,
+CD68,Osteoclast,+,literature (not in AMP),osteoclasts stain with KP1,"Athanasou 1991, J Clin Pathol, PMID 1890200",,,,,,,
+HLA-DR,Osteoclast,-,literature (not in AMP),"osteoclasts lack HLA-DR, by TAL 1B5 among others","Athanasou 1991, J Clin Pathol, PMID 1890200; Doussis 1992, J Clin Pathol, PMID 1597517; Maggiani 2011, J Clin Pathol, PMID 21561891",,,,,,,
+CD31,Osteoclast,x,literature (not in AMP),one indirect source (absent from a table of osteoclast antigens),"Athanasou 1990, J Clin Pathol, PMID 2266187",,,,,,,
+CD3,Schwann_cell,-,literature (not in AMP),LN10 stains only T cells among normal tissues and no nerve sheath tumor,"Leica NCL-L-CD3-565 instructions for use, rev D 2018",,,,,,,
+CD4,Schwann_cell,-,literature (not in AMP),CD4 is carried by blood derived cells (general statement; no Schwann cell report),"Biswas 2003, Blood, PMID 12531788",,,,,,,
+CD8a,Schwann_cell,-,literature (not in AMP),CD8 alpha is on T and NK cells (general statement); C8/144B shows no nerve staining,"Moebius 1991, Eur J Immunol, PMID 1831127; Dako M7103 datasheet",,,,,,,
+CD14,Schwann_cell,x,literature (not in AMP),"no human tissue source; cultured Schwann cells carry CD14 RNA, and many non-myeloid cells carry a little CD14","Cheng 2007, Cell Mol Neurobiol, PMID 17902045; Jersmann 2005, Immunol Cell Biol, PMID 16174094",,,,,,,
+CD20,Schwann_cell,-,literature (not in AMP),L26 stains only B lineage cells among normal tissues,"Leica NCL-L-CD20-L26 instructions for use, 2018; Tedder 1994, Immunol Today, PMID 7524522",,,,,,,
+CD45,Schwann_cell,-,literature (not in AMP),CD45 is restricted to blood forming lineage cells (general statement),"Trowbridge 1994, Annu Rev Immunol, PMID 8011300; Hermiston 2003, Annu Rev Immunol, PMID 12414720",,,,,,,
+CD56,Schwann_cell,+,literature (not in AMP),non-myelinating Schwann cells and thin nerve fibers carry NCAM (myelinating Schwann cells inside nerves do not),"Pestronk 2023, Neuropathol Appl Neurobiol, PMID 36868780; Reinisch 2012, J Dermatol Sci, PMID 22305014; Mechtersheimer 1991, Cancer Res, PMID 1705171; Miettinen 1993, Hum Pathol, PMID 7678094",,,,,,,
+CD68,Schwann_cell,x,literature (not in AMP),KP1 does not stain normal nerve but stains Schwann cells in damaged nerve,"Kaiserling 1993, Mod Pathol, PMID 8415593",,,,,,,
+HLA-DR,Schwann_cell,x,literature (not in AMP),Schwann cells lack class II at rest; interferon gamma and inflammatory neuropathy induce it,"Atkinson 1993, Neuropathol Appl Neurobiol, PMID 7682673; Samuel 1987, Clin Exp Immunol, PMID 3115648; Meyer zu Horste 2010, Glia, PMID 19544394",,,,,,,
+CD31,Schwann_cell,-,literature (not in AMP),"PECAM-1 is restricted to endothelium, platelets and leukocytes (general statement)","Woodfin 2007, Arterioscler Thromb Vasc Biol, PMID 17872453; Miettinen 1994, Mod Pathol, PMID 7512718",,,,,,,
+CD3,Adipocyte,-,literature (not in AMP),LN10 stains only T cells among normal tissues,"Leica NCL-L-CD3-565 instructions for use, rev D 2018",,,,,,,
+CD4,Adipocyte,x,literature (not in AMP),human adipose cells carry CD4 at low levels,"Hazan 2002, FASEB J, PMID 12153994; Munier 2003, AIDS, PMID 14600528",,,,,,,
+CD8a,Adipocyte,-,literature (not in AMP),CD8 alpha is on T and NK cells (general statement),"Moebius 1991, Eur J Immunol, PMID 1831127",,,,,,,
+CD14,Adipocyte,x,literature (not in AMP),"isolated adipocytes carry CD14 RNA, more in obesity; the protein in tissue adipocytes is not shown","Fernandez-Real 2011, Diabetes, PMID 21700881",,,,,,,
+CD20,Adipocyte,-,literature (not in AMP),L26 stains only B lineage cells among normal tissues,"Leica NCL-L-CD20-L26 instructions for use, 2018; Tedder 1994, Immunol Today, PMID 7524522",,,,,,,
+CD45,Adipocyte,-,literature (not in AMP),adipose stromal cells are CD45 negative; CD45 is restricted to blood forming lineage cells,"Bourin 2013, Cytotherapy, PMID 23570660; Trowbridge 1994, Annu Rev Immunol, PMID 8011300",,,,,,,
+CD56,Adipocyte,x,literature (not in AMP),no human source (NCAM is reported on mouse adipocyte precursors),"Yang 2011, J Cell Sci, PMID 21730021",,,,,,,
+CD68,Adipocyte,x,literature (not in AMP),"no adipocyte source; KP1 stains several non-myeloid cells, and macrophages ring dying adipocytes","Gottfried 2008, Scand J Immunol, PMID 18405323; Cinti 2005, J Lipid Res, PMID 16150820",,,,,,,
+HLA-DR,Adipocyte,x,literature (not in AMP),adipocytes raise class II in obesity and with interferon gamma,"Deng 2013, Cell Metab, PMID 23473035; Yin 2014, Mol Cell Endocrinol, PMID 25011057",,,,,,,
+CD31,Adipocyte,-,literature (not in AMP),"adipose stromal cells are CD31 negative; PECAM-1 is restricted to endothelium, platelets and leukocytes","Bourin 2013, Cytotherapy, PMID 23570660; Woodfin 2007, Arterioscler Thromb Vasc Biol, PMID 17872453",,,,,,,
+CD3,Proliferating,x,no single identity,,,,,,,,,
+CD4,Proliferating,x,no single identity,,,,,,,,,
+CD8a,Proliferating,x,no single identity,,,,,,,,,
+CD14,Proliferating,x,no single identity,,,,,,,,,
+CD20,Proliferating,x,no single identity,,,,,,,,,
+CD45,Proliferating,x,no single identity,,,,,,,,,
+CD56,Proliferating,x,no single identity,,,,,,,,,
+CD68,Proliferating,x,no single identity,,,,,,,,,
+HLA-DR,Proliferating,x,no single identity,,,,,,,,,
+CD31,Proliferating,x,no single identity,,,,,,,,,
+CD3,Unassigned,x,no single identity,,,,,,,,,
+CD4,Unassigned,x,no single identity,,,,,,,,,
+CD8a,Unassigned,x,no single identity,,,,,,,,,
+CD14,Unassigned,x,no single identity,,,,,,,,,
+CD20,Unassigned,x,no single identity,,,,,,,,,
+CD45,Unassigned,x,no single identity,,,,,,,,,
+CD56,Unassigned,x,no single identity,,,,,,,,,
+CD68,Unassigned,x,no single identity,,,,,,,,,
+HLA-DR,Unassigned,x,no single identity,,,,,,,,,
+CD31,Unassigned,x,no single identity,,,,,,,,,

@@ -1,6 +1,8 @@
 """Scoring rules v2: every slide cell type marked expected positive (+), expected negative (-) or
-excluded (x) for each of the ten shared proteins. A sensitivity analysis; v1 (synatlas.scoring's
-lineage and cell type rules) stays the reported version. COMET is not used.
+excluded (x) for each of the ten shared proteins. The two versions answer different questions: v1
+(synatlas.scoring's lineage and cell type rules) tests the labels and stays the reported version; v2
+tests whether COMET agrees with the reference's pattern of which cell types carry each protein. COMET
+is not used to set either.
 
     python phase2/scoring_table.py --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad \
         --out phase2/scoring_rules_v2.csv --wide results/scoring_rules_v2_wide.csv
@@ -11,16 +13,23 @@ the slide's T cells with the subset unresolved, is read on all AMP T cells):
     +   the median is at least 1
     -   the median is at the background (0) and under 20% of the type's cells reach 1
     x   otherwise: the median between 0 and 1, or 20% or more of the type's cells at 1 or above
-        (the share rule)
-A cell counts as positive at a CLR of 1, the level the median rule asks of a + type.
+        when the reference RNA backs it (the share rule)
+A cell counts as positive at a CLR of 1, the level the median rule asks of a + type. The share rule
+needs RNA support: it flips a type only if the protein's gene is detected in that type, in AMP's full
+RNA, at a quarter or more of its rate in the protein's main positive type (the type with the highest
+median). --cutoffs reports every entry it could flip at 15%, 20% and 25%, with and without that
+condition.
 
 CITE-seq stains live cells and sees only surface protein; COMET stains fixed, permeabilized
 sections and reaches protein inside the cell as well. Six of the COMET clones bind cytoplasmic
 epitopes (TAL 1B5, C8/144B, E7X9M, D9M8I, LN10, L26) and KP1 binds lysosomal CD68 (EPITOPES, also in
 comet_antibodies.csv). So where the literature puts a protein mostly inside a cell type, the mark
-comes from the literature, as CD68's did in the draft (OVERRIDES, each with its reason and
-citation). Types AMP lacks (mast cells, neutrophils, osteoclasts) come from the literature
-(LITERATURE), and an entry with no source found is x. Proliferating and Unassigned are excluded
+comes from the literature, as CD68's did in the draft. Every manual override (OVERRIDES) records its
+kind, reason and citation: inside the cell (COMET reaches protein CITE-seq cannot see), literature (a
+manual call where AMP's reading falls short: CD4 on monocytes, HLA-DR on stromal cells) or subset
+unresolved. Types AMP lacks (mast cells, neutrophils, osteoclasts, Schwann cells, adipocytes) come from
+the literature (LITERATURE), general statements of a marker's lineage included and named as such, and
+an entry with no source found is x. Proliferating and Unassigned are excluded
 throughout; Th1, Th17 and TRM (current labels only) copy CD4 T cells or T cells. NOTES add context to
 an AMP mark without changing it.
 
@@ -35,9 +44,12 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas.proteins import ENCODING_GENE  # noqa: E402
 from synatlas.scoring import PROTEINS, amp_slide_type  # noqa: E402
 
-SHARE = 0.2                  # the share rule: 20% or more of a type at CLR 1 or above makes it x
+SHARE = 0.2                  # the share rule: 20% or more of a type at CLR 1 or above makes it x ...
+RNA_FRACTION = 0.25          # ... when the protein's gene is detected in the type at a quarter of its main type's rate
+CUTOFFS = (0.15, 0.2, 0.25)  # share cutoffs reported for every entry the share rule could flip
 AMP_SOURCE = {"T_cell": "all AMP T clusters", "CD4_T_cell": "AMP T clusters named CD4+, Tregs (T-8, T-9) aside",
               "Treg": "AMP T-8, T-9 (Tregs)", "CD8_T_cell": "AMP T clusters named CD8+",
               "gamma_delta_T_cell": "AMP T-22 (Vdelta1) and T-23 (Vdelta2)", "NK_cell": "AMP NK clusters, ILCs (NK-12, NK-13) aside",
@@ -61,27 +73,34 @@ EPITOPES = {
     "HLA-DR": ("TAL 1B5", "intracellular: the C-terminal cytoplasmic tail of the DR alpha chain", "Gruneberg 1997, Hum Immunol, PMID 9127145"),
     "CD31": ("EPR17259", "extracellular (raised against mouse CD31 residues 1 to 250)", "Abcam ab182981 datasheet, 2019 archive"),
 }
-MONO_CD4 = ("monocytes and macrophages carry CD4, much of it inside the cell, at lower levels than T cells",
-            "Wood 1983, J Immunol, PMID 6408171; Filion 1990, J Immunol Methods, PMID 1703191; Kazazi 1989, J Gen Virol, PMID 2677236")
 LYSOSOMAL_CD68 = ("lysosomal pan macrophage protein; CITE-seq reads only its surface share (about 4% on THP-1 cells)",
                   "Holness 1993, Blood, PMID 7680921; Ramprasad 1996, PNAS, PMID 8962141; Pulford 1989, J Clin Pathol, PMID 2654191")
-# (protein, cell type) -> (mark, reason, citation)
+# (protein, cell type) -> (mark, reason, citation, kind). Kinds: "inside the cell" (COMET reaches protein the
+# type holds inside the cell, which CITE-seq on live cells cannot see), "literature" (a manual override from
+# the literature where AMP's reading falls short), "subset unresolved"
 OVERRIDES = {
     ("CD3", "NK_cell"): ("x", "NK cells hold cytoplasmic CD3 epsilon without surface CD3 (more when activated), and LN10 binds CD3's "
                               "cytoplasmic C-terminal region",
-                         "Lanier 1992, J Immunol, PMID 1387664; Phillips 1992, J Exp Med, PMID 1372642; Chan 1995, Hum Pathol, PMID 7557948"),
-    ("CD4", "Macrophage"): ("x",) + MONO_CD4,
-    ("CD4", "Monocyte"): ("x",) + MONO_CD4,
-    ("CD4", "T_cell"): ("x", "T cells with the subset unresolved: a mix of CD4 and CD8 T cells", ""),
-    ("CD8a", "T_cell"): ("x", "T cells with the subset unresolved: a mix of CD4 and CD8 T cells", ""),
-    ("CD68", "Macrophage"): ("+",) + LYSOSOMAL_CD68,
-    ("CD68", "Monocyte"): ("+",) + LYSOSOMAL_CD68,
-    ("CD68", "Stromal"): ("x", "KP1 also stains synovial fibroblasts, inside the cell", "Kunisch 2004, Ann Rheum Dis, PMID 15194571"),
-    ("CD68", "Plasma_cell"): ("x", "reactive plasma cells are often KP1 positive in tissue", "Beschorner 1999, Histol Histopathol, PMID 10425550"),
+                         "Lanier 1992, J Immunol, PMID 1387664; Phillips 1992, J Exp Med, PMID 1372642; Chan 1995, Hum Pathol, PMID 7557948",
+                         "inside the cell"),
+    ("CD4", "Monocyte"): ("x", "most monocytes carry CD4 on their surface (65% to 91% by flow cytometry) and more inside the cell, at "
+                               "lower levels than T cells; COMET's clone binds CD4's extracellular domain",
+                          "Kazazi 1989, J Gen Virol, PMID 2677236; Filion 1990, J Immunol Methods, PMID 1703191", "literature"),
+    ("CD4", "T_cell"): ("x", "T cells with the subset unresolved: a mix of CD4 and CD8 T cells", "", "subset unresolved"),
+    ("CD8a", "T_cell"): ("x", "T cells with the subset unresolved: a mix of CD4 and CD8 T cells", "", "subset unresolved"),
+    ("CD68", "Macrophage"): ("+",) + LYSOSOMAL_CD68 + ("inside the cell",),
+    ("CD68", "Monocyte"): ("+",) + LYSOSOMAL_CD68 + ("inside the cell",),
+    ("CD68", "Stromal"): ("x", "KP1 also stains synovial fibroblasts, inside the cell", "Kunisch 2004, Ann Rheum Dis, PMID 15194571",
+                          "inside the cell"),
+    ("CD68", "Plasma_cell"): ("x", "reactive plasma cells are often KP1 positive in tissue", "Beschorner 1999, Histol Histopathol, PMID 10425550",
+                              "inside the cell"),
     ("HLA-DR", "Stromal"): ("x", "HLA-DR high sublining fibroblasts are expanded in RA (AMP's F-5, CD74-high); AMP's share at 1 or above, "
                                  "19%, sits just under the share rule",
-                            "Zhang 2019, Nat Immunol, PMID 31061532; Zhang 2023, Nature, PMID 37938773"),
+                            "Zhang 2019, Nat Immunol, PMID 31061532; Zhang 2023, Nature, PMID 37938773", "literature"),
 }
+# context for a mark that stays as it is (added to the reason): macrophage CD4 is x by the share rule
+NOTES_EXTRA = {("CD4", "Macrophage"): ("macrophages carry CD4 at lower levels than T cells and lose much of it from the surface as they "
+                                       "mature", "Kazazi 1989, J Gen Virol, PMID 2677236; Wood 1983, J Immunol, PMID 6408171")}
 # context for an AMP mark that stays as it is: (protein, cell type) -> (note, citation)
 NOTES = {
     ("CD31", "gamma_delta_T_cell"): ("Vdelta1 cells are CD31 positive and Vdelta2 cells negative, in line with AMP's 53% at 1 or above",
@@ -98,6 +117,9 @@ NONE_FOUND = ("x", "no source found", "")
 ESCRIBANO, KRAUTH, BEIL = "Escribano 1998, Anal Cell Pathol, PMID 9699944", "Krauth 2005, Int Arch Allergy Immunol, PMID 16179791", \
     "Beil 1998, Exp Hematol, PMID 9472805"
 ATHANASOU90, ATHANASOU91 = "Athanasou 1990, J Clin Pathol, PMID 2266187", "Athanasou 1991, J Clin Pathol, PMID 1890200"
+LN10_IFU, L26_IFU = "Leica NCL-L-CD3-565 instructions for use, rev D 2018", "Leica NCL-L-CD20-L26 instructions for use, 2018"
+TROWBRIDGE, HERMISTON = "Trowbridge 1994, Annu Rev Immunol, PMID 8011300", "Hermiston 2003, Annu Rev Immunol, PMID 12414720"
+WOODFIN, MIETTINEN94 = "Woodfin 2007, Arterioscler Thromb Vasc Biol, PMID 17872453", "Miettinen 1994, Mod Pathol, PMID 7512718"
 # cell types AMP lacks: {protein: (mark, reason, citation)}
 LITERATURE = {
     "Mast_cell": {
@@ -132,41 +154,125 @@ LITERATURE = {
         "HLA-DR": ("-", "osteoclasts lack HLA-DR, by TAL 1B5 among others", f"{ATHANASOU91}; Doussis 1992, J Clin Pathol, PMID 1597517; "
                                                                            "Maggiani 2011, J Clin Pathol, PMID 21561891"),
         "CD31": ("x", "one indirect source (absent from a table of osteoclast antigens)", ATHANASOU90)},
+    "Schwann_cell": {
+        "CD3": ("-", "LN10 stains only T cells among normal tissues and no nerve sheath tumor", LN10_IFU),
+        "CD4": ("-", "CD4 is carried by blood derived cells (general statement; no Schwann cell report)", "Biswas 2003, Blood, PMID 12531788"),
+        "CD8a": ("-", "CD8 alpha is on T and NK cells (general statement); C8/144B shows no nerve staining",
+                 "Moebius 1991, Eur J Immunol, PMID 1831127; Dako M7103 datasheet"),
+        "CD14": ("x", "no human tissue source; cultured Schwann cells carry CD14 RNA, and many non-myeloid cells carry a little CD14",
+                 "Cheng 2007, Cell Mol Neurobiol, PMID 17902045; Jersmann 2005, Immunol Cell Biol, PMID 16174094"),
+        "CD20": ("-", "L26 stains only B lineage cells among normal tissues", f"{L26_IFU}; Tedder 1994, Immunol Today, PMID 7524522"),
+        "CD45": ("-", "CD45 is restricted to blood forming lineage cells (general statement)", f"{TROWBRIDGE}; {HERMISTON}"),
+        "CD56": ("+", "non-myelinating Schwann cells and thin nerve fibers carry NCAM (myelinating Schwann cells inside nerves do not)",
+                 "Pestronk 2023, Neuropathol Appl Neurobiol, PMID 36868780; Reinisch 2012, J Dermatol Sci, PMID 22305014; "
+                 "Mechtersheimer 1991, Cancer Res, PMID 1705171; Miettinen 1993, Hum Pathol, PMID 7678094"),
+        "CD68": ("x", "KP1 does not stain normal nerve but stains Schwann cells in damaged nerve", "Kaiserling 1993, Mod Pathol, PMID 8415593"),
+        "HLA-DR": ("x", "Schwann cells lack class II at rest; interferon gamma and inflammatory neuropathy induce it",
+                   "Atkinson 1993, Neuropathol Appl Neurobiol, PMID 7682673; Samuel 1987, Clin Exp Immunol, PMID 3115648; "
+                   "Meyer zu Horste 2010, Glia, PMID 19544394"),
+        "CD31": ("-", "PECAM-1 is restricted to endothelium, platelets and leukocytes (general statement)", f"{WOODFIN}; {MIETTINEN94}")},
+    "Adipocyte": {
+        "CD3": ("-", "LN10 stains only T cells among normal tissues", LN10_IFU),
+        "CD4": ("x", "human adipose cells carry CD4 at low levels", "Hazan 2002, FASEB J, PMID 12153994; Munier 2003, AIDS, PMID 14600528"),
+        "CD8a": ("-", "CD8 alpha is on T and NK cells (general statement)", "Moebius 1991, Eur J Immunol, PMID 1831127"),
+        "CD14": ("x", "isolated adipocytes carry CD14 RNA, more in obesity; the protein in tissue adipocytes is not shown",
+                 "Fernandez-Real 2011, Diabetes, PMID 21700881"),
+        "CD20": ("-", "L26 stains only B lineage cells among normal tissues", f"{L26_IFU}; Tedder 1994, Immunol Today, PMID 7524522"),
+        "CD45": ("-", "adipose stromal cells are CD45 negative; CD45 is restricted to blood forming lineage cells",
+                 f"Bourin 2013, Cytotherapy, PMID 23570660; {TROWBRIDGE}"),
+        "CD56": ("x", "no human source (NCAM is reported on mouse adipocyte precursors)", "Yang 2011, J Cell Sci, PMID 21730021"),
+        "CD68": ("x", "no adipocyte source; KP1 stains several non-myeloid cells, and macrophages ring dying adipocytes",
+                 "Gottfried 2008, Scand J Immunol, PMID 18405323; Cinti 2005, J Lipid Res, PMID 16150820"),
+        "HLA-DR": ("x", "adipocytes raise class II in obesity and with interferon gamma",
+                   "Deng 2013, Cell Metab, PMID 23473035; Yin 2014, Mol Cell Endocrinol, PMID 25011057"),
+        "CD31": ("-", "adipose stromal cells are CD31 negative; PECAM-1 is restricted to endothelium, platelets and leukocytes",
+                 f"Bourin 2013, Cytotherapy, PMID 23570660; {WOODFIN}")},
 }
 
 
-def amp_table(obs, X):
-    """AMP median and share at CLR 1 or above per slide cell type and protein, with the AMP mark."""
+def amp_rna_detection(path, genes, chunk=20000):
+    """Cells x genes: whether each AMP cell detects each gene (at least one count), read in row chunks
+    from the h5ad's CSR matrix (the full RNA, so genes off the Xenium panel such as PTPRC and HLA-DRA
+    are there too)."""
+    import h5py
+    with h5py.File(os.path.expanduser(path), "r") as f:
+        var = f["var"]
+        names = var[var.attrs["_index"]][:]
+        names = np.array([n.decode() if isinstance(n, bytes) else str(n) for n in names])
+        lookup = np.full(len(names), -1, np.int16)
+        for k, g in enumerate(genes):
+            lookup[np.flatnonzero(names == g)[0]] = k
+        X = f["X"]
+        indptr = X["indptr"][:]
+        n = len(indptr) - 1
+        out = np.zeros((n, len(genes)), bool)
+        for s in range(0, n, chunk):
+            e = min(n, s + chunk)
+            k = lookup[X["indices"][indptr[s]:indptr[e]]]
+            rows = np.repeat(np.arange(s, e), np.diff(indptr[s:e + 1]))
+            hit = k >= 0
+            out[rows[hit], k[hit]] = True
+    return pd.DataFrame(out, columns=genes)
+
+
+def gene_of(p):
+    return ENCODING_GENE[PROTEINS[p][0]]
+
+
+def amp_table(obs, X, rna):
+    """AMP median and share at CLR 1 or above per slide cell type and protein, the RNA detection of the
+    protein's gene in the type and in the protein's main positive type (the type with the highest
+    median), and the AMP mark: the share rule flips a type only with RNA support."""
     types = amp_slide_type(obs)
     t_all = obs["cell_type"].to_numpy() == "T cell"
+    masks = {ct: (t_all if ct == "T_cell" else types == ct) for ct in AMP_SOURCE}
     rows = []
-    for ct in AMP_SOURCE:
-        m = t_all if ct == "T_cell" else types == ct
-        for p in PROTEINS:
-            v = X.loc[m, p].to_numpy()
-            med, share = float(np.median(v)), float((v >= 1).mean())
+    for p in PROTEINS:
+        g = gene_of(p)
+        stats = {ct: (float(np.median(X.loc[m, p])), float((X.loc[m, p] >= 1).mean()), float(rna.loc[m, g].mean()), int(m.sum()))
+                 for ct, m in masks.items()}
+        main = max(stats, key=lambda ct: stats[ct][0])          # the highest median (for CD68 no type reaches 1)
+        r_main = stats[main][2]
+        for ct, (med, share, r, n) in stats.items():
+            supported = r >= RNA_FRACTION * r_main
             if med >= 1:
                 mark, rule = "+", "AMP: median at least 1"
             elif med == 0 and share < SHARE:
                 mark, rule = "-", "AMP: median at the background, under 20% at 1 or above"
+            elif med == 0 and supported:
+                mark, rule = "x", "AMP share rule: median at the background, 20% or more at 1 or above, RNA supports it"
             elif med == 0:
-                mark, rule = "x", "AMP share rule: median at the background, 20% or more at 1 or above"
+                mark, rule = "-", "AMP share rule not applied: 20% or more at 1 or above, but no RNA support"
             else:
                 mark, rule = "x", "AMP: median between the background and 1"
             rows.append({"protein": p, "cell_type": ct, "mark": mark, "rule": rule,
-                         "reason": f"{AMP_SOURCE[ct]}: median {med:.2f}, {share:.0%} at 1 or above", "citation": "AMP",
-                         "amp_median": med, "amp_share_at_least_1": share, "amp_cells": int(m.sum())})
+                         "reason": f"{AMP_SOURCE[ct]}: median {med:.2f}, {share:.0%} at 1 or above; {g} RNA in {r:.0%} "
+                                   f"(main type {main}: {r_main:.0%})", "citation": "AMP",
+                         "amp_median": med, "amp_share_at_least_1": share, "amp_rna_detection": r, "amp_main_type": main,
+                         "amp_main_rna_detection": r_main, "rna_supported": supported, "amp_cells": n})
     return pd.DataFrame(rows)
 
 
+def cutoff_table(t):
+    """Every entry with its AMP median at the background and at least the lowest cutoff's share at 1 or
+    above: whether it flips at each share cutoff, with and without the RNA condition."""
+    c = t[(t["amp_median"] == 0) & (t["amp_share_at_least_1"] >= min(CUTOFFS))].copy()
+    for k in CUTOFFS:
+        c[f"flips_at_{k:.0%}"] = c["amp_share_at_least_1"] >= k
+        c[f"flips_at_{k:.0%}_with_rna"] = c[f"flips_at_{k:.0%}"] & c["rna_supported"]
+    keep = ["protein", "cell_type", "amp_share_at_least_1", "amp_rna_detection", "amp_main_type", "amp_main_rna_detection",
+            "rna_supported"] + [x for k in CUTOFFS for x in (f"flips_at_{k:.0%}", f"flips_at_{k:.0%}_with_rna")]
+    return c[keep].sort_values(["protein", "cell_type"])
+
+
 def apply_rules(t):
-    """Overrides, the literature types, copies and the excluded types, on the AMP table."""
+    """Overrides, notes, the literature types, copies and the excluded types, on the AMP table."""
     t = t.copy()
-    for (p, ct), (mark, reason, cite) in OVERRIDES.items():
+    for (p, ct), (mark, reason, cite, kind) in OVERRIDES.items():
         m = (t["protein"] == p) & (t["cell_type"] == ct)
-        t.loc[m, "rule"] = f"override (AMP gave {t.loc[m, 'mark'].iloc[0]})"
+        t.loc[m, "rule"] = f"manual override, {kind} (AMP gave {t.loc[m, 'mark'].iloc[0]})"
         t.loc[m, ["mark", "reason", "citation"]] = [mark, reason + "; " + t.loc[m, "reason"].iloc[0], cite]
-    for (p, ct), (note, cite) in NOTES.items():
+    for (p, ct), (note, cite) in {**NOTES, **NOTES_EXTRA}.items():
         m = (t["protein"] == p) & (t["cell_type"] == ct)
         t.loc[m, ["reason", "citation"]] = [t.loc[m, "reason"].iloc[0] + "; " + note, cite]
     rows = []
@@ -189,21 +295,31 @@ def main():
     ap.add_argument("--amp", required=True)
     ap.add_argument("--out", required=True, help="the marks table (csv)")
     ap.add_argument("--wide", default=None, help="cell types by protein (csv)")
+    ap.add_argument("--cutoffs", default=None, help="the share rule's entries at 15%, 20% and 25% (csv)")
     args = ap.parse_args()
     import anndata as ad
     a = ad.read_h5ad(os.path.expanduser(args.amp), backed="r")
     obs = a.obs[["cell_type", "cluster_name"]].astype(str)
     X = a.obsm["protein_clr"][[v[0] for v in PROTEINS.values()]].copy()
     X.columns = list(PROTEINS)
-    t = apply_rules(amp_table(obs, X))
+    a.file.close()
+    rna = amp_rna_detection(args.amp, sorted({gene_of(p) for p in PROTEINS}))
+    rna.index = X.index
+    amp = amp_table(obs, X, rna)
+    t = apply_rules(amp)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     t.to_csv(args.out, index=False)
     wide = t.pivot(index="cell_type", columns="protein", values="mark")[list(PROTEINS)]
     if args.wide:
         os.makedirs(os.path.dirname(os.path.abspath(args.wide)), exist_ok=True)
         wide.to_csv(args.wide)
+    pd.set_option("display.width", 250)
+    if args.cutoffs:
+        cut = cutoff_table(amp)
+        cut.to_csv(args.cutoffs, index=False)
+        print(cut.round(3).to_string(index=False))
     print(wide.to_string())
-    print(t[t["rule"].str.startswith(("override", "AMP share"))][["protein", "cell_type", "mark", "rule"]].to_string(index=False))
+    print(t[t["rule"].str.contains("override|share rule")][["protein", "cell_type", "mark", "rule"]].to_string(index=False))
 
 
 if __name__ == "__main__":
