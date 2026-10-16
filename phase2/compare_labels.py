@@ -7,8 +7,12 @@ the current labels and phase2/reannotate.py's cluster first labels).
         --title 100153F1S --out labels/final/figures/fig_auc_by_labels_100153F1S.png
 
 Also writes the table beside the figure (same name, .csv): both AUCs, intervals and group sizes,
-and the change. With --labels-a, --labels-b (the two label tables) and --comet (the slide's COMET
-table), two more tables beside it:
+the change, and each set's share of COMET cells labeled Unassigned (from cite_vs_comet.py's
+comet_unassigned_share; the legend states it, since those cells are left out of every AUC).
+--not-comparable names proteins whose two AUCs score different groups (PSRGEN's CD4, whose group
+shrinks when the T cells of unknown subset leave it): the figure shows "not comparable" in place of
+the change and states the group sizes under the title. With --labels-a, --labels-b (the two label
+tables) and --comet (the slide's COMET table), two more tables beside it:
     _groups.csv         for every protein, under each label set: expressing and other cells, T cells
                         left out of both because their CD4 / CD8 subset is unknown (CD4, CD8a), cells
                         in no scored lineage, median transcripts of
@@ -16,8 +20,10 @@ table), two more tables beside it:
                         scored under both label sets, and only cells in one transcript band (--band)
     _amp_agreement.csv  among cells the second set relabeled (its xenium_label_source: subcluster,
                         cluster main type) with a confident AMP transfer (agree_cell_type at least
-                        0.8), the share whose label names AMP's cell type under each set, and the share
-                        with no comparable label (Proliferating, Unassigned)
+                        0.8), the share whose label names AMP's cell type under each set (the overall
+                        share, the one to quote), the share with no comparable label (Proliferating,
+                        Unassigned, and types AMP lacks) and the share among comparable labels, which
+                        can rise just by moving disagreeing cells into labels AMP has no match for
 and, for the cell type rules of CD3, CD56 and CD20 (--shift), three on how their groups change:
     _group_sizes.csv    the expressing group under each set, on the whole slide and in the COMET area
     _group_shift.csv    COMET intensity of the cells kept in the group, dropped from it, added to it
@@ -32,6 +38,7 @@ and, for the cell type rules of CD3, CD56 and CD20 (--shift), three on how their
 import argparse
 import os
 import sys
+import textwrap
 
 import matplotlib
 matplotlib.use("Agg")
@@ -203,34 +210,64 @@ def main():
     ap.add_argument("--comet", default=None, help="the slide's COMET table, for the group sizes")
     ap.add_argument("--band", default="200,400", help="transcript band for the depth matched AUC, from (in) to (out)")
     ap.add_argument("--shift", default="CD3,CD56,CD20", help="cell type rules for the group change tables ('' for none)")
+    ap.add_argument("--not-comparable", default="", help="comma separated proteins whose two AUCs score different groups")
     args = ap.parse_args()
     keep = ["expressing", "auc_comet", "auc_comet_lo90", "auc_comet_hi90", "n_comet_expressing", "n_comet_other"]
-    a = pd.read_csv(args.a).set_index("protein")[keep]
-    b = pd.read_csv(args.b).set_index("protein")[keep]
-    t = a.join(b, lsuffix="_a", rsuffix="_b")
+    a = pd.read_csv(args.a).set_index("protein")
+    b = pd.read_csv(args.b).set_index("protein")
+    unassigned = [float(x["comet_unassigned_share"].iloc[0]) if "comet_unassigned_share" in x else np.nan for x in (a, b)]
+    t = a[keep].join(b[keep], lsuffix="_a", rsuffix="_b")
     t["change"] = t["auc_comet_b"] - t["auc_comet_a"]
+    t["unassigned_share_a"], t["unassigned_share_b"] = unassigned
+    not_comparable = [p for p in args.not_comparable.split(",") if p]
+    t["comparable"] = ~t.index.isin(not_comparable)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     t.to_csv(os.path.splitext(args.out)[0] + ".csv")
+    names = (args.a_name, args.b_name)
+    stem = os.path.splitext(args.out)[0]
+    pd.set_option("display.width", 250)
+    la = lb = g = None
+    if args.labels_a and args.labels_b:
+        la = pd.read_parquet(args.labels_a, columns=LABEL_COLS + ["pred_cell_type", "pred_state", "agree_cell_type"])
+        lb = pd.read_parquet(args.labels_b, columns=LABEL_COLS + ["xenium_label_source"])
+        for lab in (la, lb):
+            lab["cell_id"] = lab["cell_id"].astype(str)
+        if args.comet:
+            g = groups_table(la, lb, args.comet, names, tuple(int(x) for x in args.band.split(",")))
+            g.to_csv(stem + "_groups.csv", index=False)
+            print(g.round(3).to_string(index=False))
+    notes = []
+    for p in not_comparable:
+        note = f"{p}: not comparable, the expressing group goes from {t.loc[p, 'n_comet_expressing_a']:,} to " \
+               f"{t.loc[p, 'n_comet_expressing_b']:,} COMET cells"
+        if g is not None:
+            unknown = g.set_index(["protein", "labels"]).loc[(p, args.b_name), "n_left_out_subset_unknown"]
+            note += f", with {unknown:,} T cells of unknown subset left out"
+        notes.append(note)
 
-    fig, ax = plt.subplots(figsize=(8.2, 0.48 * len(t) + 1.6))
+    legend = {k: name + (f" (Unassigned {u:.1%} of COMET cells)" if np.isfinite(u) else "")
+              for k, name, u in zip("ab", names, unassigned)}
+    lines = [f"{args.title}: COMET AUC by label set" if args.title else "COMET AUC by label set"]
+    lines += [w for n in notes for w in textwrap.wrap(n, 95)]
+    height = 0.48 * len(t) + 1.8 + 0.22 * (len(lines) - 1)
+    fig, ax = plt.subplots(figsize=(8.2, height))
     for i, (prot, r) in enumerate(t.iterrows()):
         ax.plot([r["auc_comet_a"], r["auc_comet_b"]], [i, i], color=GRID, lw=3, zorder=1)
         for k, color, dy in (("a", "#52514e", -0.12), ("b", "#2a78d6", 0.12)):
             ax.errorbar(r[f"auc_comet_{k}"], i + dy, xerr=[[r[f"auc_comet_{k}"] - r[f"auc_comet_lo90_{k}"]],
                                                            [r[f"auc_comet_hi90_{k}"] - r[f"auc_comet_{k}"]]],
                         fmt="o", color=color, ms=5.5, capsize=2.5, lw=1.3, zorder=2,
-                        label=(args.a_name if k == "a" else args.b_name) if i == 0 else None)
-        ax.text(1.005, i, f"{r['change']:+.3f}", transform=ax.get_yaxis_transform(), va="center", fontsize=9,
-                color=INK if abs(r["change"]) >= 0.01 else INK2)
+                        label=legend[k] if i == 0 else None)
+        ax.text(1.005, i, f"{r['change']:+.3f}" if r["comparable"] else "not comparable", transform=ax.get_yaxis_transform(),
+                va="center", fontsize=9, color=INK if abs(r["change"]) >= 0.01 or not r["comparable"] else INK2)
     ax.set_yticks(range(len(t)))
     ax.set_yticklabels([f"{p} ({r['expressing_b']})" for p, r in t.iterrows()], fontsize=9, color=INK)
     ax.invert_yaxis()
     ax.axvline(0.5, color=INK2, lw=0.8, ls=(0, (2, 2)))
     ax.set_xlim(0.45, 1.0)
     ax.set_xlabel("COMET AUC, expressing cells vs the rest (90% spatial block interval)", fontsize=9, color=INK2)
-    ax.set_title(f"{args.title}: COMET AUC by label set" if args.title else "COMET AUC by label set",
-                 fontsize=11, color=INK, loc="left")
-    ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)   # clear of the data
+    fig.suptitle("\n".join(lines), x=0.01, y=0.995, ha="left", va="top", fontsize=11, color=INK)
+    ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=1)   # clear of the data
     ax.tick_params(labelsize=8.5, colors=INK2)
     ax.grid(color=GRID, lw=0.6, axis="x")
     ax.set_axisbelow(True)
@@ -238,26 +275,15 @@ def main():
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
         ax.spines[side].set_color(GRID)
-    fig.tight_layout()
-    fig.savefig(args.out, dpi=300)
+    fig.tight_layout()                                   # makes room for the suptitle
+    fig.savefig(args.out, dpi=300, bbox_inches="tight")
     print(t[["auc_comet_a", "auc_comet_b", "change", "n_comet_expressing_a", "n_comet_expressing_b"]].round(3).to_string())
     print(f"wrote {args.out}")
-    if args.labels_a and args.labels_b:
-        names = (args.a_name, args.b_name)
-        la = pd.read_parquet(args.labels_a, columns=LABEL_COLS + ["pred_cell_type", "pred_state", "agree_cell_type"])
-        lb = pd.read_parquet(args.labels_b, columns=LABEL_COLS + ["xenium_label_source"])
-        for lab in (la, lb):
-            lab["cell_id"] = lab["cell_id"].astype(str)
-        stem = os.path.splitext(args.out)[0]
-        pd.set_option("display.width", 250)
-        if args.comet:
-            g = groups_table(la, lb, args.comet, names, tuple(int(x) for x in args.band.split(",")))
-            g.to_csv(stem + "_groups.csv", index=False)
-            print(g.round(3).to_string(index=False))
-            if args.shift:
-                for t, suffix in zip(group_shift(la, lb, args.comet, args.shift.split(",")),
-                                     ("_group_sizes", "_group_shift", "_group_shift_amp")):
-                    t.to_csv(stem + suffix + ".csv", index=False)
+    if la is not None:
+        if args.comet and args.shift:
+            for tab, suffix in zip(group_shift(la, lb, args.comet, args.shift.split(",")),
+                                   ("_group_sizes", "_group_shift", "_group_shift_amp")):
+                tab.to_csv(stem + suffix + ".csv", index=False)
         ag = amp_agreement(la, lb, names)
         ag.to_csv(stem + "_amp_agreement.csv", index=False)
         print(ag.round(3).to_string(index=False))

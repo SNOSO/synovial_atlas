@@ -96,11 +96,13 @@ def amp_groups(prot, amp_obs, amp_lin):
 
 def slide_groups(prot, slide_lin, slide_type):
     """(expressing, scored) masks over slide cells. slide_lin: SLIDE_LINEAGE applied to the slide's
-    lineage (Proliferating and Unassigned map to nothing and are not scored); slide_type: its cell types."""
+    lineage (Proliferating and Unassigned map to nothing and are not scored); slide_type: its cell types.
+    Proliferating cells given a lineage (cite_vs_comet.py --lineage-layer) count in the lineage rules and,
+    their type being unknown, are left out of the cell type rules."""
     scored = np.isin(slide_lin, LINEAGES)
     if prot in FINE:
         _, _, types, _, unknown = FINE[prot]
-        return np.isin(slide_type, types), scored & ~np.isin(slide_type, unknown)
+        return np.isin(slide_type, types), scored & ~np.isin(slide_type, list(unknown) + ["Proliferating"])
     return np.isin(slide_lin, PROTEINS[prot][2]), scored & ~np.isin(slide_type, LEFT_OUT.get(prot, []))
 
 
@@ -116,14 +118,11 @@ AMP_GD = ["T-22", "T-23"]
 AMP_ILC = ["NK-12", "NK-13"]
 AMP_MONOCYTE = ["M-7", "M-11"]
 AMP_DC = ["M-9", "M-10", "M-12", "M-13", "M-14"]
-# extra rows reported beside v2, each changing marks to show one choice's effect: CD3 with NK cells
-# among the negatives instead of left out; CD14 with T cells negative (the first v2's share rule left them
-# out; with the RNA condition they are negative, so this row now matches v2); CD68 with stromal and
-# plasma cells negative (KP1 stains both inside the cell, so v2 leaves them out)
-T_TYPES = ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "gamma_delta_T_cell", "Th1", "Th17", "TRM"]
-V2_VARIANTS = {"CD3, NK cells as negative": ("CD3", {"NK_cell": "-"}),
-               "CD14, T cells as negative": ("CD14", {t: "-" for t in T_TYPES}),
-               "CD68, stromal and plasma cells as negative": ("CD68", {"Stromal": "-", "Plasma_cell": "-"})}
+# an extra row reported beside v2, changing marks to show one choice's effect: CD68 with stromal and
+# plasma cells negative (KP1 stains both inside the cell, so v2 leaves them out). Two earlier rows were
+# dropped as redundant: CD14 with T cells negative matches v2 since the share rule's RNA condition (T cells
+# are negative in v2 itself), and CD3 with NK cells negative moved the AUC by 0.0002 or less (few NK cells)
+V2_VARIANTS = {"CD68, stromal and plasma cells as negative": ("CD68", {"Stromal": "-", "Plasma_cell": "-"})}
 
 
 def load_marks(path=None):

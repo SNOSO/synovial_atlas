@@ -113,3 +113,19 @@ def read_csr_columns(path, col_idx, chunk_rows=20_000, verbose=True):
             if verbose and (start // chunk_rows) % 5 == 0:
                 print(f"  rows {stop:,}/{n_rows:,}", flush=True)
     return sp.vstack(parts, format="csr")
+
+
+def read_xenium_genes(h5_path, genes):
+    """Counts of the listed genes for every cell of a Xenium cell_feature_matrix.h5 (cells x genes, indexed
+    by cell_id; genes off the panel are skipped) and each cell's total over all gene features."""
+    with h5py.File(h5_path, "r") as f:
+        m = f["matrix"]
+        names = np.array([x.decode() for x in m["features/name"][:]])
+        is_gene = np.array([x.decode() for x in m["features/feature_type"][:]]) == "Gene Expression"
+        cells = np.array([x.decode() for x in m["barcodes"][:]])
+        X = sp.csc_matrix((m["data"][:], m["indices"][:], m["indptr"][:]), shape=tuple(m["shape"][:])).tocsr()
+    have = [g for g in genes if (is_gene & (names == g)).any()]
+    rows = [int(np.flatnonzero(is_gene & (names == g))[0]) for g in have]
+    counts = pd.DataFrame(X[rows].T.toarray().astype(np.int32), index=pd.Index(cells, name="cell_id"), columns=have)
+    total = pd.Series(np.asarray(X[np.flatnonzero(is_gene)].sum(axis=0)).ravel(), index=counts.index, name="total_counts")
+    return counts, total

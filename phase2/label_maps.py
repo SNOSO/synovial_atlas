@@ -8,7 +8,7 @@ two sets (colored by the second set's label).
         --out labels/final/figures/fig_map_100153F1S.png
 
 Colors follow the PsA clustering step (04_clustering_annotation_synovium.py, CELLTYPE_COLORS), with
-colors added for the types it leaves gray. Unassigned cells are drawn first, small and faint; the
+colors added for the types it leaves gray (ADDED_COLORS, also used by annotation_figures.py). Unassigned cells are drawn first, small and faint; the
 other types follow from the most to the least common, so rare types stay visible. The y axis is
 flipped, as in the clustering step's maps.
 """
@@ -21,15 +21,16 @@ import matplotlib.patches as mpatches  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
+# types the clustering step's palette leaves gray (#999999, so they collide with each other), each at least
+# 15 CIELAB units from every other color in use (most 25 or more)
+ADDED_COLORS = {"Treg": "#7A0A2E", "Th1": "#FF8C1A", "Th17": "#B5179E", "TRM": "#FFC0CB", "gamma_delta_T_cell": "#2F4F4F",
+                "Neutrophil": "#5E8C31", "Osteoclast": "#0B1F65", "Proliferating": "#BCBD22", "Adipocyte": "#FFE119",
+                "Schwann_cell": "#00E0A0", "Chondrocyte": "#6A3D9A"}
 COLORS = {"T_cell": "#E64B35", "CD4_T_cell": "#DC0000", "CD8_T_cell": "#F39B7F", "NK_cell": "#B09C85",
           "B_cell": "#4DBBD5", "Plasma_cell": "#00A087", "Macrophage": "#3C5488", "Monocyte": "#7E6148",
           "Dendritic_cell": "#8491B4", "Mast_cell": "#91D1C2", "Fibroblast": "#F9A03F", "Endothelial": "#E377C2",
           "Pericyte_SMC": "#8C564B", "Lymphatic_endothelial": "#9467BD", "Stromal": "#F3C46B",
-          "Unassigned": "#D3D3D3",
-          # added here: types the clustering step leaves gray
-          "Treg": "#8B0000", "Th1": "#FF7F50", "Th17": "#FFB6A3", "TRM": "#C44E52", "gamma_delta_T_cell": "#2F4F4F",
-          "Neutrophil": "#1F77B4", "Osteoclast": "#393B79", "Proliferating": "#BCBD22",
-          "Adipocyte": "#E6AB02", "Schwann_cell": "#1B9E77", "Chondrocyte": "#A6761D",
+          "Unassigned": "#D3D3D3", **ADDED_COLORS,
           # lineages (--column xenium_lineage), the clustering step's LINEAGE_COLORS
           "T / NK lymphoid": "#D62728", "B / plasma": "#3DA9C9", "Myeloid": "#3C5488",
           "Vascular": "#B576A8", "Other": "#9467BD"}

@@ -119,7 +119,11 @@ slide's own files untouched:
     label_change.csv         cells by input label and new label
     label_cluster_concordance.csv  every input cell type's cells inside the clusters where most cells
                              share its lineage and elsewhere
-    fig_<lineage>_dotplot.png  marker genes by subcluster, labeled with each subcluster's name
+    fig_<lineage>_dotplot.png  marker genes by subcluster, labeled with each subcluster's name; each gene is
+                             scaled 0 to 1 across the plot's rows (standard_scale="var", as the color bar
+                             says), so a color stands for different absolute levels in different plots
+--dotplot-only redraws fig_<lineage>_dotplot.png from the round's saved subclusters (<out>/<slide>/
+<lineage>_subclusters.parquet and .csv) without relabeling.
 """
 import argparse
 import os
@@ -207,6 +211,39 @@ DOTPLOT = {
                   "mast": ["KIT", "HPGDS", "MS4A2"], "DC": ["CLEC9A", "CD1C", "LILRA4"], "stromal": ["PDGFRA", "THY1", "PRG4"],
                   "mural": ["RGS5", "NOTCH3"], "vessels": ["PECAM1", "CDH5", "PROX1"], "fat": ["ADIPOQ", "PLIN1"],
                   "nerve": ["SOX10", "MPZ", "SCN7A"], "cycling": ["MKI67", "TOP2A"]}}
+
+
+DOTPLOT_SCALE = "Mean expression in group,\nscaled 0 to 1 per gene\nacross this plot's rows"
+
+
+def draw_dotplot(a, sub, table, lineage, name, clusters, n_cells, rules, out):
+    """The round's dot plot: marker genes (DOTPLOT) by subcluster, rows ordered by label then size. a: the
+    round's cells, log normalized; sub: each cell's subcluster; table: the subcluster table (n_cells, label).
+    Each gene is scaled 0 to 1 across the rows (standard_scale="var")."""
+    import scanpy as sc
+    order = table.sort_values(["label", "n_cells"], ascending=[True, False]).index
+    a.obs["group"] = pd.Categorical([f"{s}: {table.loc[s, 'label']}" for s in sub],
+                                    categories=[f"{s}: {table.loc[s, 'label']}" for s in order])
+    var = {k: [g for g in v if g in a.var_names] for k, v in DOTPLOT[lineage].items()}
+    dp = sc.pl.dotplot(a, var, groupby="group", standard_scale="var", return_fig=True, show=False,
+                       colorbar_title=DOTPLOT_SCALE,
+                       title=f"{name}: Leiden cluster {', '.join(clusters)} subclustered ({n_cells:,} cells), "
+                             f"{lineage} rules {rules}")
+    dp.savefig(os.path.join(out, f"fig_{lineage}_dotplot.png"), dpi=200, bbox_inches="tight")
+
+
+def read_round_cells(slide, cell_ids):
+    """The round's cells from <slide>/xenium/cell_feature_matrix.h5, genes in fewer than 10 of them dropped,
+    with raw counts in layers["counts"] and X normalized per cell and log transformed."""
+    import scanpy as sc
+    a = sc.read_10x_h5(os.path.join(slide, "xenium", "cell_feature_matrix.h5"))
+    a.var_names_make_unique()
+    a = a[a.obs_names.isin(cell_ids)].copy()
+    sc.pp.filter_genes(a, min_cells=10)
+    a.layers["counts"] = a.X.copy()
+    sc.pp.normalize_total(a)
+    sc.pp.log1p(a)
+    return a
 
 
 def leiden_clusters(a, resolution, seed):
@@ -458,6 +495,8 @@ def main(argv=None):
     ap.add_argument("--min-transcripts", type=float, default=50)
     ap.add_argument("--amp", default=None, help="AMP h5ad, to name the AMP transfer's states")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--dotplot-only", action="store_true",
+                    help="redraw fig_<lineage>_dotplot.png from the round's saved subclusters in <out>/<slide>/")
     args = ap.parse_args(argv)
     import anndata as ad
     import matplotlib
@@ -475,6 +514,16 @@ def main(argv=None):
     ids = meta.obs["cell_id"].astype(str).to_numpy() if "cell_id" in meta.obs else meta.obs.index.astype(str).to_numpy()
     leiden = pd.Series(meta.obs["xenium_leiden"].astype(str).to_numpy(), index=ids)
     meta.file.close()
+    if args.dotplot_only:
+        cells = pd.read_parquet(os.path.join(out, f"{lineage}_subclusters.parquet"))
+        cells["cell_id"] = cells["cell_id"].astype(str)
+        table = pd.read_csv(os.path.join(out, f"{lineage}_subclusters.csv"), dtype={"subcluster": str}).set_index("subcluster")
+        clusters = sorted(leiden.reindex(cells["cell_id"]).dropna().unique(), key=int)
+        a = read_round_cells(slide, cells["cell_id"])
+        sub = cells.set_index("cell_id")["subcluster"].astype(str).reindex(a.obs_names).to_numpy()
+        draw_dotplot(a, sub, table, lineage, name, clusters, int(leiden.isin(clusters).sum()), rules, out)
+        print(f"redrew {os.path.join(out, f'fig_{lineage}_dotplot.png')}")
+        return
     lab = pd.read_parquet(args.labels or os.path.join(slide, "imputed_totalvi.parquet"))
     lab["cell_id"] = lab["cell_id"].astype(str)
     for col in ("xenium_cell_type", "xenium_lineage"):
@@ -503,13 +552,7 @@ def main(argv=None):
         new["xenium_discordant"] = False
     in_sub = np.zeros(len(new), bool)
     if len(keep):
-        a = sc.read_10x_h5(os.path.join(slide, "xenium", "cell_feature_matrix.h5"))
-        a.var_names_make_unique()
-        a = a[a.obs_names.isin(keep)].copy()
-        sc.pp.filter_genes(a, min_cells=10)
-        a.layers["counts"] = a.X.copy()
-        sc.pp.normalize_total(a)
-        sc.pp.log1p(a)
+        a = read_round_cells(slide, keep)
         sub = pd.Series(leiden_clusters(a, args.resolution, args.seed), index=a.obs_names)
         print(f"{sub.nunique()} subclusters at resolution {args.resolution}")
         genes = sorted({g for v in MARKERS.values() for g in v} & set(a.var_names))
@@ -566,14 +609,7 @@ def main(argv=None):
         new.loc[in_sub, "xenium_cell_type"] = new["cell_id"].map(new_sub.set_index("cell_id")["label"])[in_sub]
         new.loc[in_sub, "xenium_label_source"] = f"{lineage} subcluster"
 
-        order = table.sort_values(["label", "n_cells"], ascending=[True, False]).index
-        a.obs["group"] = pd.Categorical([f"{s}: {calls.loc[s, 'label']}" for s in sub],
-                                        categories=[f"{s}: {calls.loc[s, 'label']}" for s in order])
-        var = {k: [g for g in v if g in a.var_names] for k, v in DOTPLOT[lineage].items()}
-        dp = sc.pl.dotplot(a, var, groupby="group", standard_scale="var", return_fig=True, show=False,
-                           title=f"{name}: Leiden cluster {', '.join(clusters)} subclustered ({len(keep):,} cells), "
-                                 f"{lineage} rules {rules}")
-        dp.savefig(os.path.join(out, f"fig_{lineage}_dotplot.png"), dpi=200, bbox_inches="tight")
+        draw_dotplot(a, sub.to_numpy(), table, lineage, name, clusters, len(keep), rules, out)
 
     # the lineage's labels outside its clusters, not relabeled by an earlier round: their cluster's
     # main cell type, flagged discordant (the method labels by cluster)

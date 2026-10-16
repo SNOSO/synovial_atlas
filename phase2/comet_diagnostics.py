@@ -15,6 +15,9 @@ the slow ones, autofluorescence and copy):
     zeros            share of cells at 0 after autofluorescence subtraction, per marker; raw against
                      subtracted --marker (default HLA-DR) in all, myeloid and non mast myeloid cells;
                      a map of where its zeros fall (500 um tiles)
+    clipped          share of cells clipped to exactly 0 (autofluorescence subtracted, floored at 0) per
+                     marker, slide and lineage (the slide's labels), with the median raw and
+                     autofluorescence, so the zeros read as below detection rather than absent
     depth            COMET AUC per protein at transcript floors (0, 100, 200, 400), and each
                      protein's contrast (median of the expressing cells over the rest, minus 1) and the
                      share of expressing cells above the rest's 90th percentile
@@ -218,6 +221,24 @@ def zeros(slides, out, marker="HLA-DR", tile_um=500.0):
           out, "zeros.csv")
     write(pd.DataFrame(raw_rows), out, f"{marker}_raw_vs_subtracted.csv")
     write(pd.DataFrame(tiles), out, f"{marker}_zero_tiles.csv")
+
+
+def clipped(slides, out):
+    rows = []
+    for s in slides:
+        d = s.cells()
+        lin = d["xenium_lineage"].astype(str)
+        for p, (_, c, _) in PROTEINS.items():
+            for name, m in [("all cells", np.ones(len(d), bool))] + [(x, (lin == x).to_numpy()) for x in
+                                                                     ["T / NK lymphoid", "B / plasma", "Myeloid", "Stromal",
+                                                                      "Vascular", "Other", "Proliferating", "Unassigned"]]:
+                if not m.any():
+                    continue
+                x = d[m]
+                rows.append({"slide": s.name, "protein": p, "lineage": name, "n": int(m.sum()),
+                             "share_clipped_to_0": float((x[c] == 0).mean()), "median_corrected": float(x[c].median()),
+                             "median_raw": float(x[f"{c}_raw"].median()), "median_autofluorescence": float(x[f"{c}_af"].median())})
+    write(pd.DataFrame(rows), out, "clipped_by_lineage.csv")
 
 
 # ------------------------------------------------------------------------------------- depth
@@ -1337,7 +1358,7 @@ def crops(slides, out, markers=("CD68", "CD14"), cell_type="Macrophage", size_um
     print(f"wrote {path}")
 
 
-ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
+ANALYSES = {"zeros": zeros, "clipped": clipped, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
             "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit,
             "anchors": anchors, "leaveout": leaveout, "endaf": endaf, "startauc": startauc, "nkcd3": nkcd3,
             "discordant": discordant, "staining": staining, "crops": crops}

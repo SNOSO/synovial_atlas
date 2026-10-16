@@ -50,8 +50,19 @@ above it. CITE-seq is unchanged.
 
 --rules v2 scores the AUC on the marks table instead (phase2/scoring_table.py: every cell type +, -
 or x per protein, the same table on both platforms; AMP cells take the slide type their cluster
-stands for, synatlas.scoring.amp_slide_type), with extra rows for V2_VARIANTS (CD3 with NK cells
-among the negatives). v1 stays the reported version.
+stands for, synatlas.scoring.amp_slide_type), with an extra row for V2_VARIANTS (CD68 with stromal and
+plasma cells among the negatives). v1 stays the reported version. Under v2 the CITE-seq AUCs are
+circular, since the marks come from AMP's own protein, and the figure hatches their bars.
+
+--lineage-layer gives cells a lineage beside their labels (a table of cell_id and lineage, e.g.
+labels/final/<slide>/proliferating_lineage_v1.parquet: each Proliferating cell's round lineage), so
+they count in the lineage rules; their cell type is unchanged, and Proliferating cells stay out of the
+cell type rules (synatlas.scoring.slide_groups).
+
+Every AUC row carries the COMET cells' label shares: comet_cells (COMET cells with a label),
+comet_unassigned_share (Unassigned) and comet_unscored_share (in no scored lineage: Unassigned,
+Proliferating, Other), and the AUC figure states the Unassigned share, since those cells are left out
+of every AUC.
 
 Writes <out>.png, <out>_summary.csv (per protein and population: mu, sd, cells and share at 0 on
 each platform, mu_comet - mu_cite, sd_comet / sd_cite; unclipped also the asinh cofactor),
@@ -100,6 +111,9 @@ def main():
     ap.add_argument("--comet-unclipped", action="store_true",
                     help="COMET as <column>_raw minus <column>_af, not floored at 0: the AUC on those values, the "
                          "densities on asinh(value / the marker's anchor cell robust SD)")
+    ap.add_argument("--lineage-layer", default=None,
+                    help="table of cell_id and lineage giving cells a lineage beside their labels (e.g. each "
+                         "Proliferating cell's round lineage); the listed cells' lineage replaces the label's")
     args = ap.parse_args()
 
     slide = args.slide or os.path.basename(args.comet).split("_comet_registered")[0]
@@ -114,7 +128,16 @@ def main():
     lab = pd.read_parquet(args.labels, columns=["cell_id", args.label_column, args.type_column]
                           + (ANCHOR_COLUMNS if args.comet_unclipped else []))
     comet = comet.merge(lab, on="cell_id", how="inner")
+    if args.lineage_layer:
+        layer = pd.read_parquet(args.lineage_layer, columns=["cell_id", "lineage"]).dropna()
+        given = comet["cell_id"].map(layer.set_index("cell_id")["lineage"])
+        print(f"lineage layer: {int(given.notna().sum()):,} COMET cells take its lineage: "
+              + "; ".join(f"{k} {v:,}" for k, v in given.value_counts().items()))
+        comet[args.label_column] = given.fillna(comet[args.label_column].astype(str))
     comet_lin = comet[args.label_column].astype(str).map(SLIDE_LINEAGE).to_numpy()
+    shares = {"comet_cells": len(comet),
+              "comet_unassigned_share": float((comet[args.type_column].astype(str) == "Unassigned").mean()),
+              "comet_unscored_share": float(pd.isna(comet_lin).mean())}
     cofactor = {}
     if args.comet_unclipped:
         for prot, (_, col, _) in PROTEINS.items():
@@ -237,14 +260,20 @@ def main():
         lo, hi = np.nanquantile(boot, [0.05, 0.95])
         arows.append({"protein": name, "expressing": scored, "auc_cite": a_c, "auc_comet": a_s,
                       "auc_comet_lo90": lo, "auc_comet_hi90": hi, "comet_blocks": nb,
-                      "n_cite_expressing": n_cp, "n_cite_other": n_cn, "n_comet_expressing": n_sp, "n_comet_other": n_sn})
+                      "n_cite_expressing": n_cp, "n_cite_other": n_cn, "n_comet_expressing": n_sp, "n_comet_other": n_sn,
+                      **shares})
     auc = pd.DataFrame(arows)
     auc.to_csv(args.out + "_auc.csv", index=False)
     fig, ax = plt.subplots(figsize=(9.5, 6.3))
     y = np.arange(len(auc))[::-1]
-    for dy, colname, color, name in ((0.19, "auc_cite", CITE_COLOR, "CITE-seq (AMP synovial reference)"),
-                                     (-0.19, "auc_comet", COMET_COLOR, f"COMET ({slide})")):
-        ax.barh(y + dy, auc[colname] - 0.5, left=0.5, height=0.36, color=color, label=name)
+    circular = args.rules == "v2"                 # v2's marks come from AMP's own protein
+    cite_name = ("CITE-seq (AMP; circular here: the v2 marks come from AMP)" if circular
+                 else "CITE-seq (AMP synovial reference)")
+    comet_name = f"COMET ({slide}; Unassigned {shares['comet_unassigned_share']:.1%} of cells, left out)"
+    for dy, colname, color, name in ((0.19, "auc_cite", CITE_COLOR, cite_name), (-0.19, "auc_comet", COMET_COLOR, comet_name)):
+        hatch = colname == "auc_cite" and circular
+        ax.barh(y + dy, auc[colname] - 0.5, left=0.5, height=0.36, color="white" if hatch else color,
+                edgecolor=color if hatch else None, hatch="////" if hatch else None, lw=0.8 if hatch else 0, label=name)
         if colname == "auc_comet":                          # 90% spatial block bootstrap interval
             ax.errorbar(auc[colname], y + dy, xerr=[auc[colname] - auc["auc_comet_lo90"],
                                                     auc["auc_comet_hi90"] - auc[colname]],
