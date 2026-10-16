@@ -48,6 +48,11 @@ cofactor), the cofactor being the marker's robust SD (MAD x 1.4826) in its ancho
 agree_cell_type and xenium_transcript_counts): linear within the negatives' noise, logarithmic
 above it. CITE-seq is unchanged.
 
+--rules v2 scores the AUC on the marks table instead (phase2/scoring_table.py: every cell type +, -
+or x per protein, the same table on both platforms; AMP cells take the slide type their cluster
+stands for, synatlas.scoring.amp_slide_type), with extra rows for V2_VARIANTS (CD3 with NK cells
+among the negatives). v1 stays the reported version.
+
 Writes <out>.png, <out>_summary.csv (per protein and population: mu, sd, cells and share at 0 on
 each platform, mu_comet - mu_cite, sd_comet / sd_cite; unclipped also the asinh cofactor),
 <out>_auc.png and <out>_auc.csv.
@@ -63,9 +68,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from synatlas.scoring import (AMP_LINEAGE, ANCHOR_COLUMNS, PROTEINS, SLIDE_LINEAGE, amp_groups,  # noqa: E402
-                              anchor_negatives, asinh_cofactor, block_bootstrap_auc, describe, mask_auc,
-                              slide_groups, spatial_blocks)
+from synatlas.scoring import (AMP_LINEAGE, ANCHOR_COLUMNS, PROTEINS, SLIDE_LINEAGE, V2_VARIANTS, amp_groups,  # noqa: E402
+                              amp_slide_type, anchor_negatives, asinh_cofactor, block_bootstrap_auc, describe,
+                              load_marks, marks_groups, mask_auc, slide_groups, spatial_blocks)
 
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 CITE_COLOR, COMET_COLOR = "#2a78d6", "#9b59b6"
@@ -89,6 +94,9 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True, help="output path without extension")
     ap.add_argument("--dpi", type=int, default=600, help="figure resolution")
+    ap.add_argument("--rules", choices=["v1", "v2"], default="v1",
+                    help="scoring rules for the AUC: v1 (synatlas.scoring's, reported) or v2 (the marks table, a sensitivity analysis)")
+    ap.add_argument("--rules-table", default=None, help="v2: the marks table (default phase2/scoring_rules_v2.csv)")
     ap.add_argument("--comet-unclipped", action="store_true",
                     help="COMET as <column>_raw minus <column>_af, not floored at 0: the AUC on those values, the "
                          "densities on asinh(value / the marker's anchor cell robust SD)")
@@ -207,16 +215,27 @@ def main():
     nb = int(blocks.max() + 1)
     W = np.stack([np.bincount(rng_b.integers(0, nb, nb), minlength=nb) for _ in range(args.n_boot)])
     comet_type = comet[args.type_column].astype(str).to_numpy()
-    for prot, (_, col, lineages) in PROTEINS.items():
+    rule_rows = [(prot, prot, None) for prot in PROTEINS]
+    if args.rules == "v2":
+        marks = load_marks(args.rules_table)
+        amp_type = amp_slide_type(amp_obs)
+        rule_rows += [(name, prot, change) for name, (prot, change) in V2_VARIANTS.items()]
+    for name, prot, change in rule_rows:
+        col = PROTEINS[prot][1]
         cv, sv = cite[prot].to_numpy(), comet_values(prot, col)[0]
-        pc, ok_c = amp_groups(prot, amp_obs, cite_lin)
-        ps, ok_s = slide_groups(prot, comet_lin, comet_type)
+        if args.rules == "v2":
+            pc, ok_c = marks_groups(prot, amp_type, marks, change)
+            ps, ok_s = marks_groups(prot, comet_type, marks, change)
+            scored = "v2: + types against - types"
+        else:
+            pc, ok_c = amp_groups(prot, amp_obs, cite_lin)
+            ps, ok_s = slide_groups(prot, comet_lin, comet_type)
+            scored = describe(prot)
         s_pos, s_neg = ps & ok_s, ~ps & ok_s
         (a_c, n_cp, n_cn), (a_s, n_sp, n_sn) = mask_auc(cv, pc & ok_c, ~pc & ok_c), mask_auc(sv, s_pos, s_neg)
-        scored = describe(prot)
         boot = block_bootstrap_auc(sv, s_pos, s_neg, blocks, W) if np.isfinite(a_s) else np.full(2, np.nan)
         lo, hi = np.nanquantile(boot, [0.05, 0.95])
-        arows.append({"protein": prot, "expressing": scored, "auc_cite": a_c, "auc_comet": a_s,
+        arows.append({"protein": name, "expressing": scored, "auc_cite": a_c, "auc_comet": a_s,
                       "auc_comet_lo90": lo, "auc_comet_hi90": hi, "comet_blocks": nb,
                       "n_cite_expressing": n_cp, "n_cite_other": n_cn, "n_comet_expressing": n_sp, "n_comet_other": n_sn})
     auc = pd.DataFrame(arows)

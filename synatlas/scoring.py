@@ -104,6 +104,71 @@ def slide_groups(prot, slide_lin, slide_type):
     return np.isin(slide_lin, PROTEINS[prot][2]), scored & ~np.isin(slide_type, LEFT_OUT.get(prot, []))
 
 
+# ------------------------------------------------------------------------ scoring rules v2
+# A table marking every slide cell type +, - or x for each protein (phase2/scoring_table.py), applied
+# the same way to both platforms: + types against - types, x types left out. v1 (above) stays the
+# reported version; v2 is a sensitivity analysis.
+RULES_V2 = os.path.join(PHASE2, "scoring_rules_v2.csv")
+# AMP clusters standing for each slide cell type (each AMP cell takes its most specific type)
+AMP_PLASMA = ["B-6", "B-7", "B-8"]
+AMP_TREG = ["T-8", "T-9"]
+AMP_GD = ["T-22", "T-23"]
+AMP_ILC = ["NK-12", "NK-13"]
+AMP_MONOCYTE = ["M-7", "M-11"]
+AMP_DC = ["M-9", "M-10", "M-12", "M-13", "M-14"]
+# extra rows reported beside v2, each changing marks to show one choice's effect: CD3 with NK cells
+# among the negatives instead of left out; CD14 with T cells negative (the share rule leaves them out,
+# though their 21% to 23% at CLR 1 or above looks like antibody background); CD68 with stromal and
+# plasma cells negative (KP1 stains both inside the cell, so v2 leaves them out)
+T_TYPES = ["T_cell", "CD4_T_cell", "CD8_T_cell", "Treg", "gamma_delta_T_cell", "Th1", "Th17", "TRM"]
+V2_VARIANTS = {"CD3, NK cells as negative": ("CD3", {"NK_cell": "-"}),
+               "CD14, T cells as negative": ("CD14", {t: "-" for t in T_TYPES}),
+               "CD68, stromal and plasma cells as negative": ("CD68", {"Stromal": "-", "Plasma_cell": "-"})}
+
+
+def load_marks(path=None):
+    """{protein: {cell type: mark}} from a scoring rules table (default v2)."""
+    import pandas as pd
+    t = pd.read_csv(path or RULES_V2)
+    return {p: dict(zip(g["cell_type"], g["mark"])) for p, g in t.groupby("protein")}
+
+
+def amp_slide_type(o):
+    """The slide cell type each AMP cell stands for (None for ILCs and unmapped clusters). o: cell_type
+    and cluster_name as str."""
+    cl = o["cluster_name"].str.split(":").str[0].to_numpy()
+    name = o["cluster_name"].to_numpy()
+    ct = o["cell_type"].to_numpy()
+    out = np.full(len(o), None, dtype=object)
+    t = ct == "T cell"
+    out[t] = "T_cell"
+    out[t & np.array(["CD4+" in n for n in name])] = "CD4_T_cell"
+    out[t & np.array(["CD8+" in n for n in name])] = "CD8_T_cell"
+    out[np.isin(cl, AMP_TREG)] = "Treg"
+    out[np.isin(cl, AMP_GD)] = "gamma_delta_T_cell"
+    out[(ct == "NK") & ~np.isin(cl, AMP_ILC)] = "NK_cell"
+    out[ct == "B cell"] = "B_cell"
+    out[np.isin(cl, AMP_PLASMA)] = "Plasma_cell"
+    myeloid = ct == "Myeloid"
+    out[myeloid] = "Macrophage"
+    out[np.isin(cl, AMP_MONOCYTE)] = "Monocyte"
+    out[np.isin(cl, AMP_DC)] = "Dendritic_cell"
+    code = cl.astype(str)
+    out[np.char.startswith(code, "F-")] = "Stromal"
+    out[np.char.startswith(code, "E-")] = "Endothelial"
+    out[code == "E-4"] = "Lymphatic_endothelial"
+    out[code == "Mu-0"] = "Pericyte_SMC"
+    return out
+
+
+def marks_groups(prot, types, marks, change=None):
+    """(expressing, scored) masks from a marks table: + types against - types; x and unlisted types
+    left out. change: {cell type: mark} overriding the table (V2_VARIANTS)."""
+    m = dict(marks[prot], **(change or {}))
+    mk = np.array([m.get(t) for t in types], dtype=object)
+    return mk == "+", np.isin(mk, ["+", "-"])
+
+
 ANCHOR_COLUMNS = ["pred_cell_type", "agree_cell_type", "xenium_transcript_counts"]   # the AMP transfer
 
 

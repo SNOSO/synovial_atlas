@@ -1,32 +1,32 @@
-shared protein,channel name,vendor,dilution 1:,host,clone,catalog
-HLA-DR,HuHLADR,Abcam,7500,Mouse,TAL_1B5,ab20181
-CD8a,HuCD8_400,Dako,400,Mouse,C8/144B,M7103
-CD68,HuCD68(Johnson),Dako,1500,Mouse,KP1,M0814
-CD56,HuCD56 Carrier Free_1000,CST,1000,Rabbit,E7X9M,88856SF
-CD45,HuCD45_400 _CST,CST,400,Rabbit,D9M8I,13917S
-CD4,CD4_50,Lunaphore,50,Rabbit,BL-155-1C11,MR10020
-CD31,HuCD31_500,abcam,500,Rabbit,EPR17259,ab182981
-CD3,huCD3-conc,,100,Mouse,LN10,
-CD20,HuCD20_1000,abcam,1000,Mouse,L26,ab9475
-CD14,HuCD14,Abcam,100,Rabbit,SP192,ab183322
-,HuC1q (JL-1),HycultBiotech,50,Mouse,JL-1,HM1096
-,HuC3a,abcam,100,Mouse,K13/16,ab36385
-,HuC3d29_20000,Laskowski,20000,Mouse,,
-,HuC3d_panC3,Abcam,50,Mouse,7C10,ab17453
-,HuC4d,ARP,250,Rabbit,poly,12-500
-,HuC5,ComplementTech,2000,,,A220
-,HuC5AR1,Biorad,400,Mouse,P12/1,MCA2059
-,HuC5a,abcam,500,Mouse,2942,ab11877
-,HuCD138_2000,LSBio,2000,Mouse,SDC1,LS-B9360
-,HuClic5,Sigma,100,Mouse,1E6,SAB1402589
-,HuFABP4_800,CST,800,Rabbit,E6E8B,50699S
-,HuFactorH,abcam,100,,Poly,ab115290
-,HuGranzymeB_with carrier_500,Abcam,500,Rabbit,EPR20129-217,ab208586
-,HuGranzymeK_250,Abcam,250,Rabbit,EPR24601-164,ab282703
-,HuIFNG,abcam,100,Rabbit,EPR21704,ab231036
-,HuIL1b,abcam,100,Rabbit,EPR24895-116,ab315084
-,HuIRF7,Invitrogen,100,Rabbit,SC0617,MA5-41165
-,HuLYVE1_200,Thermo,200,Rabbit,poly,PA116635
-,HuMERTK,Abcam,250,Rabbit,Y323,ab52968
-,HuTGFB,Santa Cruz,100,Mouse,3C11,sc-130348
-,huSPP1 (Osteopontin),Invitrogen,200,Mouse,0,MA517180
+shared protein,channel name,vendor,dilution 1:,host,clone,catalog,epitope,epitope_source
+HLA-DR,HuHLADR,Abcam,7500,Mouse,TAL_1B5,ab20181,intracellular: the C-terminal cytoplasmic tail of the DR alpha chain,"Gruneberg 1997, Hum Immunol, PMID 9127145"
+CD8a,HuCD8_400,Dako,400,Mouse,C8/144B,M7103,intracellular: the 13 C-terminal residues of the CD8 alpha cytoplasmic tail,"Mason 1992, J Clin Pathol, PMID 1479035"
+CD68,HuCD68(Johnson),Dako,1500,Mouse,KP1,M0814,"lysosomal: CD68 sits mostly in lysosomes and late endosomes, a few percent at the surface","Pulford 1989, J Clin Pathol, PMID 2654191; Ramprasad 1996, PNAS, PMID 8962141"
+CD56,HuCD56 Carrier Free_1000,CST,1000,Rabbit,E7X9M,88856SF,"intracellular: around Pro799 in the cytoplasmic domain, so not the GPI anchored NCAM-120",Cell Signaling Technology 99746 / 88856 datasheet
+CD45,HuCD45_400 _CST,CST,400,Rabbit,D9M8I,13917S,intracellular: the C-terminal (phosphatase) domain,Cell Signaling Technology 13917 datasheet
+CD4,CD4_50,Lunaphore,50,Rabbit,BL-155-1C11,MR10020,extracellular domain (residues 26 to 397),"Bethyl/Fortis A700-015 datasheet, 2024"
+CD31,HuCD31_500,abcam,500,Rabbit,EPR17259,ab182981,extracellular (raised against mouse CD31 residues 1 to 250),"Abcam ab182981 datasheet, 2019 archive"
+CD3,huCD3-conc,,100,Mouse,LN10,,intracellular: the C-terminal (cytoplasmic) region of CD3,"Leica NCL-L-CD3-565 instructions for use, rev D 2018"
+CD20,HuCD20_1000,abcam,1000,Mouse,L26,ab9475,intracellular: the C-terminal cytoplasmic region,"Mason 1990, Am J Pathol, PMID 1694056"
+CD14,HuCD14,Abcam,100,Rabbit,SP192,ab183322,extracellular (residues 50 to 150; CD14 is GPI anchored),"Abcam ab183322 datasheet, 2020 archive"
+,HuC1q (JL-1),HycultBiotech,50,Mouse,JL-1,HM1096,,
+,HuC3a,abcam,100,Mouse,K13/16,ab36385,,
+,HuC3d29_20000,Laskowski,20000,Mouse,,,,
+,HuC3d_panC3,Abcam,50,Mouse,7C10,ab17453,,
+,HuC4d,ARP,250,Rabbit,poly,12-500,,
+,HuC5,ComplementTech,2000,,,A220,,
+,HuC5AR1,Biorad,400,Mouse,P12/1,MCA2059,,
+,HuC5a,abcam,500,Mouse,2942,ab11877,,
+,HuCD138_2000,LSBio,2000,Mouse,SDC1,LS-B9360,,
+,HuClic5,Sigma,100,Mouse,1E6,SAB1402589,,
+,HuFABP4_800,CST,800,Rabbit,E6E8B,50699S,,
+,HuFactorH,abcam,100,,Poly,ab115290,,
+,HuGranzymeB_with carrier_500,Abcam,500,Rabbit,EPR20129-217,ab208586,,
+,HuGranzymeK_250,Abcam,250,Rabbit,EPR24601-164,ab282703,,
+,HuIFNG,abcam,100,Rabbit,EPR21704,ab231036,,
+,HuIL1b,abcam,100,Rabbit,EPR24895-116,ab315084,,
+,HuIRF7,Invitrogen,100,Rabbit,SC0617,MA5-41165,,
+,HuLYVE1_200,Thermo,200,Rabbit,poly,PA116635,,
+,HuMERTK,Abcam,250,Rabbit,Y323,ab52968,,
+,HuTGFB,Santa Cruz,100,Mouse,3C11,sc-130348,,
+,huSPP1 (Osteopontin),Invitrogen,200,Mouse,0,MA517180,,
