@@ -3,8 +3,8 @@ panel per label set, and a last panel with only the cells whose label differs be
 two sets (colored by the second set's label).
 
     python phase2/label_maps.py --slide 100153F1S \
-        --labels 100153F1S/imputed_totalvi.parquet --name "previous labels" \
-        --labels labels/final/100153F1S/imputed_totalvi.parquet --name "new labels, cluster first" \
+        --labels 100153F1S/imputed_totalvi.parquet --name "previous labels, per-cell scoring" \
+        --labels labels/final/100153F1S/imputed_totalvi.parquet --name "new labels, cluster-based" \
         --out labels/final/figures/fig_map_100153F1S.png
 
 Colors follow the PsA clustering step (04_clustering_annotation_synovium.py, CELLTYPE_COLORS), with
