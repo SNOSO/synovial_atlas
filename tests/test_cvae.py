@@ -92,21 +92,6 @@ def test_densest_half_mean():
     assert np.allclose(depth.densest_half_mean(x, m), [0.15, 2.95])
 
 
-def test_median_difference_bootstrap():
-    from synatlas import metrics as M
-    rng = np.random.default_rng(0)
-    n, prots = 3000, ["p0", "p1", "p2"]
-    truth = rng.normal(size=(n, 3))
-    good = truth + rng.normal(scale=0.5, size=(n, 3))
-    worse = truth + rng.normal(scale=2.0, size=(n, 3))
-    cell_type, donor = np.array(["T"] * n), np.array([f"d{i % 30}" for i in range(n)])
-    expressed = {("T", p) for p in prots}
-    same = M.median_difference_bootstrap(truth, {"a": good, "b": good}, cell_type, donor, prots, expressed, "a", "b", n_boot=50)
-    assert same.loc[0, "difference"] == 0 and same.loc[0, "ci_lo"] == 0 and same.loc[0, "ci_hi"] == 0
-    better = M.median_difference_bootstrap(truth, {"a": good, "b": worse}, cell_type, donor, prots, expressed, "a", "b", n_boot=50)
-    assert better.loc[0, "ci_lo"] > 0.2 and better.loc[0, "n_proteins"] == 3
-
-
 def test_crps_samples_matches_pairwise():
     rng = np.random.default_rng(1)
     draws = rng.poisson(5, size=(30, 4, 3)).astype(float)
@@ -225,3 +210,30 @@ def test_evaluate_scores_an_added_run(tmp_path):
     assert "cvae" in set(pd.read_csv(out / "spearman_by_type.csv").method)
     ni = pd.read_csv(out / "noninferiority.csv")
     assert {"ci_lo", "margin", "passed"} <= set(ni.columns) and (ni.margin == -0.02).all()
+
+
+def test_pooled_test_and_margin_rule():
+    from synatlas import metrics as M
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import margin_noise
+    rng = np.random.default_rng(0)
+    n, prots = 3600, ["p0", "p1", "p2"]
+    truth = rng.normal(size=(n, 3))
+    good = truth + rng.normal(scale=0.5, size=(n, 3))
+    worse = truth + rng.normal(scale=2.0, size=(n, 3))
+    cell_type = np.array(["T", "B", "M"])[np.arange(n) % 3]
+    donor = np.array([f"d{i % 40}" for i in range(n)])
+    expressed = {(t, p) for t in "TBM" for p in prots}
+    pooled, by_type = M.pooled_median_difference_bootstrap(truth, {"a": good, "b": worse}, cell_type, donor, prots,
+                                                           expressed, "a", "b", n_boot=60)
+    assert pooled["ci_lo"] > 0.2 and len(by_type) == 3 and len(pooled["draws"]) == 60
+    same, _ = M.pooled_median_difference_bootstrap(truth, {"a": good, "b": good}, cell_type, donor, prots, expressed,
+                                                   "a", "b", n_boot=20)
+    assert same["point"] == 0 and same["sd"] == 0
+    # a normal bootstrap distribution with SD 0.01: a tied pair needs about -2.49 SD for 80%
+    draws = rng.normal(0, 0.01, 20000)
+    assert abs(M.margin_for_power(draws) + 0.0249) < 0.001
+    assert abs(M.tied_pass_rate(draws, -0.0249) - 0.8) < 0.02
+    rows = [{"tied_pass_at_default": 0.95, "margin_for_80": -0.012}, {"tied_pass_at_default": 0.6, "margin_for_80": -0.0236}]
+    assert margin_noise.choose_margin(rows) == -0.025
+    assert margin_noise.choose_margin([{"tied_pass_at_default": 0.9, "margin_for_80": -0.015}]) == -0.02

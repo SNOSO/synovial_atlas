@@ -96,40 +96,63 @@ def donor_bootstrap(truth, preds, cell_type, donor, proteins, methods, n_boot=20
     return pd.DataFrame(out, columns=["cell_type", "method", "protein", "ci_lo", "ci_hi", "kind"])
 
 
-def median_difference_bootstrap(truth, preds, cell_type, donor, proteins, expressed, a, b, n_boot=1000,
-                                level=0.9, seed=0, min_cells=50):
-    """Per cell type: the difference between methods a and b in median within cell type Spearman over
-    the proteins expressed in the type, with its percentile interval at level from resampling held out
-    donors, both methods scored on the same draws. expressed: set of (cell_type, protein)."""
+def pooled_median_difference_bootstrap(truth, preds, cell_type, donor, proteins, expressed, a, b, n_boot=1000,
+                                       level=0.9, seed=0, min_cells=50):
+    """The stage A pass test pooled over cell types: per cell type, a minus b in median within cell type
+    Spearman over the proteins expressed in the type; the statistic is the median of those differences
+    over the cell types. Each draw resamples the held out donors once, across all cell types. Returns
+    (pooled, by_type): pooled holds the point, the bootstrap SD, the percentile interval at level and
+    the draws (D); by_type holds each cell type's point difference and its interval from the same draws."""
     rng = np.random.default_rng(seed)
     cell_type, donor = np.asarray(cell_type), np.asarray(donor)
-    q = (1 - level) / 2 * 100
-    rows = []
+    types = []
     for ct in np.unique(cell_type):
         cols = [j for j, p in enumerate(proteins) if (ct, p) in expressed]
         sel = np.flatnonzero(cell_type == ct)
-        if len(sel) < min_cells or not cols:
-            continue
-        d_sel = donor[sel]
-        uniq = np.unique(d_sel)
-        by_d = {d: sel[d_sel == d] for d in uniq}
-        T, A, B = truth[:, cols], preds[a][:, cols], preds[b][:, cols]
+        if len(sel) >= min_cells and cols:
+            d_sel = donor[sel]
+            types.append((ct, cols, sel, {d: sel[d_sel == d] for d in np.unique(d_sel)}))
 
-        def medians(idx):
-            return np.nanmedian(spearman_cols(T[idx], A[idx])), np.nanmedian(spearman_cols(T[idx], B[idx]))
+    def diffs(pick):
+        out = []
+        for ct, cols, sel, by_d in types:
+            idx = sel if pick is None else np.concatenate([by_d[d] for d in pick if d in by_d] or [np.array([], int)])
+            if len(idx) < min_cells:
+                out.append(np.nan)
+                continue
+            T = truth[np.ix_(idx, cols)]
+            out.append(np.nanmedian(spearman_cols(T, preds[a][np.ix_(idx, cols)]))
+                       - np.nanmedian(spearman_cols(T, preds[b][np.ix_(idx, cols)])))
+        return np.array(out)
 
-        ma, mb = medians(sel)
-        diffs = []
-        for _ in range(n_boot):
-            idx = np.concatenate([by_d[d] for d in rng.choice(uniq, size=len(uniq), replace=True)])
-            if len(idx) >= min_cells:
-                x, y = medians(idx)
-                diffs.append(x - y)
-        lo, hi = np.nanpercentile(diffs, [q, 100 - q])
-        rows.append({"cell_type": ct, "n_proteins": len(cols), "n_donors": len(uniq), f"median_{a}": ma,
-                     f"median_{b}": mb, "difference": ma - mb, "ci_lo": lo, "ci_hi": hi, "level": level,
-                     "n_boot": len(diffs)})
-    return pd.DataFrame(rows)
+    point = diffs(None)
+    uniq = np.unique(donor)
+    draws = np.vstack([diffs(rng.choice(uniq, size=len(uniq), replace=True)) for _ in range(n_boot)])
+    pooled_draws = np.nanmedian(draws, axis=1)
+    q = (1 - level) / 2 * 100
+    lo, hi = np.nanpercentile(pooled_draws, [q, 100 - q])
+    pooled = {"point": float(np.nanmedian(point)), "sd": float(np.nanstd(pooled_draws)), "ci_lo": float(lo),
+              "ci_hi": float(hi), "level": level, "n_boot": n_boot, "draws": pooled_draws}
+    tlo, thi = np.nanpercentile(draws, [q, 100 - q], axis=0)
+    by_type = pd.DataFrame({"cell_type": [t[0] for t in types], "n_proteins": [len(t[1]) for t in types],
+                            "difference": point, "ci_lo": tlo, "ci_hi": thi, "sd": np.nanstd(draws, axis=0)})
+    return pooled, by_type
+
+
+def tied_pass_rate(draws, margin):
+    """The chance that a pair tied in truth passes the test (the lower end of the 90% percentile interval
+    at least margin), taking the bootstrap distribution, centered at 0, as the statistic's sampling
+    distribution: an observed d passes when d + q05 >= margin."""
+    d0 = np.asarray(draws) - np.nanmean(draws)
+    q05 = np.nanpercentile(d0, 5)
+    return float(np.mean(d0 >= margin - q05))
+
+
+def margin_for_power(draws, power=0.8):
+    """The margin a tied pair needs to pass with the given chance: q05 + q(1 - power) of the centered
+    bootstrap distribution (about -2.49 SD at 80% for a normal one)."""
+    d0 = np.asarray(draws) - np.nanmean(draws)
+    return float(np.nanpercentile(d0, 5) + np.nanpercentile(d0, 100 * (1 - power)))
 
 
 def lineage_spearman(truth, preds, cell_type, lineage, proteins, expressed, methods, idx=None,

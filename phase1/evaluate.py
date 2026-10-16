@@ -18,9 +18,11 @@ and writes results/phase1/ (results/phase1_<scheme>/ for other schemes):
 --add-run RUN scores the methods of work/<scheme>_<RUN>/ (for example cvae, from train_cvae.py) beside
 these, on the same held out cells, as extra candidates (with RUN minus totalVI in bootstrap_ci.csv), and
 writes results/phase1_<RUN>/ by default, leaving results/phase1/ as phase 1's record. It also writes
-noninferiority.csv, the stage A pass criterion: per cell type, the 90% donor bootstrap interval of the
-added method minus totalVI in median within cell type Spearman over the expressed proteins, which
-passes when its lower end is at least --margin.
+noninferiority.csv, the stage A pass criterion against totalVI: per cell type, the added method minus
+totalVI in median within cell type Spearman over the expressed proteins; the pooled statistic, the
+median of those differences over the cell types, with its 90% donor bootstrap interval (donors
+resampled once per draw across all types), passes when the interval's lower end is at least --margin,
+and the guard when no cell type's difference is below --guard.
     calibration_*.csv             error by confidence decile, error retention curves
     summary.md                    headline numbers and the phase 1 gate
     fig_*.png
@@ -104,7 +106,8 @@ def main():
     ap.add_argument("--add-run", default="", help="also score the methods of work/<scheme>_<this>/ (e.g. cvae)")
     ap.add_argument("--add-methods", nargs="*", default=["cvae"], help="obsm keys of --add-run to score")
     ap.add_argument("--margin", type=float, default=-0.02,
-                    help="non-inferiority margin: the lower end of the 90%% interval must be at least this")
+                    help="non-inferiority margin: the pooled 90%% interval's lower end must be at least this")
+    ap.add_argument("--guard", type=float, default=-0.04, help="no single cell type's difference may be below this")
     ap.add_argument("--n-boot-margin", type=int, default=1000, help="donor draws for the non-inferiority interval")
     args = ap.parse_args()
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -203,13 +206,20 @@ def main():
         expressed_pairs = set(expr[expr].index)
         rows = []
         for m in added:
-            ni = M.median_difference_bootstrap(truth, preds, obs["cell_type"].to_numpy(), obs["donor"].astype(str).to_numpy(),
-                                               prots, expressed_pairs, m, "totalvi", n_boot=args.n_boot_margin,
-                                               level=0.9, min_cells=args.min_cells)
-            rows.append(ni.assign(method=m, margin=args.margin, passed=ni.ci_lo >= args.margin))
-        ni = pd.concat(rows, ignore_index=True)
+            ni_pooled, ni_types = M.pooled_median_difference_bootstrap(
+                truth, preds, obs["cell_type"].to_numpy(), obs["donor"].astype(str).to_numpy(), prots, expressed_pairs,
+                m, "totalvi", n_boot=args.n_boot_margin, level=0.9, min_cells=args.min_cells)
+            guard_ok = bool((ni_types.difference >= args.guard).all())
+            primary_ok = ni_pooled["ci_lo"] >= args.margin
+            rows.append(ni_types.assign(method=m, test="cell type", passed=ni_types.difference >= args.guard))
+            rows.append(pd.DataFrame([{"cell_type": "pooled (median over cell types)", "difference": ni_pooled["point"],
+                                       "ci_lo": ni_pooled["ci_lo"], "ci_hi": ni_pooled["ci_hi"], "sd": ni_pooled["sd"],
+                                       "method": m, "test": "pooled", "passed": primary_ok and guard_ok}]))
+            print(f"{m} against totalVI: pooled difference {ni_pooled['point']:+.3f}, 90% interval {ni_pooled['ci_lo']:+.3f} to "
+                  f"{ni_pooled['ci_hi']:+.3f} (margin {args.margin}: {'met' if primary_ok else 'NOT met'}); guard "
+                  f"{args.guard}: {'met' if guard_ok else 'NOT met'}")
+        ni = pd.concat(rows, ignore_index=True).assign(margin=args.margin, guard=args.guard)
         ni.to_csv(os.path.join(out, "noninferiority.csv"), index=False)
-        print("non-inferiority against totalVI (90% donor interval of the difference in median within type Spearman):")
         print(ni.round(3).to_string(index=False))
 
     # 6. calibration of per cell error, for each candidate with its own uncertainty
