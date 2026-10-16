@@ -19,11 +19,15 @@ def test_rules():
     r = ts.rules(counts({"il17": {"IL17F": 1}, "pair": {"RORC": 1, "CCR6": 2}, "one of the pair": {"CCR6": 3},
                          "ifng and tbx21": {"IFNG": 1, "TBX21": 1}, "tbx21 and cxcr3": {"TBX21": 1, "CXCR3": 1},
                          "ifng alone": {"IFNG": 4}, "trm": {"ITGAE": 1, "CXCR6": 1}, "cxcl13 and icos": {"CXCL13": 1, "ICOS": 1},
-                         "cxcl13 alone": {"CXCL13": 5}, "foxp3": {"FOXP3": 1}, "trdc": {"TRDC": 1}}))
+                         "cxcl13 alone": {"CXCL13": 5}, "foxp3": {"FOXP3": 1}, "trdc": {"TRDC": 1},
+                         "trdc and cd3e": {"TRDC": 1, "CD3E": 2}}))
     met = {cell: sorted(k for k in r.columns if r.loc[cell, k]) for cell in r.index}
     assert met == {"il17": ["type17_strict"], "pair": ["type17_broad"], "one of the pair": [],
                    "ifng and tbx21": ["type1"], "tbx21 and cxcr3": ["type1"], "ifng alone": [], "trm": ["trm"],
-                   "cxcl13 and icos": ["tph_tfh"], "cxcl13 alone": [], "foxp3": ["foxp3"], "trdc": ["trdc"]}
+                   "cxcl13 and icos": ["tph_tfh"], "cxcl13 alone": [], "foxp3": ["foxp3"], "trdc": [],
+                   "trdc and cd3e": ["trdc"]}                       # v2: TRDC needs CD3E (NK cells detect TRDC)
+    v1 = ts.rules(counts({"trdc": {"TRDC": 1}}), "v1")
+    assert v1.loc["trdc", "trdc"]
 
 
 def test_names_follow_the_subset():
@@ -73,4 +77,4 @@ def test_states_are_named_only_above_background_and_flags_only_without_a_subclus
     layer = ts.state_layer(lab, r, named)
     assert len(layer) == 2000 and set(layer["t_subset"]) == {"CD4", "CD8"}
     assert not layer["state_trm"].any() and (layer["state_type1"] == layer["rule_type1"]).all()
-    assert (layer["states_version"] == "v1").all()
+    assert (layer["states_version"] == ts.VERSION).all()

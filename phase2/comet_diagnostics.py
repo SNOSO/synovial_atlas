@@ -58,6 +58,10 @@ the slow ones, autofluorescence and copy):
                      same genes' detection in AMP's T and NK cells
     discordant       COMET AUC with and without the cells a cluster first round flagged discordant
                      (xenium_discordant in the label table), as a sensitivity check
+    staining         contrast, share above the rest's 90th percentile and AUC on the corrected, raw and
+                     autofluorescence columns (CD68, CD14, HLA-DR, CD45; CD45 also without plasma cells)
+    crops            each slide's window richest in --crop-type cells: DAPI, the --crop-markers with
+                     autofluorescence subtracted, and the autofluorescence subtracted from the first
     shift            registration centering: DAPI inside nuclei over the rest of the cell with the
                      transform shifted by a few um, in the densest band of tile rows
     autofluorescence raw marker against start and end autofluorescence in cells that should not express
@@ -1221,10 +1225,122 @@ def discordant(slides, out):
         write(pd.DataFrame(rows), out, "auc_discordant_left_out.csv")
 
 
+# ---------------------------------------------------------------------------------- staining
+
+def staining(slides, out, proteins=("CD68", "CD14", "HLA-DR", "CD45")):
+    """Whether a stain separates its expressing cells, on three columns of the COMET table: the
+    corrected value (the table's, autofluorescence subtracted and clipped at 0), the raw intensity
+    (_raw) and the subtracted autofluorescence (_af). Per protein and column: medians, contrast
+    (median of the expressing cells over the rest's, minus 1), share of expressing cells above the
+    rest's 90th percentile (chance 10%) and AUC; CD45 also with plasma cells, whose CD45 is low, left
+    out of both groups."""
+    rows = []
+    for s in slides:
+        d = s.cells(scored_only=True)
+        plasma = d["type"].eq("Plasma_cell").to_numpy()
+        for prot in proteins:
+            col = PROTEINS[prot][1]
+            pos, scored = groups(d, prot)
+            for left_out, keep in [("", np.ones(len(d), bool))] + ([("plasma cells", ~plasma)] if prot == "CD45" else []):
+                m = scored & keep
+                for kind, c in (("corrected", col), ("raw", f"{col}_raw"), ("autofluorescence", f"{col}_af")):
+                    v = d[c].to_numpy(float)
+                    v = np.clip(v, 0, None) if kind == "corrected" else v
+                    mp, mr = np.median(v[m & pos]), np.median(v[m & ~pos])
+                    rows.append({"slide": s.name, "folder": s.dir, "protein": prot, "scored_on": describe(prot),
+                                 "left_out": left_out, "column": kind, "median_expressing": mp, "median_rest": mr,
+                                 "contrast": mp / mr - 1 if mr > 0 else np.nan,
+                                 "share_expressing_above_rest_p90": float(np.mean(v[m & pos] > np.quantile(v[m & ~pos], 0.9))),
+                                 "auc": mask_auc(v, m & pos, m & ~pos)[0], "n_expressing": int((m & pos).sum()),
+                                 "n_rest": int((m & ~pos).sum())})
+    write(pd.DataFrame(rows), out, "staining.csv")
+
+
+def read_crop(mm, x0, x1, y0, y1, tile):
+    """Pixels [y0:y1, x0:x1] of a memory mapped level (open_level)."""
+    th, tw = tile
+    ty = range(y0 // th, (y1 - 1) // th + 1)
+    tx = range(x0 // tw, (x1 - 1) // tw + 1)
+    block = np.concatenate([np.concatenate([np.asarray(mm[j, i]) for i in tx], axis=1) for j in ty], axis=0)
+    return block[y0 - ty[0] * th:y1 - ty[0] * th, x0 - tx[0] * tw:x1 - tx[0] * tw].astype(float)
+
+
+def crops(slides, out, markers=("CD68", "CD14"), cell_type="Macrophage", size_um=250.0):
+    """Each slide's square window (size_um) holding the most cells of one type (the slide's own
+    labels, fully imaged cells), drawn from the level the table was measured on: DAPI with that
+    type's centroids, each marker with its autofluorescence subtracted (interpolated by cycle, as
+    the table), and the autofluorescence subtracted from the first marker. Each panel is scaled to its
+    own 99.5th percentile; the medians over that type's cells and the other cells in the window are
+    printed beneath. Writes fig_crop_<markers>.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, axes = plt.subplots(len(slides), len(markers) + 2, figsize=(4.2 * (len(markers) + 2), 4.6 * len(slides)), squeeze=False)
+    for row, s in zip(axes, slides):
+        d = s.cells()
+        full = d["frac_not_imaged"].to_numpy(float) <= 0
+        x, y = d["x"].to_numpy(float), d["y"].to_numpy(float)
+        is_t = d["type"].eq(cell_type).to_numpy()
+        half = size_um / 2                              # windows of 2 x 2 half size bins
+        gx, gy = ((x - x.min()) // half).astype(int), ((y - y.min()) // half).astype(int)
+
+        def window_sums(m):
+            h = np.zeros((gx.max() + 1, gy.max() + 1))
+            np.add.at(h, (gx[m], gy[m]), 1)
+            return h[:-1, :-1] + h[1:, :-1] + h[:-1, 1:] + h[1:, 1:]
+        n_all, n_type, n_part = window_sums(np.ones(len(d), bool)), window_sums(is_t), window_sums(~full)
+        score = np.where((n_all >= 50) & (n_part <= 0.01 * n_all), n_type, -1)
+        i, j = np.unravel_index(np.argmax(score), score.shape)
+        x0, y0, n_best = x.min() + i * half, y.min() + j * half, int(score[i, j])
+        win = (x >= x0) & (x < x0 + size_um) & (y >= y0) & (y < y0 + size_um)
+        reg, level, um = load_registration(s.registration_path)
+        corners = reg(np.array([[x0, y0], [x0 + size_um, y0], [x0, y0 + size_um], [x0 + size_um, y0 + size_um]]))
+        px0, py0 = np.floor(corners.min(0)).astype(int)
+        px1, py1 = np.ceil(corners.max(0)).astype(int)
+        man = json.load(open(os.path.join(s.raw_dir, "manifest.json")))
+        chans = comet.jobfile_channels(os.path.join(s.raw_dir, "jobfile.xml"))
+        af = chans[chans["name"].str.contains("_AF")]
+
+        def image(channel):
+            e = man["channels"][str(channel)][str(level)]
+            mm = comet.open_level(os.path.join(s.raw_dir, e["file"]), 0, tuple(e["shape"]), tuple(e["tile"]))
+            return read_crop(mm, px0, px1, py0, py1, tuple(e["tile"]))
+
+        by_name = dict(zip(chans["name"], chans["channel"]))
+        cpx = reg(np.c_[x[win], y[win]]) - [px0, py0]
+        panels = [("DAPI", image(by_name["DAPI"]), None)]
+        for k, prot in enumerate(markers):
+            ch = by_name[comet.SHARED["CD45(2D1)" if prot == "CD45" else prot]]
+            c0, c1, wt = comet.af_for(chans, af, ch)
+            bg = (1 - wt) * image(c0) + wt * image(c1)
+            panels.append((f"{prot}, autofluorescence subtracted", np.clip(image(ch) - bg, 0, None), PROTEINS[prot][1]))
+            if k == 0:
+                first_bg = (f"autofluorescence under {prot}", bg, f"{PROTEINS[prot][1]}_af")
+        panels.append(first_bg)
+        for ax, (title, img, col) in zip(row, panels):
+            ax.imshow(img, cmap="gray" if title == "DAPI" else "magma", vmin=np.percentile(img, 1) if title == "DAPI" else 0,
+                      vmax=np.percentile(img, 99.5), interpolation="nearest")
+            if title == "DAPI":
+                ax.scatter(cpx[is_t[win], 0], cpx[is_t[win], 1], s=6, facecolors="none", edgecolors="#2a78d6", lw=0.6)
+                note = f"{cell_type.lower()}s (blue): {int(is_t[win].sum())} of {int(win.sum())} cells"
+            else:
+                v = np.clip(d.loc[win, col].to_numpy(float), 0, None) if "subtracted" in title else d.loc[win, col].to_numpy(float)
+                note = f"median, {cell_type.lower()}s {np.median(v[is_t[win]]):.0f}; others {np.median(v[~is_t[win]]):.0f}"
+            ax.set_title(f"{s.name}: {title}" if title == "DAPI" else title, fontsize=9, loc="left")
+            ax.set_xlabel(note, fontsize=8)
+            ax.set_xticks([])
+            ax.set_yticks([])
+        print(f"{s.name}: window at ({x0:.0f}, {y0:.0f}) um, {n_best} {cell_type} cells")
+    fig.tight_layout()
+    path = os.path.join(out, f"fig_crop_{'_'.join(markers)}.png")
+    fig.savefig(path, dpi=200)
+    print(f"wrote {path}")
+
+
 ANALYSES = {"zeros": zeros, "depth": depth, "labels": labels, "mast": mast, "vascular": vascular, "shift": shift,
             "autofluorescence": autofluorescence, "copy": copy, "cycle": cycle, "raw": raw, "affit": affit,
             "anchors": anchors, "leaveout": leaveout, "endaf": endaf, "startauc": startauc, "nkcd3": nkcd3,
-            "discordant": discordant}
+            "discordant": discordant, "staining": staining, "crops": crops}
 
 
 def main():
@@ -1240,6 +1356,9 @@ def main():
     ap.add_argument("--rows", default=None, help="shift: first,last tile row (default: the densest four)")
     ap.add_argument("--tiff", default=None, help="copy: the original tiff (default: the manifest's path)")
     ap.add_argument("--amp", default=None, help="nkcd3: the AMP h5ad, for the same genes' detection in its T and NK cells")
+    ap.add_argument("--crop-markers", default="CD68,CD14", help="crops: the markers to draw")
+    ap.add_argument("--crop-type", default="Macrophage", help="crops: the cell type whose densest window is drawn")
+    ap.add_argument("--crop-um", type=float, default=250.0, help="crops: window size")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     slides = [Slide(f) for f in args.slide]
@@ -1249,7 +1368,8 @@ def main():
           "shift": {"shifts": tuple(tuple(float(v) for v in p.split(",")) for p in args.shifts.split(";")),
                     "rows": None if args.rows is None else range(int(args.rows.split(",")[0]), int(args.rows.split(",")[1]) + 1)},
           "copy": {"tiff": args.tiff},
-          "nkcd3": {"amp": args.amp}}
+          "nkcd3": {"amp": args.amp},
+          "crops": {"markers": tuple(args.crop_markers.split(",")), "cell_type": args.crop_type, "size_um": args.crop_um}}
     todo = (["zeros", "depth", "labels", "mast", "vascular", "cycle", "raw", "affit", "anchors", "leaveout", "endaf",
              "startauc", "nkcd3", "shift"] if args.analysis == "all"
             else [args.analysis])

@@ -1,19 +1,23 @@
-"""T cell states v1: a state layer over the cluster first T cell labels, called from RNA and kept
-apart from them. It never changes a lineage label and is never used in COMET scoring.
+"""T cell states: a versioned state layer over the cluster first T cell labels, called from RNA and
+kept apart from them. It never changes a lineage label and is never used in COMET scoring.
 
-    python phase2/t_states.py --slide 100153F1S \
+    python phase2/t_states.py --slide 100153F1S --version v2 \
         --labels labels_tnk_v2_bplasma_v1_myeloid_v1/100153F1S/imputed_totalvi.parquet \
-        --out labels_tnk_v2_bplasma_v1_myeloid_v1/100153F1S/t_states_v1.parquet \
-        --summary results/labels_tnk_v2_bplasma_v1_myeloid_v1/t_states_v1/100153F1S
+        --out labels_tnk_v2_bplasma_v1_myeloid_v1/100153F1S/t_states_v2.parquet \
+        --summary results/labels_tnk_v2_bplasma_v1_myeloid_v1/t_states_v2/100153F1S
 
-Rules, frozen here as states v1 (a gene counts when the cell detects at least one transcript):
+Versions: v1 (0ea1b3f) as below; v2 (the default) makes the gamma delta flag need CD3E or CD3D with
+TRDC (CD3D is not on the panel), since 62% to 79% of NK cells detect TRDC.
+
+Rules (a gene counts when the cell detects at least one transcript):
     type 17, strict   IL17A or IL17F
     type 17, broad    two of RORC, CCR6, IL23R
     type 1            IFNG with TBX21 or CXCR3; or TBX21 and CXCR3
     TRM               two of ITGAE, ZNF683, CXCR6
     Tph/Tfh           CXCL13 with PDCD1 or ICOS; an addition, not one of the clustering step's types
     Treg flag         FOXP3, only on slides whose labels have no Treg subcluster
-    gamma delta flag  TRDC, only on slides whose labels have no gamma delta subcluster
+    gamma delta flag  TRDC (v2: with CD3E or CD3D), only on slides whose labels have no gamma delta
+                      subcluster
 Every T cell of the labels is scored, with its subset in its own column: CD4 (CD4_T_cell), Treg,
 CD8 (CD8_T_cell), gamma delta (gamma_delta_T_cell) and unresolved (T_cell). Names follow the subset:
 Th17 and Th1 for CD4 T cells only, type 17 and type 1 for the others; Tph/Tfh for CD4 T cells and
@@ -27,7 +31,10 @@ T cells when its rate is at least 3 times the background (so background explains
 of the calls), at least 20 cells meet it, and a one-sided binomial p is below 0.001. A state is
 named on a slide only where its rule is clearly above background in all the slide's T cells, and
 in a subset only where it is also clearly above background in that subset. Where a rule falls
-short, its result stays in its rule_ column and no state is named.
+short, its result stays in its rule_ column and no state is named. These are chosen settings, not
+derived ones: the three cutoffs and the background were set before any rate was seen; the
+requirement to clear background in all T cells was added after the first rates (it removed one
+call, the strict type 17 tier in the Treg subcluster: 23 cells, 3.5 times background).
 
 The clustering step's own per cell calls (Th17, Th1, TRM, Treg and gamma_delta_T_cell in the slide's
 current labels, --current) are set against the rules as agreement, not confirmation: the rules use
@@ -56,9 +63,10 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-VERSION = "v1"
+VERSION = "v2"
+VERSIONS = ["v1", "v2"]
 GENES = ["IL17A", "IL17F", "RORC", "CCR6", "IL23R", "IFNG", "TBX21", "CXCR3", "ITGAE", "ZNF683", "CXCR6",
-         "CXCL13", "PDCD1", "ICOS", "FOXP3", "TRDC"]
+         "CXCL13", "PDCD1", "ICOS", "FOXP3", "TRDC", "CD3E", "CD3D"]           # CD3D is not on the panel
 SUBSET = {"CD4_T_cell": "CD4", "Treg": "Treg", "CD8_T_cell": "CD8", "gamma_delta_T_cell": "gamma delta",
           "T_cell": "unresolved"}
 NOT_SCORED = ["Unassigned", "Proliferating"]       # no single identity: neither T cells nor background
@@ -78,9 +86,9 @@ MIN_RATIO, MIN_CELLS, MAX_P = 3.0, 20, 1e-3
 BACKGROUND_TYPES = ["Plasma_cell", "B_cell", "Macrophage", "Dendritic_cell", "NK_cell", "Stromal", "Endothelial"]
 
 
-def rules(c):
-    """Boolean rule columns from a cells x genes count table."""
-    d = c > 0
+def rules(c, version=VERSION):
+    """Boolean rule columns from a cells x genes count table (genes missing from it count as 0)."""
+    d = c.reindex(columns=GENES, fill_value=0) > 0
     return pd.DataFrame({
         "type17_strict": d["IL17A"] | d["IL17F"],
         "type17_broad": d[["RORC", "CCR6", "IL23R"]].sum(1) >= 2,
@@ -88,7 +96,7 @@ def rules(c):
         "trm": d[["ITGAE", "ZNF683", "CXCR6"]].sum(1) >= 2,
         "tph_tfh": d["CXCL13"] & (d["PDCD1"] | d["ICOS"]),
         "foxp3": d["FOXP3"],
-        "trdc": d["TRDC"]}, index=c.index)
+        "trdc": d["TRDC"] & (d["CD3E"] | d["CD3D"]) if version != "v1" else d["TRDC"]}, index=c.index)
 
 
 def depth_weighted_rate(met_bg, depth_bg, depth_t, bins=10):
@@ -165,7 +173,7 @@ def name_states(t):
     return ["; ".join(x for x in z if x) for z in zip(*parts)]
 
 
-def state_layer(lab, r, named):
+def state_layer(lab, r, named, version=VERSION):
     """One row per T cell of the labels: subset, rules met, states named."""
     is_t = lab["xenium_cell_type"].isin(list(SUBSET)).to_numpy()
     t = lab.loc[is_t, ["cell_id", "xenium_cell_type"]].copy()
@@ -174,7 +182,7 @@ def state_layer(lab, r, named):
         t[f"rule_{k}"] = r.loc[is_t, k].to_numpy(bool)
         t[f"state_{k}"] = t[f"rule_{k}"].to_numpy() & t["t_subset"].map(lambda s, k=k: named.get((k, s), False)).to_numpy(bool)
     t["t_states"] = name_states(t)
-    t["states_version"] = VERSION
+    t["states_version"] = version
     return t.reset_index(drop=True)
 
 
@@ -205,6 +213,7 @@ def main(argv=None):
                     help="the slide's current label table, for the clustering step's calls (default <slide>/imputed_totalvi.parquet)")
     ap.add_argument("--out", required=True, help="the state layer (parquet)")
     ap.add_argument("--summary", required=True, help="path prefix for the summary tables")
+    ap.add_argument("--version", default=VERSION, choices=VERSIONS, help="rule version")
     args = ap.parse_args(argv)
     from comet_diagnostics import Slide
     lab = pd.read_parquet(args.labels, columns=["cell_id", "xenium_cell_type", "xenium_transcript_counts"])
@@ -214,10 +223,10 @@ def main(argv=None):
     if stray:
         raise SystemExit(f"{args.labels} has per cell state labels ({', '.join(stray)}): score the cluster first labels")
     counts = Slide(args.slide).counts(GENES, None).reindex(lab["cell_id"].to_numpy()).fillna(0)
-    r = rules(counts)
+    r = rules(counts, args.version)
     r.index = lab.index
     rates, named = call_rates(r, lab["xenium_cell_type"].to_numpy(), lab["xenium_transcript_counts"].to_numpy(float))
-    layer = state_layer(lab, r, named)
+    layer = state_layer(lab, r, named, args.version)
     cur = pd.read_parquet(args.current or os.path.join(args.slide, "imputed_totalvi.parquet"), columns=["cell_id", "xenium_cell_type"])
     cur = cur.assign(cell_id=cur["cell_id"].astype(str)).set_index("cell_id")["xenium_cell_type"].astype(str)
     agree = lab_agreement(lab["xenium_cell_type"].to_numpy(), cur.reindex(lab["cell_id"]).to_numpy(), r)
