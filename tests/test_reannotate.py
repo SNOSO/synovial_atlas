@@ -69,6 +69,9 @@ def test_stromal_vascular_and_remaining_rules():
     st = ra.label_stromal(det, tx, 50, 0.4)["label"].to_dict()
     assert st == {"fibroblast": "Stromal", "pericyte": "Pericyte_SMC", "fat": "Adipocyte", "nerve": "Schwann_cell",
                   "vessel in stroma": "Endothelial", "plasma in stroma": "Plasma_cell", "low depth": "Unassigned"}
+    det, tx = frame({"mural, few broad stromal genes": {"stromal_lineage": 0.14, "mural_genes": 0.33}})
+    assert ra.label_stromal(det, tx, 50, 0.4, rules="v1")["label"].iloc[0] == "Unassigned"
+    assert ra.label_stromal(det, tx, 50, 0.4, rules="v2")["label"].iloc[0] == "Pericyte_SMC"
     det, tx = frame({"endothelial": {"vascular_lineage": 0.55}, "lymphatic": {"vascular_lineage": 0.5, "lymph_genes": 0.6},
                      "mural": {"vascular_lineage": 0.1, "mural_genes": 0.5}, "cycling": {"vascular_lineage": 0.5, "prolif": 0.4}})
     vs = ra.label_vascular(det, tx, 50, 0.5)["label"].to_dict()

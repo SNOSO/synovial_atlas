@@ -16,7 +16,9 @@ A round takes the slide's Leiden clusters where most cells carry the lineage's l
 <slide>/imputed.h5ad, from the PsA clustering step; --cluster names them instead) and subclusters
 them on their own: counts from <slide>/xenium/cell_feature_matrix.h5, normalized per cell and log
 transformed, 2,000 highly variable genes scaled, 30 principal components, 15 neighbors and Leiden
-(--resolution). The T / NK round subclusters again the subclusters with an NK signal (KLRF1, NCR1,
+(--resolution); where cells with identical profiles leave the neighbor graph with undefined weights, a jitter
+of 1e-6 SD on the principal components breaks the ties (on PSRGEN's stromal and remaining clusters; never on
+100153F1S). The T / NK round subclusters again the subclusters with an NK signal (KLRF1, NCR1,
 SH2D1B at least 0.1), since NK cells and the T cells that share their genes fall together at the
 first pass. Each subcluster is then named from the share of its cells detecting marker genes
 (MARKERS; a set's value is the mean over its genes of the share with at least one count), by the
@@ -79,6 +81,10 @@ PDGFRB, THY1, CDH11, CD248, CCDC80; the panel has no collagens, ACTA2 or MYH11):
                       DPT, MFAP5, CCDC80, PI16, CD34, CXCL12, SFRP1, FAP, PRG4, CD55, POSTN, DKK3, HTRA1)
                                                                                   -> Pericyte_SMC
     else                                                                          -> Stromal
+  v2 adds mural genes at least 0.3 -> Pericyte_SMC to the stromal genes low branch, first: on PSRGEN a
+     mural subcluster (14,905 cells, AMP mural 73%) whose broad stromal set is low went Unassigned
+     under v1. Prompted by PSRGEN, so v2 has no held out replication; PSRGEN under v1 remains the held
+     out result, and v2 names 100153F1S's subclusters as v1 does.
 Vascular rules (v1, likewise; "low" for the endothelial set):
     few transcripts, proliferating                                                as above
     endothelial genes low  mural genes at least 0.3 -> Pericyte_SMC; T cell genes at least 0.2 -> T_cell;
@@ -213,6 +219,14 @@ def leiden_clusters(a, resolution, seed):
     sc.pp.pca(h, n_comps=30, random_state=seed)
     a.obsm["X_pca"] = h.obsm["X_pca"]
     sc.pp.neighbors(a, n_neighbors=15, use_rep="X_pca", method="gauss", transformer="sklearn", random_state=seed)
+    w = a.obsp["connectivities"]
+    if not np.isfinite(w.data).all():
+        # cells with identical profiles (very few counts) give the Gaussian kernel a zero width and the graph
+        # undefined weights; a jitter of 1e-6 SD on the principal components breaks the ties (only then)
+        print(f"{int((~np.isfinite(w.data)).sum()):,} undefined graph weights from identical cells; jittering the PCs")
+        rng = np.random.default_rng(seed)
+        a.obsm["X_pca"] = a.obsm["X_pca"] + rng.normal(0, 1e-6, a.obsm["X_pca"].shape).astype(a.obsm["X_pca"].dtype)
+        sc.pp.neighbors(a, n_neighbors=15, use_rep="X_pca", method="gauss", transformer="sklearn", random_state=seed)
     sc.tl.leiden(a, resolution=resolution, flavor="igraph", n_iterations=2, random_state=seed, key_added="leiden_sub")
     return a.obs["leiden_sub"].astype(str).to_numpy()
 
@@ -332,6 +346,8 @@ def label_stromal(det, tx, min_transcripts, ref, rules="v1"):
             lab, why = "Proliferating", "MKI67, TOP2A"
         elif specific.max() >= 0.3:
             lab, why = NAME[specific.idxmax()], f"{specific.idxmax()}"
+        elif low_s and rules == "v2" and r["mural_genes"] >= 0.3:
+            lab, why = "Pericyte_SMC", "mural genes, few broad stromal genes"
         elif low_s and r["T"] >= 0.2:
             lab, why = "T_cell", "T cell genes, few stromal genes"
         elif low_s and other.max() >= 0.4:
@@ -409,7 +425,7 @@ def label_remaining(det, tx, min_transcripts, ref=None, rules="v1"):
 RULES = {"tnk": {"v1": lambda *x: label_tnk(*x, rules="v1"), "v2": lambda *x: label_tnk(*x, rules="v2")},
          "bplasma": {"v1": lambda *x: label_bplasma(*x, rules="v1")},
          "myeloid": {"v1": lambda *x: label_myeloid(*x, rules="v1")},
-         "stromal": {"v1": lambda *x: label_stromal(*x, rules="v1")},
+         "stromal": {"v1": lambda *x: label_stromal(*x, rules="v1"), "v2": lambda *x: label_stromal(*x, rules="v2")},
          "vascular": {"v1": lambda *x: label_vascular(*x, rules="v1")},
          "remaining": {"v1": lambda *x: label_remaining(*x, rules="v1")}}
 REFINE = {"tnk": lambda det: det.index[det["NK"] >= 0.1], "bplasma": lambda det: det.index[:0],

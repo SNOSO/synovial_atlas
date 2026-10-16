@@ -29,6 +29,7 @@ COLORS = {"T_cell": "#E64B35", "CD4_T_cell": "#DC0000", "CD8_T_cell": "#F39B7F",
           # added here: types the clustering step leaves gray
           "Treg": "#8B0000", "Th1": "#FF7F50", "Th17": "#FFB6A3", "TRM": "#C44E52", "gamma_delta_T_cell": "#2F4F4F",
           "Neutrophil": "#1F77B4", "Osteoclast": "#393B79", "Proliferating": "#BCBD22",
+          "Adipocyte": "#E6AB02", "Schwann_cell": "#1B9E77", "Chondrocyte": "#A6761D",
           # lineages (--column xenium_lineage), the clustering step's LINEAGE_COLORS
           "T / NK lymphoid": "#D62728", "B / plasma": "#3DA9C9", "Myeloid": "#3C5488",
           "Vascular": "#B576A8", "Other": "#9467BD"}
