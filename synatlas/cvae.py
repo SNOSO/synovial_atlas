@@ -12,8 +12,12 @@ on clean CITE-seq). The design is in the README section "Imputation model".
 
 Training maximizes E_q[log NB] - beta KL(q || p) per cell (beta ramps from 0 to 1), or with
 hybrid alpha, alpha times that plus (1 - alpha) log mean_s p(a | z_s) with z_s from the prior
-(Sohn et al. 2015). Stopping and model choice use the prior predictive log likelihood on inner
-validation donors, log mean_s p(a | z_s) with z_s from the prior, on fixed draws.
+(Sohn et al. 2015). Stopping and model choice use the inner validation donors' RNA only predictive
+log likelihood, log p(a | u) = log integral p(a | z) p(z | u) dz, estimated by importance weighting
+with K helper draws as proposals, on fixed draws; the helper only proposes. The estimate from prior
+draws alone, log mean_s p(a | z_s), is logged beside it with the ELBO: with few draws it is biased
+low, most for wide priors (46 counts make p(a | z) sharply peaked in z, so few wide draws land where
+it is high), so stopping on it would favor narrow, overconfident priors.
 """
 import copy
 import math
@@ -117,10 +121,11 @@ class CVAE(nn.Module):
         return obj, parts
 
     @torch.no_grad()
-    def evaluate(self, u, a, ell, pool, eps_prior, eps_q=None, n_iw=0):
+    def evaluate(self, u, a, ell, pool, eps_prior, eps_q=None, n_iw=0, eps_iw=None):
         """Per cell: the prior predictive log likelihood log mean_s p(a | z_s), z_s from the prior on
-        the given draws eps_prior (S x cells x d); the ELBO on the draw eps_q (helper sees ADT); and,
-        with n_iw > 0, the importance weighted log likelihood with the helper as proposal."""
+        the given draws eps_prior (S x cells x d); the ELBO on the draw eps_q (helper sees ADT); and the
+        importance weighted log likelihood with the helper as proposal, on the draws eps_iw (K x cells
+        x d), or on n_iw fresh draws."""
         h = self.summary(u)
         mu_p, ls_p = self.prior(h)
         S = eps_prior.shape[0]
@@ -130,13 +135,13 @@ class CVAE(nn.Module):
         e = torch.zeros_like(mu_q) if eps_q is None else eps_q
         rec = self.loglik(a, self.decode(mu_q + torch.exp(ls_q) * e), ell, pool)
         out["elbo"] = rec - kl_normal(mu_q, ls_q, mu_p, ls_p)
-        if n_iw:
-            ek = torch.randn((n_iw,) + mu_q.shape, device=u.device)
+        if eps_iw is not None or n_iw:
+            ek = eps_iw if eps_iw is not None else torch.randn((n_iw,) + mu_q.shape, device=u.device)
             zk = mu_q + torch.exp(ls_q) * ek
             lp = (-0.5 * (((zk - mu_p) / torch.exp(ls_p)) ** 2) - ls_p).sum(-1)
             lq = (-0.5 * ek ** 2 - ls_q).sum(-1)
             w = self.loglik(a, self.decode(zk), ell, pool) + lp - lq
-            out["iw_ll"] = torch.logsumexp(w, 0) - math.log(n_iw)
+            out["iw_ll"] = torch.logsumexp(w, 0) - math.log(ek.shape[0])
         return out
 
     def own_slopes(self, u, pairs, method=None, step=1e-3):
@@ -195,10 +200,11 @@ class Data:
 
 
 def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=200, warmup=20,
-        patience=15, s_stop=32, hybrid=None, lambda_own=0.0, own_pairs=(), own_k=8, seed=0,
-        n_iw=0, log=print):
-    """Train on train_idx, stopping on the inner validation cells' prior predictive log likelihood
-    (fixed draws). Returns the best model's state and the per epoch history."""
+        patience=15, s_stop=32, n_iw=32, stop_on="iw_ll", hybrid=None, lambda_own=0.0, own_pairs=(),
+        own_k=8, seed=0, log=print):
+    """Train on train_idx, stopping on the inner validation cells' importance weighted log likelihood
+    (stop_on="iw_ll", n_iw helper draws) or prior predictive log likelihood ("pred_ll", s_stop prior
+    draws), both on draws fixed for the whole run. Returns the best model's state and the history."""
     dev = data.device
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -206,6 +212,7 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
     gen = torch.Generator().manual_seed(seed + 1)
     val_eps = torch.randn((s_stop, len(val_idx), model.d), generator=gen)
     val_eps_q = torch.randn((len(val_idx), model.d), generator=gen)
+    val_eps_iw = torch.randn((n_iw, len(val_idx), model.d), generator=gen) if n_iw else None
     own_pairs = list(own_pairs)
     best, best_state, wait, hist = -np.inf, None, 0, []
     for epoch in range(max_epochs):
@@ -235,7 +242,8 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
         for s in range(0, len(val_idx), 2048):
             sl = slice(s, s + 2048)
             u, a, ell, pool = data.get(val_idx[sl])
-            r = model.evaluate(u, a, ell, pool, val_eps[:, sl].to(dev), val_eps_q[sl].to(dev), n_iw)
+            r = model.evaluate(u, a, ell, pool, val_eps[:, sl].to(dev), val_eps_q[sl].to(dev),
+                               eps_iw=None if val_eps_iw is None else val_eps_iw[:, sl].to(dev))
             for k, v in r.items():
                 ev[k].append(v.cpu())
         row = {"epoch": epoch, "beta": beta, "train_loss": tot["loss"] / tot["n"], "train_rec": tot["rec"] / tot["n"],
@@ -246,12 +254,13 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
             row["val_iw_ll"] = float(torch.cat(ev["iw_ll"]).mean())
         hist.append(row)
         log(f"epoch {epoch:3d} beta {beta:.2f} train loss {row['train_loss']:.2f} kl {row['train_kl']:.2f}"
-            f" | inner val pred ll {row['val_pred_ll']:.2f} elbo {row['val_elbo']:.2f}"
-            + (f" iw {row['val_iw_ll']:.2f}" if "val_iw_ll" in row else "") + f" | {row['seconds']:.0f}s")
+            f" | inner val iw {row.get('val_iw_ll', float('nan')):.2f} prior draws {row['val_pred_ll']:.2f}"
+            f" elbo {row['val_elbo']:.2f} | {row['seconds']:.0f}s")
         if epoch + 1 < warmup:                                   # the prior learns only once beta > 0
             continue
-        if row["val_pred_ll"] > best + 1e-4:
-            best, best_state, wait = row["val_pred_ll"], copy.deepcopy(model.state_dict()), 0
+        crit = row[f"val_{stop_on}"]
+        if crit > best + 1e-4:
+            best, best_state, wait = crit, copy.deepcopy(model.state_dict()), 0
         else:
             wait += 1
             if wait >= patience:
@@ -282,6 +291,7 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
     model.eval()
     dev = data.device
     gen = torch.Generator().manual_seed(seed)
+    gen_iw = torch.Generator().manual_seed(seed + 7)
     rng = np.random.default_rng(seed)
     out = {k: [] for k in ["median", "q05", "q95", "pit", "in90", "width90", "crps", "pred_ll", "elbo", "iw_ll"]}
     theta = model.theta().cpu().numpy()
@@ -295,7 +305,8 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
         out["q05"].append(q[0]), out["median"].append(q[1]), out["q95"].append(q[2])
         if not calibrate:
             continue
-        r = model.evaluate(u, a, ell, pool, eps, None, n_iw)
+        eps_iw = torch.randn((n_iw,) + tuple(mu_p.shape), generator=gen_iw).to(dev) if n_iw else None
+        r = model.evaluate(u, a, ell, pool, eps, None, eps_iw=eps_iw)
         for k in ["pred_ll", "elbo", "iw_ll"]:
             if k in r:
                 out[k].append(r[k].cpu().numpy())

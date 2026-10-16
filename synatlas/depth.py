@@ -8,12 +8,16 @@ empty droplets (dsb's ModelNegativeADTnorm), kept on the count scale.
 2. Each cell's log1p counts are centered on those negative centers (not divided by their SD, so
    differences stay log count ratios), and a two component mixture across the cell's antibodies
    gives mu1, the mean of its lower component: how far the cell's background sits above its pool's.
-   Where the fit fails or the two components don't separate (or the lower one holds under 10% of
-   the cell's antibodies), mu1 is the median of the lower half of the cell's centered values plus
-   a fixed offset: the median of (mixture mu1 minus lower half median) over the cells fitted by the
-   mixture. The lower half median sits below the mixture's mean (by 0.28 log units on AMP), so
-   without the offset cells that fall back would get a depth factor about 1.3 times lower than
-   similar cells that don't, and fallbacks gather in cell types that express few antibodies.
+   Whether a cell has two modes is decided by BIC (one Gaussian against two, fitted to its centered
+   values): a two component fit always splits even a single mode's noise into two apparently
+   separated parts, whose lower mean sits about 0.8 SD below the mode's center. Where one mode wins
+   (or the fit fails, or the lower component holds under 10% of the cell's antibodies), mu1 is the
+   mean of the densest half of the cell's centered values (the shortest interval holding half of
+   them). Such cells are not all background: on AMP they still carry 9% to 36% of antibodies more
+   than one log unit above background, spread out rather than in a second cluster, which pulls the
+   median of all their values up (by 0.085 log units against the densest half); the background
+   antibodies are the majority and the tightest cluster, so the densest half sits on them. On cells
+   with two modes it agrees with the mixture's mu1 (median gap 0.01 on AMP).
 3. The depth factor is exp(mu1), divided by its median over cells.
 
 Centering per antibody first is what keeps mu1 a property of the cell: on raw counts the lower
@@ -27,7 +31,8 @@ import pandas as pd
 def em2(x, mask=None, n_iter=300, tol=1e-6, var_floor=1e-4):
     """Two component 1D Gaussian mixtures, one per row of x, fitted together. mask marks the values
     each row uses (all by default). Returns a DataFrame with, per row, mu1 <= mu2, sd1, sd2, w1 (the
-    lower component's weight), n (values used) and converged."""
+    lower component's weight), n (values used), converged, and the log likelihoods of the two
+    component fit (ll2) and of a single Gaussian (ll1), with two_modes when BIC prefers two."""
     x = np.asarray(x, dtype=np.float64)
     m = np.ones_like(x, dtype=bool) if mask is None else np.asarray(mask, dtype=bool)
     n = m.sum(1)
@@ -63,8 +68,17 @@ def em2(x, mask=None, n_iter=300, tol=1e-6, var_floor=1e-4):
     lo, hi = np.where(swap, mu2, mu1), np.where(swap, mu1, mu2)
     sdlo, sdhi = np.sqrt(np.where(swap, v2, v1)), np.sqrt(np.where(swap, v1, v2))
     wlo = np.where(swap, 1 - w1, w1)
+    # log likelihoods: the two component fit, and one Gaussian with the row's mean and variance
+    l1 = np.log(np.maximum(w1, 1e-300))[:, None] - 0.5 * np.log(2 * np.pi * v1)[:, None] - (xz - mu1[:, None]) ** 2 / (2 * v1[:, None])
+    l2 = np.log(np.maximum(1 - w1, 1e-300))[:, None] - 0.5 * np.log(2 * np.pi * v2)[:, None] - (xz - mu2[:, None]) ** 2 / (2 * v2[:, None])
+    ll2 = np.where(m, np.logaddexp(l1, l2), 0.0).sum(1)
+    with np.errstate(all="ignore"):
+        mean, var = np.nanmean(xm, axis=1), np.maximum(np.nanvar(xm, axis=1), var_floor)
+    ll1 = np.where(m, -0.5 * np.log(2 * np.pi * var)[:, None] - (xz - mean[:, None]) ** 2 / (2 * var[:, None]), 0.0).sum(1)
+    logn = np.log(np.maximum(n, 1))
+    two = (-2 * ll2 + 5 * logn) < (-2 * ll1 + 2 * logn)
     return pd.DataFrame({"mu1": lo, "mu2": hi, "sd1": sdlo, "sd2": sdhi, "w1": wlo, "n": n,
-                         "converged": converged})
+                         "converged": converged, "ll1": ll1, "ll2": ll2, "two_modes": two})
 
 
 def negative_centers(logc, pools, min_negative=0.10, max_cells=20000, seed=0):
@@ -87,46 +101,58 @@ def negative_centers(logc, pools, min_negative=0.10, max_cells=20000, seed=0):
     return out
 
 
-def lower_half_median(values, mask):
-    """Per row, the median of the lower half of the values the mask keeps."""
+def densest_half_mean(values, mask):
+    """Per row, the mean of the shortest window of sorted values holding half of the values the mask
+    keeps (a robust estimate of the row's main mode)."""
     srt = np.sort(np.where(mask, values, np.inf), axis=1)
-    k = np.maximum((mask.sum(1) + 1) // 2, 1)              # values in the lower half
-    lo = np.take_along_axis(srt, ((k - 1) // 2)[:, None], 1)[:, 0]
-    hi = np.take_along_axis(srt, (k // 2)[:, None], 1)[:, 0]
-    return np.where(k % 2 == 1, lo, (lo + hi) / 2)
+    n = mask.sum(1)
+    out = np.full(len(n), np.nan)
+    for k in np.unique(n):
+        if k == 0:
+            continue
+        r = np.flatnonzero(n == k)
+        h = (k + 1) // 2
+        x = srt[r, :k]
+        i = (x[:, h - 1:] - x[:, :k - h + 1]).argmin(1)
+        out[r] = np.mean([x[np.arange(len(r)), i + j] for j in range(h)], axis=0)
+    return out
 
 
-def cell_background(logc, pools, centers, min_separation=1.0, min_lower=0.1):
+def cell_background(logc, pools, centers, min_lower=0.1, var_floor=0.01):
     """Each cell's mu1 from its centered values on the antibodies usable in its pool. Returns a
-    DataFrame with mu1, n_antibodies and fallback (empty when the mixture was used, else why), and
-    the offset added to the fallback."""
+    DataFrame with mu1, n_antibodies, fallback (empty when the mixture was used, else why), and for
+    the checks the mixture's mu1, its lower component's share w1, the separation, the median of all
+    the cell's centered values and the densest half's mean. var_floor (an SD of 0.1 in log counts)
+    keeps a component from collapsing onto tied values, such as several antibodies at zero counts."""
     piv = centers.pivot(index="pool", columns="antibody", values="mu1")[logc.columns]
     use = centers.pivot(index="pool", columns="antibody", values="usable")[logc.columns].astype(bool)
     piv.index, use.index = piv.index.astype(str), use.index.astype(str)
     p = np.asarray(pools).astype(str)
     centered = logc.to_numpy() - piv.loc[p].to_numpy()
     mask = use.loc[p].to_numpy()
-    fit = em2(centered, mask)
+    fit = em2(centered, mask, var_floor=var_floor)
     sep = (fit.mu2 - fit.mu1) / np.sqrt((fit.sd1 ** 2 + fit.sd2 ** 2) / 2)
-    why = np.select([~np.isfinite(fit.mu1) | ~np.isfinite(sep), sep < min_separation, fit.w1 < min_lower],
-                    ["failed", "not separated", "lower component under 10%"], "")
-    lh = lower_half_median(centered, mask)
+    why = np.select([~np.isfinite(fit.mu1) | ~np.isfinite(sep), ~fit.two_modes.to_numpy(), fit.w1 < min_lower],
+                    ["failed", "one mode", "lower component under 10%"], "")
+    with np.errstate(all="ignore"):
+        med = np.nanmedian(np.where(mask, centered, np.nan), axis=1)
+    dense = densest_half_mean(centered, mask)
     ok = why == ""
-    offset = float(np.median(fit.mu1.to_numpy()[ok] - lh[ok])) if ok.any() else 0.0
-    mu1 = np.where(ok, fit.mu1.to_numpy(), lh + offset)
-    return pd.DataFrame({"mu1": mu1, "n_antibodies": mask.sum(1), "fallback": why}, index=logc.index), offset
+    mu1 = np.where(ok, fit.mu1.to_numpy(), dense)
+    return pd.DataFrame({"mu1": mu1, "n_antibodies": mask.sum(1), "fallback": why, "mixture_mu1": fit.mu1.to_numpy(),
+                         "w1": fit.w1.to_numpy(), "separation": sep.to_numpy(), "median_all": med,
+                         "densest_half": dense}, index=logc.index)
 
 
 def depth_factor(counts, pools, min_negative=0.10, seed=0):
-    """Depth factor l_c = exp(mu1) / median over cells, with the per pool centers, the per cell fits
-    and the fallback offset. counts: cells x antibodies DataFrame of raw counts (all antibodies, the
-    unused ones included)."""
+    """Depth factor l_c = exp(mu1) / median over cells, with the per pool centers and the per cell
+    fits. counts: cells x antibodies DataFrame of raw counts (all antibodies, the unused ones included)."""
     logc = np.log1p(counts.astype(np.float64))
     centers = negative_centers(logc, pools, min_negative, seed=seed)
-    cells, offset = cell_background(logc, pools, centers)
+    cells = cell_background(logc, pools, centers)
     ell = np.exp(cells["mu1"])
     cells.insert(0, "ell", ell / np.median(ell))
-    return cells, centers, offset
+    return cells, centers
 
 
 def pool_background(counts, pools, ell, seed=0, max_cells=20000):

@@ -7,8 +7,9 @@ phase1/evaluate.py --add-run <run>.
 
 Reads work/<scheme>_<run>/fold*/ (predictions.h5ad, history.csv, gap.json, own_slopes.csv) and writes
 results/phase1_cvae/ (or --out):
-    selection.csv         per run: the inner validation donors' best prior predictive log likelihood,
-                          averaged over folds, and its epoch; the setting with the highest is chosen
+    selection.csv         per run: the inner validation donors' best importance weighted log
+                          likelihood (the stopping criterion), averaged over folds, with the prior
+                          draw estimate and the ELBO at that epoch; the highest is chosen
     gap.csv               per run and fold: held out prior predictive log likelihood, ELBO and
                           importance weighted log likelihood, epochs, runtime
     coverage90.csv        per run, protein and cell type: share of held out counts inside their 90%
@@ -87,10 +88,11 @@ def per_run(run, a, folds, min_cells):
         if h is not None and len(h):
             w = int(h["beta"].ge(1).idxmax()) if (h["beta"] >= 1).any() else 0
             hh = h.iloc[w:]
-            i = hh["val_pred_ll"].idxmax()
-            sel.append({"run": run, "fold": f["gap"].get("fold"), "best_val_pred_ll": hh.loc[i, "val_pred_ll"],
-                        "val_elbo_at_best": hh.loc[i, "val_elbo"], "best_epoch": int(hh.loc[i, "epoch"]),
-                        "epochs": len(h)})
+            crit = "val_iw_ll" if "val_iw_ll" in hh else "val_pred_ll"
+            i = hh[crit].idxmax()
+            sel.append({"run": run, "fold": f["gap"].get("fold"), "best_val_iw_ll": hh.loc[i, crit],
+                        "val_pred_ll_at_best": hh.loc[i, "val_pred_ll"], "val_elbo_at_best": hh.loc[i, "val_elbo"],
+                        "best_epoch": int(hh.loc[i, "epoch"]), "epochs": len(h)})
     own = pd.concat([f["own"].assign(fold=f["gap"].get("fold"), run=run) for f in folds if f["own"] is not None],
                     ignore_index=True) if any(f["own"] is not None for f in folds) else pd.DataFrame()
     by_donor = M.grouped_spearman(truth, {"cvae": pred}, pd.DataFrame({"cell_type": ct, "donor": a.obs["donor"].astype(str).to_numpy()}),
@@ -146,8 +148,10 @@ def main():
     pit.to_csv(os.path.join(out, "pit_by_type.csv"), index=False)
     gap.to_csv(os.path.join(out, "gap.csv"), index=False)
     own.to_csv(os.path.join(out, "own_slopes.csv"), index=False)
-    selection = sel.groupby("run").agg(best_val_pred_ll=("best_val_pred_ll", "mean"), folds=("fold", "nunique"),
-                                       median_best_epoch=("best_epoch", "median")).sort_values("best_val_pred_ll",
+    selection = sel.groupby("run").agg(best_val_iw_ll=("best_val_iw_ll", "mean"),
+                                       val_pred_ll_at_best=("val_pred_ll_at_best", "mean"),
+                                       val_elbo_at_best=("val_elbo_at_best", "mean"), folds=("fold", "nunique"),
+                                       median_best_epoch=("best_epoch", "median")).sort_values("best_val_iw_ll",
                                                                                               ascending=False)
     selection.to_csv(os.path.join(out, "selection.csv"))
     e = sp[sp.expressed_in_type.fillna(False)]

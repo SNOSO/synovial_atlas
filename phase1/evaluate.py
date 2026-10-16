@@ -17,7 +17,10 @@ and writes results/phase1/ (results/phase1_<scheme>/ for other schemes):
     bootstrap_ci.csv              donor bootstrap CIs, including totalVI minus each baseline
 --add-run RUN scores the methods of work/<scheme>_<RUN>/ (for example cvae, from train_cvae.py) beside
 these, on the same held out cells, as extra candidates (with RUN minus totalVI in bootstrap_ci.csv), and
-writes results/phase1_<RUN>/ by default, leaving results/phase1/ as phase 1's record.
+writes results/phase1_<RUN>/ by default, leaving results/phase1/ as phase 1's record. It also writes
+noninferiority.csv, the stage A pass criterion: per cell type, the 90% donor bootstrap interval of the
+added method minus totalVI in median within cell type Spearman over the expressed proteins, which
+passes when its lower end is at least --margin.
     calibration_*.csv             error by confidence decile, error retention curves
     summary.md                    headline numbers and the phase 1 gate
     fig_*.png
@@ -100,6 +103,9 @@ def main():
                                   "for schemes other than donor_k5)")
     ap.add_argument("--add-run", default="", help="also score the methods of work/<scheme>_<this>/ (e.g. cvae)")
     ap.add_argument("--add-methods", nargs="*", default=["cvae"], help="obsm keys of --add-run to score")
+    ap.add_argument("--margin", type=float, default=-0.02,
+                    help="non-inferiority margin: the lower end of the 90%% interval must be at least this")
+    ap.add_argument("--n-boot-margin", type=int, default=1000, help="donor draws for the non-inferiority interval")
     args = ap.parse_args()
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     tag = args.scheme + (f"_{args.run}" if args.run else "")
@@ -193,6 +199,18 @@ def main():
                              prots, CANDIDATES + BASELINES, n_boot=args.n_boot, min_cells=args.min_cells,
                              pairs=pairs)
     boot.to_csv(os.path.join(out, "bootstrap_ci.csv"), index=False)
+    if added:
+        expressed_pairs = set(expr[expr].index)
+        rows = []
+        for m in added:
+            ni = M.median_difference_bootstrap(truth, preds, obs["cell_type"].to_numpy(), obs["donor"].astype(str).to_numpy(),
+                                               prots, expressed_pairs, m, "totalvi", n_boot=args.n_boot_margin,
+                                               level=0.9, min_cells=args.min_cells)
+            rows.append(ni.assign(method=m, margin=args.margin, passed=ni.ci_lo >= args.margin))
+        ni = pd.concat(rows, ignore_index=True)
+        ni.to_csv(os.path.join(out, "noninferiority.csv"), index=False)
+        print("non-inferiority against totalVI (90% donor interval of the difference in median within type Spearman):")
+        print(ni.round(3).to_string(index=False))
 
     # 6. calibration of per cell error, for each candidate with its own uncertainty
     def scaled_sd(key, m):

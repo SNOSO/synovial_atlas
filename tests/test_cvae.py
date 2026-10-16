@@ -55,20 +55,56 @@ def simulated_counts(n=3000, seed=0):
 def test_depth_factor_tracks_depth_not_cell_type():
     counts, ell, cell_type = simulated_counts()
     pools = np.where(np.arange(len(counts)) % 2 == 0, "1", "2")
-    cells, centers, offset = depth.depth_factor(counts, pools)
+    cells, centers = depth.depth_factor(counts, pools)
     assert spearmanr(cells["ell"], ell).statistic > 0.8
     # true depth is the same in every type, so the estimate's medians should be too
     med = pd.Series(cells["ell"].to_numpy() / ell).groupby(cell_type).median()
     assert med.max() / med.min() < 1.15
     # an antibody that most cells express has no clear negative population and is left out
-    assert centers["usable"].mean() > 0.7 and np.isfinite(offset)
+    assert centers["usable"].mean() > 0.7
+    # where a cell's values form one mode, its background is the densest half of them
+    fb = cells["fallback"] != ""
+    assert np.allclose(cells.loc[fb, "mu1"], cells.loc[fb, "densest_half"])
 
 
-def test_lower_half_median():
-    x = np.array([[5.0, 1.0, 3.0, 2.0, 9.0], [4.0, 4.0, 1.0, 0.0, 0.0]])
-    m = np.array([[1, 1, 1, 1, 1], [1, 1, 1, 0, 0]], bool)
-    # row 0: lower half of 1, 2, 3, 5, 9 is 1, 2, 3 (median 2); row 1: of 1, 4, 4 it is 1, 4 (median 2.5)
-    assert np.allclose(depth.lower_half_median(x, m), [2.0, 2.5])
+def test_background_center_with_one_mode_or_two():
+    """BIC tells a single mode from a background plus clear positives, and both estimates land on the
+    background's center; spread out positives in a single mode do not pull it up."""
+    rng = np.random.default_rng(3)
+    one = pd.DataFrame(rng.normal(1.0, 0.3, size=(400, 58)))              # background only
+    two = one.copy()
+    two.iloc[:, :12] += rng.uniform(2, 4, size=(400, 12))                  # 12 clear positives
+    spread = one.copy()
+    spread.iloc[:, :20] += rng.uniform(0, 3, size=(400, 20))               # 20 positives, spread out
+    centers = pd.DataFrame({"pool": "1", "antibody": one.columns, "mu1": 0.0, "usable": True})
+    for logc, label in [(one, "one mode"), (two, "")]:
+        c = depth.cell_background(logc, np.full(400, "1"), centers)
+        assert (c["fallback"] == label).mean() > 0.95
+        assert abs(float(c["mu1"].median()) - 1.0) < 0.03
+    c = depth.cell_background(spread, np.full(400, "1"), centers)
+    assert abs(float(c["mu1"].median()) - 1.0) < abs(float(c["median_all"].median()) - 1.0)
+
+
+def test_densest_half_mean():
+    x = np.array([[0.0, 0.1, 0.2, 0.15, 5.0, 9.0], [3.0, 3.1, 2.9, 0.0, 0.0, 0.0]])
+    m = np.array([[1, 1, 1, 1, 1, 1], [1, 1, 1, 0, 0, 0]], bool)
+    # row 0: shortest window of 3 among 0, .1, .15, .2, 5, 9 is .1, .15, .2; row 1: of 2.9, 3, 3.1 it is 2.9, 3
+    assert np.allclose(depth.densest_half_mean(x, m), [0.15, 2.95])
+
+
+def test_median_difference_bootstrap():
+    from synatlas import metrics as M
+    rng = np.random.default_rng(0)
+    n, prots = 3000, ["p0", "p1", "p2"]
+    truth = rng.normal(size=(n, 3))
+    good = truth + rng.normal(scale=0.5, size=(n, 3))
+    worse = truth + rng.normal(scale=2.0, size=(n, 3))
+    cell_type, donor = np.array(["T"] * n), np.array([f"d{i % 30}" for i in range(n)])
+    expressed = {("T", p) for p in prots}
+    same = M.median_difference_bootstrap(truth, {"a": good, "b": good}, cell_type, donor, prots, expressed, "a", "b", n_boot=50)
+    assert same.loc[0, "difference"] == 0 and same.loc[0, "ci_lo"] == 0 and same.loc[0, "ci_hi"] == 0
+    better = M.median_difference_bootstrap(truth, {"a": good, "b": worse}, cell_type, donor, prots, expressed, "a", "b", n_boot=50)
+    assert better.loc[0, "ci_lo"] > 0.2 and better.loc[0, "n_proteins"] == 3
 
 
 def test_crps_samples_matches_pairwise():
@@ -144,7 +180,7 @@ def test_fit_on_data_from_the_model_recovers_ranks():
     rho = [spearmanr(p["median"][:, j], x[2000:, j]).statistic for j in range(n_prot)]
     assert min(rho) > 0.6, rho
     assert 0.6 < p["in90"].mean() <= 1.0
-    assert hist[-1]["val_pred_ll"] > hist[0]["val_pred_ll"]
+    assert hist[-1]["val_iw_ll"] > hist[0]["val_iw_ll"] and "val_pred_ll" in hist[-1]
 
 
 def fake_fold(path, rng, cells, methods, cvae_run=False):
@@ -187,3 +223,5 @@ def test_evaluate_scores_an_added_run(tmp_path):
     boot = pd.read_csv(out / "bootstrap_ci.csv")
     assert (boot.method == "cvae-minus-totalvi").any()
     assert "cvae" in set(pd.read_csv(out / "spearman_by_type.csv").method)
+    ni = pd.read_csv(out / "noninferiority.csv")
+    assert {"ci_lo", "margin", "passed"} <= set(ni.columns) and (ni.margin == -0.02).all()

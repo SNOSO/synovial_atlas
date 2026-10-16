@@ -96,6 +96,42 @@ def donor_bootstrap(truth, preds, cell_type, donor, proteins, methods, n_boot=20
     return pd.DataFrame(out, columns=["cell_type", "method", "protein", "ci_lo", "ci_hi", "kind"])
 
 
+def median_difference_bootstrap(truth, preds, cell_type, donor, proteins, expressed, a, b, n_boot=1000,
+                                level=0.9, seed=0, min_cells=50):
+    """Per cell type: the difference between methods a and b in median within cell type Spearman over
+    the proteins expressed in the type, with its percentile interval at level from resampling held out
+    donors, both methods scored on the same draws. expressed: set of (cell_type, protein)."""
+    rng = np.random.default_rng(seed)
+    cell_type, donor = np.asarray(cell_type), np.asarray(donor)
+    q = (1 - level) / 2 * 100
+    rows = []
+    for ct in np.unique(cell_type):
+        cols = [j for j, p in enumerate(proteins) if (ct, p) in expressed]
+        sel = np.flatnonzero(cell_type == ct)
+        if len(sel) < min_cells or not cols:
+            continue
+        d_sel = donor[sel]
+        uniq = np.unique(d_sel)
+        by_d = {d: sel[d_sel == d] for d in uniq}
+        T, A, B = truth[:, cols], preds[a][:, cols], preds[b][:, cols]
+
+        def medians(idx):
+            return np.nanmedian(spearman_cols(T[idx], A[idx])), np.nanmedian(spearman_cols(T[idx], B[idx]))
+
+        ma, mb = medians(sel)
+        diffs = []
+        for _ in range(n_boot):
+            idx = np.concatenate([by_d[d] for d in rng.choice(uniq, size=len(uniq), replace=True)])
+            if len(idx) >= min_cells:
+                x, y = medians(idx)
+                diffs.append(x - y)
+        lo, hi = np.nanpercentile(diffs, [q, 100 - q])
+        rows.append({"cell_type": ct, "n_proteins": len(cols), "n_donors": len(uniq), f"median_{a}": ma,
+                     f"median_{b}": mb, "difference": ma - mb, "ci_lo": lo, "ci_hi": hi, "level": level,
+                     "n_boot": len(diffs)})
+    return pd.DataFrame(rows)
+
+
 def lineage_spearman(truth, preds, cell_type, lineage, proteins, expressed, methods, idx=None,
                      min_cells=50):
     """Per (lineage, protein): within cell type Spearman averaged over the lineage's cell

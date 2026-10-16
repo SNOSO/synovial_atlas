@@ -13,8 +13,9 @@ held out cells included) and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>
                       counts NB(ell (bg + x_s), theta): cvae_pit (randomized PIT), cvae_in90 (inside the
                       90% interval), cvae_width90 and cvae_crps; obs cvae_pred_ll (prior predictive log
                       likelihood), cvae_elbo (helper sees ADT) and cvae_iw_ll (importance weighted)
-    history.csv       per epoch: training loss and its parts, the inner validation donors' prior
-                      predictive log likelihood (the stopping criterion, fixed draws) and ELBO
+    history.csv       per epoch: training loss and its parts, and the inner validation donors'
+                      importance weighted log likelihood (the stopping criterion, K fixed helper
+                      draws), prior predictive log likelihood (S fixed prior draws) and ELBO
     model.pt          the chosen epoch's weights and settings
     gap.json          the prior gap check on held out donors, sizes and runtime
     own_slopes.csv    per protein with its own gene on the panel: the share of held out cells whose
@@ -79,9 +80,12 @@ def main():
     ap.add_argument("--max-epochs", type=int, default=200)
     ap.add_argument("--warmup", type=int, default=20, help="epochs over which beta ramps from 0 to 1")
     ap.add_argument("--patience", type=int, default=15)
-    ap.add_argument("--s-stop", type=int, default=32, help="prior draws per inner validation cell for stopping")
+    ap.add_argument("--s-stop", type=int, default=32, help="prior draws per inner validation cell (logged)")
+    ap.add_argument("--stop-on", choices=["iw_ll", "pred_ll"], default="iw_ll",
+                    help="stopping criterion on the inner validation donors (default: importance weighted)")
     ap.add_argument("--s-pred", type=int, default=100, help="prior draws per held out cell for predictions")
-    ap.add_argument("--n-iw", type=int, default=32, help="helper draws for the importance weighted check")
+    ap.add_argument("--n-iw", type=int, default=32,
+                    help="helper draws (K) for the importance weighted log likelihood: stopping and the gap check")
     ap.add_argument("--hybrid", type=float, default=None, metavar="ALPHA",
                     help="Sohn et al. hybrid objective, off by default; use only if the prior gap check asks")
     ap.add_argument("--lambda-own", type=float, default=0.0, help="weight of L_own (0 = off)")
@@ -164,8 +168,9 @@ def main():
             f"{np.median(unit):.1f}, range {unit.min():.1f} to {unit.max():.1f}")
         state, hist = cvae.fit(model, data, tr_idx, va_idx, lr=args.lr, batch_size=args.batch_size,
                                max_epochs=args.max_epochs, warmup=args.warmup, patience=args.patience,
-                               s_stop=args.s_stop, hybrid=args.hybrid, lambda_own=args.lambda_own,
-                               own_pairs=pairs, own_k=args.own_k, seed=args.seed, n_iw=0, log=log)
+                               s_stop=args.s_stop, n_iw=args.n_iw, stop_on=args.stop_on, hybrid=args.hybrid,
+                               lambda_own=args.lambda_own, own_pairs=pairs, own_k=args.own_k, seed=args.seed,
+                               log=log)
         model.load_state_dict(state)
         # pools never seen in training keep the median background of the seen ones
         seen = np.unique(pool[tr_idx])
@@ -176,7 +181,7 @@ def main():
                 model.bg_raw[unseen] = cvae.inv_softplus(med).to(dev)
             log(f"pools unseen in training, given the median background: {[pools[i] for i in unseen]}")
         h = pd.DataFrame(hist)
-        best_epoch = int(h.loc[h.epoch >= args.warmup - 1, "val_pred_ll"].idxmax()) if len(h) else -1
+        best_epoch = int(h.loc[h.epoch >= args.warmup - 1, f"val_{args.stop_on}"].idxmax()) if len(h) else -1
         cvae.save(model, os.path.join(out_dir, "model.pt"),
                   {"proteins": proteins, "genes": genes, "pools": pools, "best_epoch": best_epoch,
                    "args": vars(args)})
@@ -215,8 +220,8 @@ def main():
            "train_cells": int(len(tr_idx)), "inner_val_cells": int(len(va_idx)),
            "train_donors": len(donors["train"]), "inner_val_donors": len(donors["val"]),
            "test_donors": len(donors["test"]), "epochs": len(hist),
-           "best_epoch": (int(pd.DataFrame(hist).loc[lambda d: d.epoch >= args.warmup - 1, "val_pred_ll"].idxmax())
-                          if hist else None),
+           "best_epoch": (int(pd.DataFrame(hist).loc[lambda d: d.epoch >= args.warmup - 1, f"val_{args.stop_on}"].idxmax())
+                          if hist else None), "stop_on": args.stop_on,
            "train_seconds": round(train_seconds, 1), "predict_seconds": round(time.time() - t1, 1),
            "share_negative_own_slope": float((slopes < 0).mean()), "device": str(dev),
            "coverage90": float(np.mean(p["in90"])), "mean_crps": float(np.mean(p["crps"]))}
