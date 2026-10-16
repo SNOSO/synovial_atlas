@@ -4,7 +4,7 @@ current labels and the cluster first labels can be compared figure for figure.
 
     python phase2/annotation_figures.py --slide 100153F1S \
         --labels labels/final/100153F1S/imputed_totalvi.parquet \
-        --out results/labels/final/lab_figures/100153F1S
+        --out labels/final/figures/lab_figures/100153F1S
 
 The data are rebuilt the clustering step's way: counts from <slide>/xenium/cell_feature_matrix.h5
 for the cells in the label table, normalized to 10,000 per cell and log transformed (02_qc_xenium.py),

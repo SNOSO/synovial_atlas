@@ -7,7 +7,7 @@ cells out, as a sensitivity check.
         --labels labels/final/PSRGEN_051_023PA4/imputed_totalvi.parquet \
         --subclusters labels/rounds/stromal_v2/PSRGEN_051_023PA4/stromal_subclusters \
         --out labels/final/PSRGEN_051_023PA4/mixed_v1.parquet \
-        --summary results/labels/final/mixed_v1/PSRGEN_051_023PA4
+        --summary labels/final/figures/mixed_v1/PSRGEN_051_023PA4
 
 Rule v1: a stromal round subcluster named Stromal whose cells detect the broad myeloid set (CD68, CSF1R,
 CD14, SPI1, CYBB, ITGAM) at 0.4 or more, the level at which the rounds name another lineage

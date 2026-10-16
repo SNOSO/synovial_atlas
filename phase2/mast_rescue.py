@@ -5,7 +5,7 @@ flagged cells three ways, as a sensitivity check.
     python phase2/mast_rescue.py --slide 100153F1S \
         --labels labels/final/100153F1S/imputed_totalvi.parquet \
         --out labels/final/100153F1S/mast_rescue_v1.parquet \
-        --summary results/labels/final/mast_rescue_v1/100153F1S \
+        --summary labels/final/figures/mast_rescue_v1/100153F1S \
         --amp ~/AMP_RA/amp_ra_synovium_citeseq_2023-03-12.h5ad
 
 Rule v1, set on 100153F1S and frozen (the README's draft, unchanged): a per cell mast call (the

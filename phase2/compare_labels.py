@@ -4,7 +4,7 @@ the current labels and phase2/reannotate.py's cluster first labels).
 
     python phase2/compare_labels.py --a 100153F1S/comet/cite_vs_comet_auc.csv --a-name "current labels" \
         --b labels/final/100153F1S/cite_vs_comet_auc.csv --b-name "cluster first, all rounds" \
-        --title 100153F1S --out results/labels/final/fig_auc_by_labels_100153F1S.png
+        --title 100153F1S --out labels/final/figures/fig_auc_by_labels_100153F1S.png
 
 Also writes the table beside the figure (same name, .csv): both AUCs, intervals and group sizes,
 and the change. With --labels-a, --labels-b (the two label tables) and --comet (the slide's COMET
