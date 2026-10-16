@@ -5,9 +5,9 @@ cells out, as a sensitivity check.
 
     python phase2/mixed_flags.py --slide PSRGEN_051_023PA4 \
         --labels labels/final/PSRGEN_051_023PA4/imputed_totalvi.parquet \
-        --subclusters labels/tnk_v2_bplasma_v1_myeloid_v1_stromal_v2/PSRGEN_051_023PA4/stromal_subclusters \
+        --subclusters labels/rounds/stromal_v2/PSRGEN_051_023PA4/stromal_subclusters \
         --out labels/final/PSRGEN_051_023PA4/mixed_v1.parquet \
-        --summary results/labels/tnk_v2_bplasma_v1_myeloid_v1_stromal_v2_vascular_v1_remaining_v1/mixed_v1/PSRGEN_051_023PA4
+        --summary results/labels/final/mixed_v1/PSRGEN_051_023PA4
 
 Rule v1: a stromal round subcluster named Stromal whose cells detect the broad myeloid set (CD68, CSF1R,
 CD14, SPI1, CYBB, ITGAM) at 0.4 or more, the level at which the rounds name another lineage

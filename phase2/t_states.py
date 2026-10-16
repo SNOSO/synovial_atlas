@@ -2,9 +2,9 @@
 kept apart from them. It never changes a lineage label and is never used in COMET scoring.
 
     python phase2/t_states.py --slide 100153F1S --version v2 \
-        --labels labels/tnk_v2_bplasma_v1_myeloid_v1/100153F1S/imputed_totalvi.parquet \
-        --out labels/tnk_v2_bplasma_v1_myeloid_v1/100153F1S/t_states_v2.parquet \
-        --summary results/labels/tnk_v2_bplasma_v1_myeloid_v1/t_states_v2/100153F1S
+        --labels labels/final/100153F1S/imputed_totalvi.parquet \
+        --out labels/final/100153F1S/t_states_v2.parquet \
+        --summary results/labels/final/t_states_v2/100153F1S
 
 Versions: v1 (0ea1b3f) as below; v2 (the default) makes the gamma delta flag need CD3E or CD3D with
 TRDC (CD3D is not on the panel), since 62% to 79% of NK cells detect TRDC.

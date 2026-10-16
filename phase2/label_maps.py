@@ -4,8 +4,8 @@ two sets (colored by the second set's label).
 
     python phase2/label_maps.py --slide 100153F1S \
         --labels 100153F1S/imputed_totalvi.parquet --name "current labels" \
-        --labels labels/tnk_v2/100153F1S/imputed_totalvi.parquet --name "cluster first T / NK labels" \
-        --out results/labels/tnk_v2/fig_map_100153F1S.png
+        --labels labels/final/100153F1S/imputed_totalvi.parquet --name "cluster first, all rounds" \
+        --out results/labels/final/fig_map_100153F1S.png
 
 Colors follow the PsA clustering step (04_clustering_annotation_synovium.py, CELLTYPE_COLORS), with
 colors added for the types it leaves gray. Unassigned cells are drawn first, small and faint; the
