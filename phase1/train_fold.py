@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--ref-model-from", default="",
                     help="reuse the reference model saved in work/<this>/fold<k>/model_ref instead of "
                          "training one (e.g. donor_k5); only the query mapping is redone")
+    ap.add_argument("--overwrite", action="store_true", help="replace a finished run in the same folder")
     ap.add_argument("--inner-split", default="",
                     help="splits_<scheme>_inner.csv: stop the reference model on the fold's inner validation "
                          "donors (the conditional VAE's split) instead of a random 10%% of training cells")
@@ -78,6 +79,8 @@ def main():
 
     run = args.scheme + (f"_{args.run_name}" if args.run_name else "")
     out_dir = os.path.join(args.work, run, f"fold{args.fold}")
+    if os.path.exists(os.path.join(out_dir, "predictions.h5ad")) and not args.overwrite:
+        raise SystemExit(f"{out_dir} already holds a finished run; give another --run-name, or --overwrite to replace it")
     os.makedirs(out_dir, exist_ok=True)
     a = ad.read_h5ad(os.path.join(args.work, "ref_panel.h5ad"))
     sp = pd.read_csv(os.path.join(args.work, f"splits_{args.scheme}.csv"))

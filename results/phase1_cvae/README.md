@@ -30,5 +30,14 @@ On Alpine the scripts write into this folder of the code checkout
   predictions (270,422 held out cells, 70 donors, 1,000 draws), before any run of the model. totalVI
   against knn_mean: SD 0.0079, 90% half width 0.0127, a tied pair passes at -0.02 81% of the time
   (-0.0197 needed for 80%); against state_mean_pred: SD 0.0123, half width 0.0196, passes 51% of the
-  time (-0.0292 needed). The agreed rule gives the margin **-0.03**. The job's tables were written to
-  the Alpine checkout's `results/phase1_cvae/` (before outputs moved to `margin/`).
+  time (-0.0292 needed). The agreed rule gives the margin **-0.03**. Its tables are in `margin/`.
+- `logs/default_repeats_20261016/` (2026-10-16 and 17): the first grid submission. Alpine does not pass
+  the submitting shell's variables to a job unless asked (`--export=ALL`, now in the job files), so
+  every array lost its CVAE_ARGS and trained the default setting (d 16, width 256, seed 0) into the same
+  folder, `donor_k5_cvae`, each overwriting the last (4 arrays seen, folds 0 to 4, the fourth only to
+  fold 2). Not a grid result: the folder on Alpine mixes runs and should not be scored. Read as repeats
+  of one setting, they show that GPU arithmetic alone moves the stopping epoch widely (fold 0 stopped
+  at 53 to 104) while the scores barely move: the best inner validation importance weighted log
+  likelihood differs by 0.13 to 0.60 per cell between repeats, and held out 90% count coverage stays
+  between 0.907 and 0.935. About 15 to 19 minutes per fold on an A100. The commit line reads "not a
+  git repository": the Alpine folder is not a git clone.

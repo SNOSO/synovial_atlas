@@ -97,6 +97,7 @@ def main():
     ap.add_argument("--thin-profile", default="", help="Xenium profile .npz: thin the held out RNA first")
     ap.add_argument("--subsample-train", type=float, default=1.0, help="debugging: keep this share of training cells")
     ap.add_argument("--max-test-cells", type=int, default=0, help="debugging: predict at most this many held out cells")
+    ap.add_argument("--overwrite", action="store_true", help="replace a finished run in the same folder")
     args = ap.parse_args()
     args.inner_split, args.thin_profile = io.in_work(args.inner_split, args.work), io.in_work(args.thin_profile, args.work)
 
@@ -106,6 +107,8 @@ def main():
     dev = pick_device(args.device)
     run = f"{args.scheme}_{args.run_name}"
     out_dir = os.path.join(args.work, run, f"fold{args.fold}")
+    if os.path.exists(os.path.join(out_dir, "predictions.h5ad")) and not args.overwrite:
+        raise SystemExit(f"{out_dir} already holds a finished run; give another --run-name, or --overwrite to replace it")
     os.makedirs(out_dir, exist_ok=True)
     log(f"torch {torch.__version__}, device {dev}; writing {out_dir}")
 

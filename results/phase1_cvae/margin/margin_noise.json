@@ -1,0 +1,24 @@
+{
+ "margin": -0.03,
+ "pairs": [
+  {
+   "pair": "totalvi - knn_mean",
+   "point (not used)": -0.015932314553220195,
+   "sd": 0.007904026031742622,
+   "half_width_90": 0.012737223084636581,
+   "tied_pass_at_default": 0.809,
+   "margin_for_80": -0.019708543160695306,
+   "n_boot": 1000
+  },
+  {
+   "pair": "totalvi - state_mean_pred",
+   "point (not used)": 0.12307860538181833,
+   "sd": 0.012263082515841376,
+   "half_width_90": 0.019643200960583647,
+   "tied_pass_at_default": 0.512,
+   "margin_for_80": -0.029180911309250622,
+   "n_boot": 1000
+  }
+ ],
+ "rule": "-0.02 unless a tied pair passes under 80% at -0.02; then the noisier pair's 80% margin, rounded away from zero to 0.005"
+}

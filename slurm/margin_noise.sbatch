@@ -11,6 +11,7 @@
 #SBATCH --error=results/phase1_cvae/logs/synatlas_p1_margin_%j.err
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
+#SBATCH --export=ALL
 # Stage A margin: the pooled pass test's noise on phase 1's own predictions (totalVI against knn_mean and
 # against state_mean_pred), before any run of the model; prints the margin the agreed rule picks.
 set -euo pipefail

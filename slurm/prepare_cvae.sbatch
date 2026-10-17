@@ -11,6 +11,7 @@
 #SBATCH --error=results/phase1_cvae/logs/synatlas_p1_cvae_prep_%j.err
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
+#SBATCH --export=ALL
 # Stage A preprocessing: depth factors, starting backgrounds, the inner validation and OA test splits,
 # and the fingerprints to compare with a rebuilt copy of the work folder.
 set -euo pipefail
