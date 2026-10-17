@@ -237,3 +237,13 @@ def test_pooled_test_and_margin_rule():
     rows = [{"tied_pass_at_default": 0.95, "margin_for_80": -0.012}, {"tied_pass_at_default": 0.6, "margin_for_80": -0.0236}]
     assert margin_noise.choose_margin(rows) == -0.025
     assert margin_noise.choose_margin([{"tied_pass_at_default": 0.9, "margin_for_80": -0.015}]) == -0.02
+
+
+def test_in_work_finds_bare_and_broken_names(tmp_path):
+    from synatlas import io
+    (tmp_path / "splits_donor_k5_inner.csv").write_text("x")
+    work = str(tmp_path)
+    assert io.in_work("splits_donor_k5_inner.csv", work) == os.path.join(work, "splits_donor_k5_inner.csv")
+    assert io.in_work("/splits_donor_k5_inner.csv", work) == os.path.join(work, "splits_donor_k5_inner.csv")
+    assert io.in_work("", work) == "" and io.in_work("/nowhere/x.csv", work) == "/nowhere/x.csv"
+

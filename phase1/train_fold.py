@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas import io  # noqa: E402
 from synatlas.splits import inner_masks, train_test_masks  # noqa: E402
 from synatlas.transfer import impute_protein, knn_transfer  # noqa: E402
 
@@ -66,6 +67,7 @@ def main():
                     help="Xenium profile .npz from phase1/xenium_profile.py: thin the held out RNA to "
                          "that slide's depth and gene detection before mapping")
     args = ap.parse_args()
+    args.inner_split, args.thin_profile = io.in_work(args.inner_split, args.work), io.in_work(args.thin_profile, args.work)
 
     import anndata as ad
     import scvi

@@ -98,6 +98,7 @@ def main():
     ap.add_argument("--subsample-train", type=float, default=1.0, help="debugging: keep this share of training cells")
     ap.add_argument("--max-test-cells", type=int, default=0, help="debugging: predict at most this many held out cells")
     args = ap.parse_args()
+    args.inner_split, args.thin_profile = io.in_work(args.inner_split, args.work), io.in_work(args.thin_profile, args.work)
 
     import anndata as ad
     import torch

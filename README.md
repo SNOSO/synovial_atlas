@@ -93,9 +93,14 @@ Our own imputation model replaces totalVI as the atlas's method (plan v2; the do
 **Pass criteria, written before the first run.**
 - Accuracy (goal 1), against both phase 1's totalVI and the rerun on the same inner split, from `noninferiority.csv` (`evaluate.py --add-run`). Per cell type, the difference is the model minus totalVI in median within cell type Spearman over the proteins expressed in the type. Primary: one pooled test, the median of those differences over the six cell types, whose 90% donor bootstrap interval (1,000 draws, donors resampled once per draw across all cell types) must have its lower end at or above the margin. Guard: no single cell type's difference below −0.04, which catches a collapse in one type. Margin: −0.02, unless phase 1's own predictions show that a pair of methods tied in truth would pass the pooled test less than 80% of the time; then the smallest margin reaching 80%, rounded away from zero to the next 0.005 (`phase1/margin_noise.py`, run before any grid job on totalVI against knn_mean, which shares totalVI's latent space and so understates the noise, and against state_mean_pred; only the spread is used). Measured on Alpine before any grid job (job 34356513, `results/phase1_cvae/logs/`; 270,422 held out cells from 70 donors, 1,000 draws): for totalVI against knn_mean, the pooled statistic's bootstrap SD is 0.0079 (90% half width 0.0127), and a tied pair passes at −0.02 81% of the time (−0.0197 needed for 80%); for totalVI against state_mean_pred, the SD is 0.0123 (half width 0.0196), a tied pair passes at −0.02 51% of the time, and −0.0292 is needed for 80%. So the margin is **−0.03** (the default of `evaluate.py --margin`).
 - Calibration (goal 3): the 90% predictive intervals for held out ADT counts cover 85% to 95% of the counts, overall and in most (protein, cell type) pairs, and the randomized PIT is close to flat within each cell type.
-- Stage B adds the COMET criteria agreed on 2026-10-15: COMET AUC on PSRGEN at least totalVI's on most of the 10 shared proteins, and COMET agreement lower in the cells the model flags as low confidence.
+- Stage B's test on thinned RNA, set on 2026-10-16 before any number of the model existed: for each slide's profile separately (100153F1S and PSRGEN_051_023PA4), the held out donors' RNA is thinned to that profile and totalVI gets the same thinned RNA (`train_fold.py --ref-model-from donor_k5 --thin-profile ...`, run `thin_<slide>`; the same thinning code and seed for both models, so the counts are identical). Per cell type, the stage B model minus totalVI in median within cell type Spearman over the expressed proteins; the statistic is the median over cell types, with the same donor bootstrap as stage A's test (1,000 draws, donors resampled once per draw across cell types; the pooled row of `noninferiority.csv` from `evaluate.py --run thin_<slide> --add-run <run> --margin 0`). Pass: its 90% interval lies above 0 for both profiles. Stage A's stress test (the stage A model on the same thinned RNA, `compare_thin_<slide>/`) reports the same statistic as a starting point only.
+- Stage B also adds the COMET criteria agreed on 2026-10-15: COMET AUC on PSRGEN at least totalVI's on most of the 10 shared proteins, and COMET agreement lower in the cells the model flags as low confidence.
 
-**Running stage A on Alpine.** Every reported number comes from Alpine; runs on a Mac are for debugging. Everything stage A produces is kept in `results/phase1_cvae/` (tracked in git; its README lists what goes where), and the stage A jobs write their logs to `results/phase1_cvae/logs/`, so submit them from the repo folder. After `git pull` in `/projects/$USER/synovial_atlas`, the preprocessing and the margin's noise on phase 1's own predictions (both CPU; the margin is recorded above, and passed to `evaluate.py --margin`, before any grid job):
+**Running stage A on Alpine.** Every reported number comes from Alpine; runs on a Mac are for debugging. Everything stage A produces is kept in `results/phase1_cvae/` (tracked in git; its README lists what goes where), and the stage A jobs write their logs to `results/phase1_cvae/logs/`, so submit them from the repo folder. Every job logs the commit it ran (`code ... commit ...`): its own git's if that works inside the job, else `GIT_COMMIT` exported at submission, with git's message. Before submitting, in the login shell:
+```bash
+cd /projects/$USER/synovial_atlas && git pull && source slurm/config.sh && export GIT_COMMIT=$(git rev-parse --short HEAD) && echo "$WORK $GIT_COMMIT"
+```
+It should print `/scratch/alpine/$USER/synatlas/phase1` and the commit. `config.sh` sets `$WORK` only where it is sourced, and a `$WORK` inside a job's arguments expands at submission, in this shell; the job arguments below name their files without it (a bare file name is looked up in the work folder), but the scoring commands need it. Then, the preprocessing and the margin's noise on phase 1's own predictions (both CPU; the margin is recorded above, and passed to `evaluate.py --margin`, before any grid job):
 ```bash
 sbatch slurm/prepare_cvae.sbatch
 sbatch slurm/margin_noise.sbatch
@@ -111,17 +116,17 @@ With the chosen setting (say d 16, width 256): two more seeds, the L_own sweep, 
 ```bash
 for s in 1 2; do CVAE_ARGS="--run-name cvae_d16_w256_s$s --d 16 --width 256 --seed $s" sbatch --array=0-4 slurm/train_cvae.sbatch; done
 for lam in 0.1 1 10; do CVAE_ARGS="--run-name cvae_d16_w256_own$lam --d 16 --width 256 --lambda-own $lam" sbatch --array=0-4 slurm/train_cvae.sbatch; done
-for slide in 100153F1S PSRGEN_051_023PA4; do CVAE_ARGS="--run-name cvae_d16_w256_thin_$slide --model-from cvae_d16_w256 --thin-profile $WORK/profile_$slide.npz" sbatch --array=0-4 slurm/train_cvae.sbatch; done
-TRAIN_ARGS="--run-name inner --inner-split $WORK/splits_donor_k5_inner.csv" sbatch --array=0-4 slurm/train_fold.sbatch
+for slide in 100153F1S PSRGEN_051_023PA4; do CVAE_ARGS="--run-name cvae_d16_w256_thin_$slide --model-from cvae_d16_w256 --thin-profile profile_$slide.npz" sbatch --array=0-4 slurm/train_cvae.sbatch; done
+TRAIN_ARGS="--run-name inner --inner-split splits_donor_k5_inner.csv" sbatch --array=0-4 slurm/train_fold.sbatch
 ```
-Then the scores (each comparison writes its own folder under `results/phase1_cvae/`):
+Then the scores, in a shell where `slurm/config.sh` is sourced (each comparison writes its own folder under `results/phase1_cvae/`):
 ```bash
 python phase1/evaluate.py --work $WORK --add-run cvae_d16_w256
 python phase1/evaluate.py --work $WORK --run inner --add-run cvae_d16_w256 --out results/phase1_cvae/compare_inner_cvae_d16_w256
 python phase1/evaluate.py --work $WORK --run thin_100153F1S --add-run cvae_d16_w256_thin_100153F1S --out results/phase1_cvae/compare_thin_100153F1S
 python phase1/evaluate_cvae.py --work $WORK --out results/phase1_cvae/final --reference cvae_d16_w256 --seed-runs cvae_d16_w256_s1 cvae_d16_w256_s2 --runs cvae_d16_w256 cvae_d16_w256_own0.1 cvae_d16_w256_own1 cvae_d16_w256_own10 cvae_d16_w256_thin_100153F1S cvae_d16_w256_thin_PSRGEN_051_023PA4
 ```
-λ is chosen on the inner validation donors too: the largest λ whose inner validation prior predictive log likelihood stays within the seed spread of λ = 0.
+λ is chosen on the inner validation donors too: the largest λ whose inner validation importance weighted log likelihood stays within the seed spread of λ = 0.
 
 ## Phase 2: mapping the PsA Xenium slides
 

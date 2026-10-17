@@ -57,6 +57,20 @@ OLD_SYMBOL = {
 }
 
 
+def in_work(path, work):
+    """A file argument as given if it exists; otherwise the same file name inside the work folder,
+    when it is there. Job arguments then need not expand $WORK at submission, and an argument whose
+    $WORK expanded empty (/splits_donor_k5_inner.csv) still finds its file, with a note."""
+    if not path or os.path.exists(path):
+        return path
+    alt = os.path.join(work, os.path.basename(path))
+    if os.path.exists(alt):
+        if os.path.dirname(path):
+            print(f"note: {path} not found; using {alt}", flush=True)
+        return alt
+    return path
+
+
 def match_panel(panel, var_names):
     """Map panel symbols onto reference genes. Returns (reference names, panel names
     they came from, panel names not found)."""
