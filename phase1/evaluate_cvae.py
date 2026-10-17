@@ -6,7 +6,8 @@ phase1/evaluate.py --add-run <run>.
     python phase1/evaluate_cvae.py --work work/ --runs cvae cvae_d10 cvae_d20 --reference cvae
 
 Reads work/<scheme>_<run>/fold*/ (predictions.h5ad, history.csv, gap.json, own_slopes.csv) and writes
-results/phase1_cvae/ (or --out):
+results/phase1_cvae/summary/ (or --out; the README's commands use grid/ for the choice of settings and
+final/ for the chosen setting's checks):
     selection.csv         per run: the inner validation donors' best importance weighted log
                           likelihood (the stopping criterion), averaged over folds, with the prior
                           draw estimate and the ELBO at that epoch; the highest is chosen
@@ -132,7 +133,7 @@ def main():
     ap.add_argument("--out", default="")
     args = ap.parse_args()
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out = args.out or os.path.join(repo, "results", "phase1_cvae")
+    out = args.out or os.path.join(repo, "results", "phase1_cvae", "summary")
     os.makedirs(out, exist_ok=True)
     ref = args.reference or args.runs[0]
 

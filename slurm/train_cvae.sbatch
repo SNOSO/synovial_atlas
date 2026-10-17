@@ -8,8 +8,8 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --gres=gpu:a100-40gb:1
 #SBATCH --mem=64G
-#SBATCH --output=synatlas_p1_cvae_%A_%a.out
-#SBATCH --error=synatlas_p1_cvae_%A_%a.err
+#SBATCH --output=results/phase1_cvae/logs/synatlas_p1_cvae_%A_%a.out
+#SBATCH --error=results/phase1_cvae/logs/synatlas_p1_cvae_%A_%a.err
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # One fold per array task: train the conditional VAE (stage A) on the fold's training donors, stop on

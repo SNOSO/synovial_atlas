@@ -14,7 +14,7 @@ the smallest margin that a tied pair passes with 80% chance (metrics.tied_pass_r
 
 The rule (agreed before any run): the margin is -0.02, unless a tied pair would pass less than 80% of
 the time at -0.02 for either pair; then it is the smallest margin reaching 80% for the noisier pair,
-rounded away from zero to the next 0.005. Writes results/phase1_cvae/margin_noise.csv and .json.
+rounded away from zero to the next 0.005. Writes results/phase1_cvae/margin/margin_noise.csv and .json.
 """
 import argparse
 import glob
@@ -51,7 +51,7 @@ def main():
     args = ap.parse_args()
     import anndata as ad
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out = args.out or os.path.join(repo, "results", "phase1_cvae")
+    out = args.out or os.path.join(repo, "results", "phase1_cvae", "margin")
     os.makedirs(out, exist_ok=True)
 
     files = sorted(glob.glob(os.path.join(args.work, args.scheme, "fold*", "predictions.h5ad")))

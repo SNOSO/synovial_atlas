@@ -17,7 +17,7 @@ and writes results/phase1/ (results/phase1_<scheme>/ for other schemes):
     bootstrap_ci.csv              donor bootstrap CIs, including totalVI minus each baseline
 --add-run RUN scores the methods of work/<scheme>_<RUN>/ (for example cvae, from train_cvae.py) beside
 these, on the same held out cells, as extra candidates (with RUN minus totalVI in bootstrap_ci.csv), and
-writes results/phase1_<RUN>/ by default, leaving results/phase1/ as phase 1's record. It also writes
+writes results/phase1_cvae/compare_<RUN>/ by default, leaving results/phase1/ as phase 1's record. It also writes
 noninferiority.csv, the stage A pass criterion against totalVI: per cell type, the added method minus
 totalVI in median within cell type Spearman over the expressed proteins; the pooled statistic, the
 median of those differences over the cell types, with its 90% donor bootstrap interval (donors
@@ -114,7 +114,7 @@ def main():
     tag = args.scheme + (f"_{args.run}" if args.run else "")
     ftag = ("_fold" + "".join(map(str, args.folds))) if args.folds else ""
     out = args.out or os.path.join(repo, "results",
-                                   f"phase1_{args.add_run}{ftag}" if args.add_run else
+                                   os.path.join("phase1_cvae", f"compare_{args.add_run}{ftag}") if args.add_run else
                                    "phase1" + ftag if tag == "donor_k5" else f"phase1_{tag}{ftag}")
     os.makedirs(out, exist_ok=True)
 

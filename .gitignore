@@ -12,10 +12,14 @@ work/
 slurm/config.local.sh
 *.out
 *.err
-# local data and outputs: the slide folders, label sets, logs and results (Phase 1's summary results stay tracked)
+# local data and outputs: the slide folders, label sets, logs and results (Phase 1's summary results and stage A's results stay tracked)
 /100153F1S/
 /PSRGEN_051_023PA4/
 /labels/
 /logs/
 /results/*
 !/results/phase1/
+# the imputation model's stage A results (job logs, tables, figures) stay tracked too
+!/results/phase1_cvae/
+!/results/phase1_cvae/**/*.out
+!/results/phase1_cvae/**/*.err

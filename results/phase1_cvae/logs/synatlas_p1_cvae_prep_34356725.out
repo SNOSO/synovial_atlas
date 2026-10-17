@@ -1,0 +1,60 @@
+host c3cpu-a9-u9-2  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 34356725 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available False
+cells                 314,011  ad8da500d0e36fa0
+genes                   5,009  9c40c48362f1353a
+proteins                   46  41c24d9b96db9fa3
+splits_donor_k5            82  f2a54db2a083c320
+314,011 cells; antibodies usable per pool (of 58): {'1': 58, '2': 57, '3': 58, '4': 57, '5': 58, '6': 58, '7': 58}
+  pool 2 leaves out: IgG-Fc
+  pool 4 leaves out: IgM
+fit: {'mixture': 226356, 'one mode': 87408, 'lower component under 10%': 247}
+fallback share by cell type:
+col_0        lower component under 10%  mixture  one mode
+row_0                                                    
+B cell                           0.000    0.849     0.151
+Endothelial                      0.000    0.923     0.077
+Fibroblast                       0.002    0.622     0.376
+Myeloid                          0.001    0.665     0.334
+NK                               0.000    0.539     0.460
+T cell                           0.000    0.770     0.230
+one mode estimates against the mixture's mu1 on cells with two modes (both target the background):
+  densest_half, w1 >= 0.0: {'cells': 226356, 'spearman': 0.896, 'median_difference': 0.01}
+  densest_half, w1 >= 0.8: {'cells': 97310, 'spearman': 0.879, 'median_difference': -0.018}
+  densest_half, w1 >= 0.9: {'cells': 44270, 'spearman': 0.863, 'median_difference': -0.035}
+  median_all, w1 >= 0.0: {'cells': 226356, 'spearman': 0.925, 'median_difference': 0.103}
+  median_all, w1 >= 0.8: {'cells': 97310, 'spearman': 0.974, 'median_difference': 0.061}
+  median_all, w1 >= 0.9: {'cells': 44270, 'spearman': 0.978, 'median_difference': 0.025}
+depth factor quantiles 1/5/25/50/75/95/99%: [0.436, 0.642, 0.82, 1.0, 1.264, 2.006, 3.398]
+Spearman with total ADT counts: 0.558 overall; by cell type B cell 0.52, Endothelial 0.35, Fibroblast 0.46, Myeloid 0.54, NK 0.48, T cell 0.52
+depth factor by cell type (25%, median, 75%):
+              0.25   0.50   0.75
+B cell       0.761  0.910  1.143
+Endothelial  0.830  0.972  1.193
+Fibroblast   0.815  0.959  1.156
+Myeloid      1.014  1.262  1.615
+NK           0.753  0.884  1.130
+T cell       0.775  0.920  1.168
+Spearman with the low signal antibodies, outside the lineages where they carry signal:
+  CD309/VEGFR2: B cell 0.27, Fibroblast 0.26, Myeloid 0.27, NK 0.27, T cell 0.28
+  CD209/DC-SIGN: B cell 0.34, Endothelial 0.35, Fibroblast 0.32, NK 0.30, T cell 0.34
+  CD274/B7-H1/PD-L1: B cell 0.28, Endothelial 0.29, Fibroblast 0.29, NK 0.27, T cell 0.28
+  IgG-Fc: B cell 0.32, Endothelial 0.23, Fibroblast 0.24, NK 0.08, T cell 0.14
+inner split, donors per fold:
+role  inner_val  test  train
+fold                        
+0             7    14     58
+1             7    14     58
+2             7    14     58
+3             7    14     58
+4             7    14     58
+inner split, cells per fold:
+role  inner_val   test   train
+fold                          
+0         38276  41652  234083
+1         19804  50270  243937
+2         17524  59369  237118
+3         35053  57825  221133
+4         27107  61306  225598
+OA donors per test fold in donor_k5_oatest: {0: 2, 1: 2, 2: 2, 3: 2, 4: 1}

@@ -7,8 +7,8 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
-#SBATCH --output=synatlas_p1_margin_%j.out
-#SBATCH --error=synatlas_p1_margin_%j.err
+#SBATCH --output=results/phase1_cvae/logs/synatlas_p1_margin_%j.out
+#SBATCH --error=results/phase1_cvae/logs/synatlas_p1_margin_%j.err
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 # Stage A margin: the pooled pass test's noise on phase 1's own predictions (totalVI against knn_mean and
