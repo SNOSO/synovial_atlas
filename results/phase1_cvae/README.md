@@ -26,3 +26,9 @@ On Alpine the scripts write into this folder of the code checkout
   the lower component under 10%; the depth factor's median by cell type 0.88 to 0.97 outside myeloid
   cells and 1.26 in them; 7 inner validation donors per fold; 9 OA donors dealt into the folds
   2, 2, 2, 2 and 1. The log's code line is blank (the job could not read the checkout's git commit).
+- `logs/synatlas_p1_margin_34356513.out` (2026-10-16): the pass test's noise on phase 1's own
+  predictions (270,422 held out cells, 70 donors, 1,000 draws), before any run of the model. totalVI
+  against knn_mean: SD 0.0079, 90% half width 0.0127, a tied pair passes at -0.02 81% of the time
+  (-0.0197 needed for 80%); against state_mean_pred: SD 0.0123, half width 0.0196, passes 51% of the
+  time (-0.0292 needed). The agreed rule gives the margin **-0.03**. The job's tables were written to
+  the Alpine checkout's `results/phase1_cvae/` (before outputs moved to `margin/`).

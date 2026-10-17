@@ -209,7 +209,7 @@ def test_evaluate_scores_an_added_run(tmp_path):
     assert (boot.method == "cvae-minus-totalvi").any()
     assert "cvae" in set(pd.read_csv(out / "spearman_by_type.csv").method)
     ni = pd.read_csv(out / "noninferiority.csv")
-    assert {"ci_lo", "margin", "passed"} <= set(ni.columns) and (ni.margin == -0.02).all()
+    assert {"ci_lo", "margin", "passed"} <= set(ni.columns) and (ni.margin == -0.03).all()
 
 
 def test_pooled_test_and_margin_rule():

@@ -21,7 +21,8 @@ writes results/phase1_cvae/compare_<RUN>/ by default, leaving results/phase1/ as
 noninferiority.csv, the stage A pass criterion against totalVI: per cell type, the added method minus
 totalVI in median within cell type Spearman over the expressed proteins; the pooled statistic, the
 median of those differences over the cell types, with its 90% donor bootstrap interval (donors
-resampled once per draw across all types), passes when the interval's lower end is at least --margin,
+resampled once per draw across all types), passes when the interval's lower end is at least --margin
+(-0.03, set before any run of the model by phase1/margin_noise.py),
 and the guard when no cell type's difference is below --guard.
     calibration_*.csv             error by confidence decile, error retention curves
     summary.md                    headline numbers and the phase 1 gate
@@ -105,8 +106,9 @@ def main():
                                   "for schemes other than donor_k5)")
     ap.add_argument("--add-run", default="", help="also score the methods of work/<scheme>_<this>/ (e.g. cvae)")
     ap.add_argument("--add-methods", nargs="*", default=["cvae"], help="obsm keys of --add-run to score")
-    ap.add_argument("--margin", type=float, default=-0.02,
-                    help="non-inferiority margin: the pooled 90%% interval's lower end must be at least this")
+    ap.add_argument("--margin", type=float, default=-0.03,
+                    help="non-inferiority margin: the pooled 90%% interval's lower end must be at least this "
+                         "(-0.03, set by phase1/margin_noise.py before any run; see the README)")
     ap.add_argument("--guard", type=float, default=-0.04, help="no single cell type's difference may be below this")
     ap.add_argument("--n-boot-margin", type=int, default=1000, help="donor draws for the non-inferiority interval")
     args = ap.parse_args()
