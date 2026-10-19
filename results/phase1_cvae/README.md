@@ -41,3 +41,8 @@ On Alpine the scripts write into this folder of the code checkout
   likelihood differs by 0.13 to 0.60 per cell between repeats, and held out 90% count coverage stays
   between 0.907 and 0.935. About 15 to 19 minutes per fold on an A100. The commit line reads "not a
   git repository": the Alpine folder is not a git clone.
+- 2026-10-19, second submission (job 34671397 and its arrays): `--export=ALL` in the job file did not
+  help (an `SBATCH_EXPORT` setting in the login environment overrides lines in the file), so the arrays
+  again trained the default setting into `donor_k5_cvae` (fold 0: 66 epochs, held out 90% coverage
+  0.921). Settings now go after the job file's name, which sbatch always passes to the job. Not a grid
+  result either.

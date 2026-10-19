@@ -96,7 +96,7 @@ Our own imputation model replaces totalVI as the atlas's method (plan v2; the do
 - Stage B's test on thinned RNA, set on 2026-10-16 before any number of the model existed: for each slide's profile separately (100153F1S and PSRGEN_051_023PA4), the held out donors' RNA is thinned to that profile and totalVI gets the same thinned RNA (`train_fold.py --ref-model-from donor_k5 --thin-profile ...`, run `thin_<slide>`; the same thinning code and seed for both models, so the counts are identical). Per cell type, the stage B model minus totalVI in median within cell type Spearman over the expressed proteins; the statistic is the median over cell types, with the same donor bootstrap as stage A's test (1,000 draws, donors resampled once per draw across cell types; the pooled row of `noninferiority.csv` from `evaluate.py --run thin_<slide> --add-run <run> --margin 0`). Pass: its 90% interval lies above 0 for both profiles. Stage A's stress test (the stage A model on the same thinned RNA, `compare_thin_<slide>/`) reports the same statistic as a starting point only.
 - Stage B also adds the COMET criteria agreed on 2026-10-15: COMET AUC on PSRGEN at least totalVI's on most of the 10 shared proteins, and COMET agreement lower in the cells the model flags as low confidence.
 
-**Running stage A on Alpine.** Every reported number comes from Alpine; runs on a Mac are for debugging. Everything stage A produces is kept in `results/phase1_cvae/` (tracked in git; its README lists what goes where), and the stage A jobs write their logs to `results/phase1_cvae/logs/`, so submit them from the repo folder. Alpine does not pass the submitting shell's variables to a job unless asked, so the job files set `--export=ALL` (without it the first grid submission lost its settings) and print the arguments they received; `train_cvae.py` and `train_fold.py` refuse to overwrite a finished run (`--overwrite` to replace one). Every job logs the commit it ran (`code ... commit ...`): its own git's if that works inside the job, else `GIT_COMMIT` exported at submission, with git's message. Before submitting, in the login shell:
+**Running stage A on Alpine.** Every reported number comes from Alpine; runs on a Mac are for debugging. Everything stage A produces is kept in `results/phase1_cvae/` (tracked in git; its README lists what goes where), and the stage A jobs write their logs to `results/phase1_cvae/logs/`, so submit them from the repo folder. Settings go after the job file's name (`sbatch ... slurm/train_cvae.sbatch --run-name ... --d 10`), which sbatch always passes to the job: environment variables such as CVAE_ARGS reach a job only where the cluster passes the submitting shell's variables, and on Alpine they did not, even with `--export=ALL` in the job file (an `SBATCH_EXPORT` setting in the login environment overrides the file), so two submissions trained the default setting. The job files print the arguments they received; `train_cvae.py` and `train_fold.py` refuse to overwrite a finished run (`--overwrite` to replace one). Every job logs the commit it ran (`code ... commit ...`): its own git's if that works inside the job, else `GIT_COMMIT` exported at submission, with git's message. Before submitting, in the login shell:
 ```bash
 cd /projects/$USER/synovial_atlas && git pull && source slurm/config.sh && export GIT_COMMIT=$(git rev-parse --short HEAD) && echo "$WORK $GIT_COMMIT"
 ```
@@ -107,17 +107,17 @@ sbatch slurm/margin_noise.sbatch
 ```
 Its log starts with the work folder's fingerprints; a copy rebuilt with `phase1/prepare.py` from the same reference and panels gives cells `ad8da500d0e36fa0`, genes `9c40c48362f1353a`, proteins `41c24d9b96db9fa3` and splits_donor_k5 `f2a54db2a083c320`, and any difference means the two copies hold different cells, genes or folds. Then the grid of settings, one array of 5 folds each, and the choice on the inner validation donors (`selection.csv`):
 ```bash
-for d in 10 16 20; do for w in 256 512; do CVAE_ARGS="--run-name cvae_d${d}_w${w} --d $d --width $w" sbatch --array=0-4 slurm/train_cvae.sbatch; done; done
+for d in 10 16 20; do for w in 256 512; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d${d}_w${w} --d $d --width $w; done; done
 ```
 ```bash
 python phase1/evaluate_cvae.py --work $WORK --out results/phase1_cvae/grid --runs cvae_d10_w256 cvae_d10_w512 cvae_d16_w256 cvae_d16_w512 cvae_d20_w256 cvae_d20_w512
 ```
 With the chosen setting (say d 16, width 256): two more seeds, the L_own sweep, the stress test on each slide's profile (`slurm/submit_thinning.sh` builds the profiles and totalVI's thinned runs; the same seed thins the same counts), and totalVI on the inner split (in an environment with scvi-tools 1.4.1):
 ```bash
-for s in 1 2; do CVAE_ARGS="--run-name cvae_d16_w256_s$s --d 16 --width 256 --seed $s" sbatch --array=0-4 slurm/train_cvae.sbatch; done
-for lam in 0.1 1 10; do CVAE_ARGS="--run-name cvae_d16_w256_own$lam --d 16 --width 256 --lambda-own $lam" sbatch --array=0-4 slurm/train_cvae.sbatch; done
-for slide in 100153F1S PSRGEN_051_023PA4; do CVAE_ARGS="--run-name cvae_d16_w256_thin_$slide --model-from cvae_d16_w256 --thin-profile profile_$slide.npz" sbatch --array=0-4 slurm/train_cvae.sbatch; done
-TRAIN_ARGS="--run-name inner --inner-split splits_donor_k5_inner.csv" sbatch --array=0-4 slurm/train_fold.sbatch
+for s in 1 2; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d16_w256_s$s --d 16 --width 256 --seed $s; done
+for lam in 0.1 1 10; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d16_w256_own$lam --d 16 --width 256 --lambda-own $lam; done
+for slide in 100153F1S PSRGEN_051_023PA4; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d16_w256_thin_$slide --model-from cvae_d16_w256 --thin-profile profile_$slide.npz; done
+sbatch --array=0-4 slurm/train_fold.sbatch --run-name inner --inner-split splits_donor_k5_inner.csv
 ```
 Then the scores, in a shell where `slurm/config.sh` is sourced (each comparison writes its own folder under `results/phase1_cvae/`):
 ```bash
