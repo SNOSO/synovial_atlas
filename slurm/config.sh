@@ -87,8 +87,8 @@ activate_env() {
     conda activate "$CONDA_ENV"
     cd "$REPO"
     echo "host $(hostname)  python $(which python)  job ${SLURM_JOB_ID:-none} task ${SLURM_ARRAY_TASK_ID:-none}"
-    # the commit that ran: the job's own git if it works, else GIT_COMMIT exported at submission (with why
-    # git failed), so every log records its code
+    # the commit that ran: the job's own git if it works; else GIT_COMMIT exported at submission, or the
+    # CODE_VERSION file that slurm/pack_code.sh puts in a checkout without git; with why git failed
     local here sub dirty=""
     here=$(git -C "$REPO" rev-parse --short HEAD 2>&1) || here="unknown ($(printf '%s\n' "$here" | head -1 | sed 's/^fatal: //'))"
     sub=${GIT_COMMIT:-}
@@ -97,8 +97,12 @@ activate_env() {
         n=$(git -C "$REPO" status --porcelain --untracked-files=no 2>/dev/null | wc -l | tr -d ' ') || n=0
         [ "${n:-0}" != "0" ] && dirty=" plus $n modified tracked files"
         echo "code $REPO  commit $here$dirty${sub:+ (submitted at $sub)}"
+    elif [ -n "$sub" ]; then
+        echo "code $REPO  commit $sub (from GIT_COMMIT; git in the job: $here)"
+    elif [ -f "$REPO/CODE_VERSION" ]; then
+        echo "code $REPO  commit $(sed -n 's/^commit //p' "$REPO/CODE_VERSION") (from CODE_VERSION, packed by slurm/pack_code.sh)"
     else
-        echo "code $REPO  commit ${sub:-$here}${sub:+ (from GIT_COMMIT; git in the job: $here)}"
+        echo "code $REPO  commit $here"
     fi
     if [ -z "${PANEL:-}" ]; then
         echo "ERROR: no gene_panel.json found under ${XENIUM_DIR:-the Xenium folder}; set PANEL in slurm/config.local.sh"

@@ -10,6 +10,9 @@ gene_panel.json
 XeniumPrime*.csv
 work/
 slurm/config.local.sh
+# the code packs for Alpine and their version note (slurm/pack_code.sh)
+synovial_atlas_code_*.tar.gz
+CODE_VERSION
 *.out
 *.err
 # local data and outputs: the slide folders, label sets, logs and results (Phase 1's summary results and stage A's results stay tracked)
