@@ -1,7 +1,10 @@
 """The imputation model in one figure, for readers outside the project: what it learns from CITE-seq,
-what it reads in a Xenium cell, what comes out and how it is checked, with each part colored and named by
-its role (encoder, latent, decoder, likelihood). Drawn in the plan figure's style
-(protein_atlas_plan_v2: the same colors, boxes and solid against dashed borders).
+what it reads in a Xenium cell, what comes out and how it is checked. Data are white parallelograms outside
+the model's panel, outlined in their path's color; the model's parts are inside it, shaped and colored by
+their role (encoder and decoder funnels, the latent circle, the likelihood box). One rule for parts and
+arrows alike: solid ones are used to predict, dashed ones only in training; colors give the path (purple
+training, green prediction, grey both). Drawn in the plan figure's style (protein_atlas_plan_v2: the same
+colors, boxes and solid against dashed borders).
 
     python figures/imputation_model.py
 
@@ -18,9 +21,8 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon  # noqa: E402
 
 INK, GREY = "#111111", "#555555"
-CITE = ("#6a3db8", "#ece7f6")       # CITE-seq data (the plan figure's colors for data, output and checks)
-XEN = ("#7a6648", "#efede8")        # Xenium data
-OUT = ("#2e7a4f", "#e4f0e8")        # what comes out
+TRAIN, PRED, BOTH = "#6a3db8", "#2e7a4f", "#555555"   # paths, for arrows and data outlines: training, prediction, both
+                                                        # (the plan figure's colors for CITE-seq data and output)
 CHECK = ("#1f6a86", "#e3eef1")      # checks
 ENC = ("#2b6cb0", "#e6eef9")        # encoders (multilayer perceptrons)
 LAT = ("#a66a00", "#f8efdc")        # the latent cell state
@@ -28,7 +30,6 @@ DEC = ("#c05621", "#fbebe2")        # the decoder
 LIK = ("#3d4f63", "#e9edf2")        # likelihoods (measurement models)
 W, H = 1500, 892                    # drawing units (points)
 FITS = []                           # (text, left, right) of every shape's text, checked against its shape after drawing
-TRAIN, PRED, BOTH = "#6a3db8", "#2e7a4f", "#555555"       # arrow colors: training path, prediction path, both
 
 
 def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, head=52):
@@ -127,6 +128,13 @@ def arrow(ax, pts, color, label="", label_at=None, dashed=False, ha="left", lw=2
                 zorder=5)
 
 
+def key(fig, ax, x, y, s, color=GREY, bold=False):
+    """Legend text starting at x; returns its right edge, where the next legend item can start."""
+    t = ax.text(x, y, s, fontsize=9.5, color=color, fontweight="bold" if bold else "normal", va="center")
+    ext = t.get_window_extent(fig.canvas.get_renderer())
+    return ax.transData.inverted().transform((ext.x1, ext.y0))[0]
+
+
 def main():
     fig = plt.figure(figsize=(W / 72, H / 72))
     ax = fig.add_axes([0, 0, 1, 1])
@@ -142,20 +150,29 @@ def main():
     ax.text(22, 94, "from its RNA alone, and gives every protein a best estimate and a range. "
                     "Each cell is read on its own (not a graph network or transformer).",
             fontsize=10.5, color=GREY, va="center")
-    ly = 132
-    ax.add_patch(Polygon([(30, ly - 10), (66, ly - 10), (58, ly + 10), (22, ly + 10)], closed=True, fc="white",
+    ly, x = 132, 22
+    ax.add_patch(Polygon([(x + 8, ly - 10), (x + 44, ly - 10), (x + 36, ly + 10), (x, ly + 10)], closed=True,
+                         fc="white", ec=GREY, lw=1.6))
+    x = key(fig, ax, x + 52, ly, "data") + 30
+    x = key(fig, ax, x, ly, "model parts:") + 10
+    ax.add_patch(Polygon([(x, ly - 11), (x + 36, ly - 5), (x + 36, ly + 5), (x, ly + 11)], closed=True, fc="#eef0f3",
                          ec=GREY, lw=1.6))
-    ax.text(74, ly, "data", fontsize=9.5, color=GREY, va="center")
-    ax.add_patch(Polygon([(130, ly - 11), (166, ly - 5), (166, ly + 5), (130, ly + 11)], closed=True, fc="#eef0f3",
-                         ec=GREY, lw=1.6))
-    ax.text(174, ly, "model part (dashed: used only in training)", fontsize=9.5, color=GREY, va="center")
-    for x, col, t in [(470, TRAIN, "training path"), (610, PRED, "prediction path"), (765, BOTH, "both")]:
-        arrow(ax, [(x, ly), (x + 34, ly)], col)
-        ax.text(x + 42, ly, t, fontsize=9.5, color=col, fontweight="bold", va="center")
+    x = key(fig, ax, x + 44, ly, "network,") + 12
+    ax.add_patch(Circle((x + 11, ly), 11, fc="#eef0f3", ec=GREY, lw=1.6))
+    x = key(fig, ax, x + 30, ly, "cell state,") + 12
+    ax.add_patch(FancyBboxPatch((x, ly - 10), 34, 20, boxstyle="round,pad=0,rounding_size=4", fc="#eef0f3", ec=GREY,
+                                lw=1.6))
+    x = key(fig, ax, x + 42, ly, "likelihood") + 30
+    ax.add_line(Line2D([x, x + 34], [ly, ly], color=GREY, lw=2, ls=(0, (4, 3))))
+    x = key(fig, ax, x + 42, ly, "dashed: used only in training (parts and arrows)") + 30
+    for col, t, dashed in [(TRAIN, "training path", True), (PRED, "prediction path", False), (BOTH, "both", False)]:
+        arrow(ax, [(x, ly), (x + 34, ly)], col, dashed=dashed)
+        x = key(fig, ax, x + 42, ly, t, col, bold=True) + 24
+    assert x < W, "the legend runs past the canvas"
 
-    # the main diagram: data in (left), the model (middle panel), data out (right)
+    # the main diagram: data in (left), the model (middle panel), data compared with and produced (right)
     ax.text(22, 180, "DATA IN", fontsize=10, fontweight="bold", color=GREY, va="center")
-    ax.text(1168, 180, "DATA OUT", fontsize=10, fontweight="bold", color=GREY, va="center")
+    ax.text(1168, 180, "COMPARED WITH AND PRODUCED", fontsize=10, fontweight="bold", color=GREY, va="center")
     px, py, pw, ph = 296, 166, 852, 500
     ax.add_patch(FancyBboxPatch((px, py), pw, ph, boxstyle="round,pad=0,rounding_size=14", lw=1.5, ec="#c9ced6",
                                 fc="#f5f6f8", zorder=0))
@@ -164,11 +181,11 @@ def main():
             va="center")
 
     # data in
-    data_shape(ax, 22, 205, 252, 66, CITE[0], "CITE-seq RNA",
+    data_shape(ax, 22, 205, 252, 66, TRAIN, "CITE-seq RNA",
                ["training · 5,009 panel genes", "stage B: made Xenium-like"])
-    data_shape(ax, 22, 281, 252, 66, XEN[0], "Xenium RNA",
-               ["prediction · the same genes", "medians 285 and 462 per cell"])
-    data_shape(ax, 22, 446, 252, 66, CITE[0], "CITE-seq antibody counts",
+    data_shape(ax, 22, 281, 252, 66, PRED, "Xenium RNA",
+               ["prediction · the same genes", "medians 285 and 462 transcripts per cell"])
+    data_shape(ax, 22, 446, 252, 66, TRAIN, "CITE-seq antibody counts",
                ["training · the same cells", "46 antibodies"])
     for i, t in enumerate(["Stage B: a simulator thins the CITE-seq", "RNA, mixes in a neighbor's RNA and adds",
                            "false detections, as on Xenium, so the", "model learns to read Xenium-like RNA."]):
@@ -180,31 +197,31 @@ def main():
     funnel(ax, ex, 411, ew, 142, ENC, "Helper encoder", ["sees RNA and protein", "MLP"], dashed=True)
     zx, zy, zr = 652, 276, 56
     latent(ax, zx, zy, zr, LAT, ["cell state,", "10 to 20 dims"])
-    funnel(ax, 772, 205, 196, 142, DEC, "Protein decoder", ["MLP z → 128 → 46", "softplus"], widen=True)
+    funnel(ax, 772, 205, 180, 142, DEC, "Protein decoder", ["MLP z → 128 → 46", "softplus"], widen=True)
     ax.add_patch(FancyBboxPatch((990, 222), 140, 108, boxstyle="round,pad=0,rounding_size=8", lw=2, ec=LIK[0],
                                 fc=LIK[1], ls=(0, (4, 3)), zorder=2))
     label_lines(ax, 1060, 250, [("Likelihood", 11.5, LIK[0], True), ("negative", 9, INK, False),
                                 ("binomial", 9, INK, False)], 996, 1124)
 
     # arrows: data into the encoders
-    arrow(ax, [(256, 238), (ex, 238)], TRAIN)
+    arrow(ax, [(256, 238), (ex, 238)], TRAIN, dashed=True)
     arrow(ax, [(256, 314), (ex, 314)], PRED)
-    arrow(ax, [(256, 479), (ex, 479)], TRAIN)
+    arrow(ax, [(256, 479), (ex, 479)], TRAIN, dashed=True)
     # the KL term between the two encoders, the two ways z is drawn, and on through the decoder
-    arrow(ax, [(ex + 62, 347 - 9), (ex + 62, 411 + 9)], ENC[0], "KL term pulls the\nhelper and the\nRNA prior together",
+    arrow(ax, [(ex + 62, 347 - 9), (ex + 62, 411 + 9)], TRAIN, "KL term pulls the\nhelper and the\nRNA prior together",
           (ex + 74, 379), dashed=True, both=True)
     arrow(ax, [(ex + ew, 276), (zx - zr, 276)], PRED, "prediction:\nz from here", ((ex + ew + zx - zr) / 2 + 2, 226),
           ha="center")
     arrow(ax, [(ex + ew, 482), (zx, 482), (zx, zy + zr)], TRAIN, "training: z from here", (zx + 10, 420), dashed=True)
     arrow(ax, [(zx + zr, 276), (772, 276)], BOTH)
-    arrow(ax, [(968, 276), (990, 276)], TRAIN)
+    arrow(ax, [(952, 276), (990, 276)], TRAIN, dashed=True)
 
-    # data out
-    data_shape(ax, 1168, 222, 312, 108, CITE[0], "Training target",
-               ["the same cells' antibody counts;", "training fits the likelihood", "to them (ELBO)"])
-    arrow(ax, [(1130, 276), (1176, 276)], TRAIN)                  # to the parallelogram's slanted edge
-    data_shape(ax, 1168, 446, 312, 110, OUT[0], "Protein for each cell",
-               ["46 proteins: median and a 90% range", "from 100 samples of z, decoded;", "flags cells it cannot vouch for"])
+    # compared with (the measured counts, as in DATA IN) and produced
+    data_shape(ax, 1168, 222, 312, 108, TRAIN, "Measured antibody counts",
+               ["the same counts as in DATA IN;", "training maximizes a lower bound on", "their likelihood (the ELBO)"])
+    arrow(ax, [(1130, 276), (1176, 276)], TRAIN, dashed=True)     # to the parallelogram's slanted edge
+    data_shape(ax, 1168, 446, 312, 110, PRED, "Protein for each cell",
+               ["46 proteins: median and a 90% range", "flags: far from the reference,", "low depth, mixed outline"])
     arrow(ax, [(870, 330), (870, 501), (1176, 501)], PRED, "100 samples of z, decoded", (884, 486))
 
     # what each model part does, in plain words
