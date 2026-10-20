@@ -10,8 +10,13 @@
 #SBATCH --error=synatlas_p1_evaluate_%j.err
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
-# Score every fold against the baselines; writes $WORK/$SCHEME/eval/summary.md and figures.
+#SBATCH --export=ALL
+# Score every fold against the baselines (phase1/evaluate.py). Settings go after the file name, which sbatch
+# always passes to the job (EVAL_ARGS still works where the submitting shell's variables reach the job), e.g.
+#   sbatch slurm/evaluate.sbatch --add-run cvae_d16_w256
 set -euo pipefail
 source "${REPO:-/projects/$USER/synovial_atlas}/slurm/config.sh"
 activate_env
-python phase1/evaluate.py --work "$WORK" --scheme "$SCHEME" $EVAL_ARGS
+args="${EVAL_ARGS:-} $*"
+if [ -z "${args// /}" ]; then echo "arguments: (none; defaults)"; else echo "arguments:${args}"; fi
+python phase1/evaluate.py --work "$WORK" --scheme "$SCHEME" ${EVAL_ARGS:-} "$@"

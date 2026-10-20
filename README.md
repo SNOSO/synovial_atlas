@@ -110,7 +110,7 @@ Its log starts with the work folder's fingerprints; a copy rebuilt with `phase1/
 for d in 10 16 20; do for w in 256 512; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d${d}_w${w} --d $d --width $w; done; done
 ```
 ```bash
-python phase1/evaluate_cvae.py --work $WORK --out results/phase1_cvae/grid --runs cvae_d10_w256 cvae_d10_w512 cvae_d16_w256 cvae_d16_w512 cvae_d20_w256 cvae_d20_w512
+sbatch slurm/evaluate_cvae.sbatch --out results/phase1_cvae/grid --runs cvae_d10_w256 cvae_d10_w512 cvae_d16_w256 cvae_d16_w512 cvae_d20_w256 cvae_d20_w512
 ```
 With the chosen setting (say d 16, width 256): two more seeds, the L_own sweep, the stress test on each slide's profile (`slurm/submit_thinning.sh` builds the profiles and totalVI's thinned runs; the same seed thins the same counts), and totalVI on the inner split (in an environment with scvi-tools 1.4.1):
 ```bash
@@ -119,12 +119,12 @@ for lam in 0.1 1 10; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cv
 for slide in 100153F1S PSRGEN_051_023PA4; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d16_w256_thin_$slide --model-from cvae_d16_w256 --thin-profile profile_$slide.npz; done
 sbatch --array=0-4 slurm/train_fold.sbatch --run-name inner --inner-split splits_donor_k5_inner.csv
 ```
-Then the scores, in a shell where `slurm/config.sh` is sourced (each comparison writes its own folder under `results/phase1_cvae/`):
+Then the scores, as CPU jobs (each comparison writes its own folder under `results/phase1_cvae/`):
 ```bash
-python phase1/evaluate.py --work $WORK --add-run cvae_d16_w256
-python phase1/evaluate.py --work $WORK --run inner --add-run cvae_d16_w256 --out results/phase1_cvae/compare_inner_cvae_d16_w256
-python phase1/evaluate.py --work $WORK --run thin_100153F1S --add-run cvae_d16_w256_thin_100153F1S --out results/phase1_cvae/compare_thin_100153F1S
-python phase1/evaluate_cvae.py --work $WORK --out results/phase1_cvae/final --reference cvae_d16_w256 --seed-runs cvae_d16_w256_s1 cvae_d16_w256_s2 --runs cvae_d16_w256 cvae_d16_w256_own0.1 cvae_d16_w256_own1 cvae_d16_w256_own10 cvae_d16_w256_thin_100153F1S cvae_d16_w256_thin_PSRGEN_051_023PA4
+sbatch slurm/evaluate.sbatch --add-run cvae_d16_w256
+sbatch slurm/evaluate.sbatch --run inner --add-run cvae_d16_w256 --out results/phase1_cvae/compare_inner_cvae_d16_w256
+sbatch slurm/evaluate.sbatch --run thin_100153F1S --add-run cvae_d16_w256_thin_100153F1S --out results/phase1_cvae/compare_thin_100153F1S
+sbatch slurm/evaluate_cvae.sbatch --out results/phase1_cvae/final --reference cvae_d16_w256 --seed-runs cvae_d16_w256_s1 cvae_d16_w256_s2 --runs cvae_d16_w256 cvae_d16_w256_own0.1 cvae_d16_w256_own1 cvae_d16_w256_own10 cvae_d16_w256_thin_100153F1S cvae_d16_w256_thin_PSRGEN_051_023PA4
 ```
 λ is chosen on the inner validation donors too: the largest λ whose inner validation importance weighted log likelihood stays within the seed spread of λ = 0.
 
