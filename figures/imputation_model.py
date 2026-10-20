@@ -15,7 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import patheffects  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
+from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon  # noqa: E402
 
 INK, GREY = "#111111", "#555555"
 CITE = ("#6a3db8", "#ece7f6")       # CITE-seq data (the plan figure's colors for data, output and checks)
@@ -26,8 +26,9 @@ ENC = ("#2b6cb0", "#e6eef9")        # encoders (multilayer perceptrons)
 LAT = ("#a66a00", "#f8efdc")        # the latent cell state
 DEC = ("#c05621", "#fbebe2")        # the decoder
 LIK = ("#3d4f63", "#e9edf2")        # likelihoods (measurement models)
-W, H = 1500, 1075                   # drawing units (points)
-FITS = []                           # (text, right edge) of every box's text, checked against the box after drawing
+W, H = 1500, 892                    # drawing units (points)
+FITS = []                           # (text, left, right) of every shape's text, checked against its shape after drawing
+TRAIN, PRED, BOTH = "#6a3db8", "#2e7a4f", "#555555"       # arrow colors: training path, prediction path, both
 
 
 def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, head=52):
@@ -38,34 +39,71 @@ def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, he
     ax.add_patch(FancyBboxPatch((x + 4, y + 4), w - 8, head, boxstyle="round,pad=0,rounding_size=6", lw=0, fc=tint,
                                 zorder=3))
     FITS.append((ax.text(x + 16, y + 24, title, color=edge, fontsize=12.5, fontweight="bold", va="center", zorder=4),
-                 x + w - 8))
+                 x, x + w - 8))
     tag_left = x + w - 14
     if tag:
         t = ax.text(x + w - 14, y + 45, tag, color=edge, fontsize=9, fontweight="bold", style="italic", ha="right",
                     va="center", zorder=4)
-        FITS.append((t, x + w - 8))
+        FITS.append((t, x, x + w - 8))
         tag_left = t
     if sub:
-        FITS.append((ax.text(x + 16, y + 45, sub, color=GREY, fontsize=9, va="center", zorder=4), tag_left))
+        FITS.append((ax.text(x + 16, y + 45, sub, color=GREY, fontsize=9, va="center", zorder=4), x, tag_left))
     for i, t in enumerate(lines):
         FITS.append((ax.text(x + 16, y + head + 28 + 25 * i, t, color=INK, fontsize=10.5, va="center", zorder=4),
-                     x + w - 8))
+                     x, x + w - 8))
         assert y + head + 28 + 25 * i <= y + h - 14, f"{title}: line {i + 1} falls below the box"
 
 
 def check_fits(fig, ax):
-    """Every box's text ends before its box's right edge (and a subtitle before its tag)."""
+    """Every shape's text lies within its shape (and a subtitle ends before its tag)."""
     fig.canvas.draw()
     r = fig.canvas.get_renderer()
     inv = ax.transData.inverted()
     bad = []
-    for t, right in FITS:
-        x1 = inv.transform(t.get_window_extent(r).get_points())[1][0]
+    for t, left, right in FITS:
+        (x0, _), (x1, _) = inv.transform(t.get_window_extent(r).get_points())
         limit = inv.transform(right.get_window_extent(r).get_points())[0][0] - 6 if hasattr(right, "get_window_extent") else right
-        if x1 > limit:
-            bad.append(f"{t.get_text()!r} ends at {x1:.0f}, limit {limit:.0f}")
+        if x1 > limit or x0 < left:
+            bad.append(f"{t.get_text()!r} spans {x0:.0f} to {x1:.0f}, room {left:.0f} to {limit:.0f}")
     if bad:
         raise SystemExit("text overflows its box:\n  " + "\n  ".join(bad))
+
+
+def label_lines(ax, cx, y, items, left, right, ha="center"):
+    """Lines of text stacked from y: items are (text, fontsize, color, bold); recorded for the fit check."""
+    for text, size, color, bold in items:
+        t = ax.text(cx, y, text, fontsize=size, color=color, fontweight="bold" if bold else "normal", ha=ha,
+                    va="center", zorder=5)
+        FITS.append((t, left, right))
+        y += size * 1.75
+
+
+def data_shape(ax, x, y, w, h, color, title, lines=(), slant=18):
+    """Data: a parallelogram (the flowchart shape for data), white, outlined in the data set's color."""
+    ax.add_patch(Polygon([(x + slant, y), (x + w, y), (x + w - slant, y + h), (x, y + h)], closed=True, fc="white",
+                         ec=color, lw=2, zorder=2))
+    items = [(title, 11.5, color, True)] + [(t, 9, GREY, False) for t in lines]
+    total = sum(sz * 1.75 for _, sz, _, _ in items) - items[-1][1] * 1.75
+    label_lines(ax, x + w / 2, y + h / 2 - total / 2, items, x + slant + 4, x + w - slant - 4)
+
+
+def funnel(ax, x, y, w, h, color, title, lines=(), widen=False, dashed=False, inset=30):
+    """A model part that maps between sizes: an encoder narrows (wide side left), a decoder widens."""
+    edge, tint = color
+    pts = ([(x, y + inset), (x + w, y), (x + w, y + h), (x, y + h - inset)] if widen else
+           [(x, y), (x + w, y + inset), (x + w, y + h - inset), (x, y + h)])
+    ax.add_patch(Polygon(pts, closed=True, fc=tint, ec=edge, lw=2, ls=(0, (4, 3)) if dashed else "solid", zorder=2))
+    items = [(title, 11.5, edge, True)] + [(t, 9, INK, False) for t in lines]
+    total = sum(sz * 1.75 for _, sz, _, _ in items) - items[-1][1] * 1.75
+    label_lines(ax, x + w / 2, y + h / 2 - total / 2, items, x + 8, x + w - 8)
+
+
+def latent(ax, cx, cy, r, color, lines=()):
+    edge, tint = color
+    ax.add_patch(Circle((cx, cy), r, fc=tint, ec=edge, lw=2, zorder=2))
+    ax.text(cx, cy - 12, "z", fontsize=20, fontweight="bold", style="italic", color=edge, ha="center", va="center",
+            zorder=5)
+    label_lines(ax, cx, cy + 14, [(t, 9, INK, False) for t in lines], cx - r + 6, cx + r - 6)
 
 
 def arrow(ax, pts, color, label="", label_at=None, dashed=False, ha="left", lw=2.2, over=False, both=False):
@@ -96,94 +134,100 @@ def main():
     ax.set_ylim(H, 0)
     ax.axis("off")
 
-    # title, the idea in plain words, legends
+    # title, the idea in plain words, how to read the shapes and arrows
     ax.text(22, 38, "Imputation model: a conditional variational autoencoder (cVAE)", fontsize=16, fontweight="bold",
             color=INK, va="center")
     ax.text(22, 72, "It learns from CITE-seq, where RNA and protein are measured in the same cells, how RNA patterns map "
-                    "to protein. Then it reads each", fontsize=10.5, color=GREY, va="center")
-    ax.text(22, 94, "Xenium cell from its RNA alone, and gives every protein a best estimate and a range.",
+                    "to protein. Then it reads each Xenium cell", fontsize=10.5, color=GREY, va="center")
+    ax.text(22, 94, "from its RNA alone, and gives every protein a best estimate and a range. "
+                    "Each cell is read on its own (not a graph network or transformer).",
             fontsize=10.5, color=GREY, va="center")
-    ax.text(22, 129, "Model parts (boxes):", fontsize=9.5, color=GREY, va="center")
-    for x, dashed, t in [(150, False, "solid, used to predict"), (330, True, "dashed, used only in training")]:
-        ax.add_patch(FancyBboxPatch((x, 120), 34, 18, boxstyle="round,pad=0,rounding_size=3", lw=1.6, ec=GREY,
-                                    fc="white", ls=(0, (4, 3)) if dashed else "solid"))
-        ax.text(x + 44, 129, t, fontsize=9.5, color=GREY, va="center")
-    keys = [(ENC, "Encoder", "neural network that reads its input"), (LAT, "Latent", "the cell state, a distribution"),
-            (DEC, "Decoder", "turns the cell state into protein"), (LIK, "Likelihood", "how an assay measures protein"),
-            (CITE, "CITE-seq data", ""), (XEN, "Xenium data", ""), (OUT, "Output", ""), (CHECK, "Checks", "")]
-    for i, (col, name, note) in enumerate(keys):
-        x, y = 860 + 155 * (i % 4), (40 if i < 4 else 108)
-        ax.add_patch(FancyBboxPatch((x, y - 8), 22, 16, boxstyle="round,pad=0,rounding_size=3", lw=1.6, ec=col[0],
-                                    fc=col[1]))
-        ax.text(x + 30, y, name, fontsize=10, fontweight="bold", color=col[0], va="center")
-        if note:
-            ax.text(x, y + 22, note, fontsize=8.3, color=GREY, va="center")
+    ly = 132
+    ax.add_patch(Polygon([(30, ly - 10), (66, ly - 10), (58, ly + 10), (22, ly + 10)], closed=True, fc="white",
+                         ec=GREY, lw=1.6))
+    ax.text(74, ly, "data", fontsize=9.5, color=GREY, va="center")
+    ax.add_patch(Polygon([(130, ly - 11), (166, ly - 5), (166, ly + 5), (130, ly + 11)], closed=True, fc="#eef0f3",
+                         ec=GREY, lw=1.6))
+    ax.text(174, ly, "model part (dashed: used only in training)", fontsize=9.5, color=GREY, va="center")
+    for x, col, t in [(470, TRAIN, "training path"), (610, PRED, "prediction path"), (765, BOTH, "both")]:
+        arrow(ax, [(x, ly), (x + 34, ly)], col)
+        ax.text(x + 42, ly, t, fontsize=9.5, color=col, fontweight="bold", va="center")
 
-    # columns: cell's RNA, RNA encoder, cell state, decoder, likelihood (a wider gap after the encoder for its label)
-    xr, xe, xz, xd, xl = 22, 306, 630, 914, 1198
-    bw, lw_ = 236, 280
-
-    # training row: z drawn from the helper and decoded; the RNA prior learns through the KL term
-    ax.text(22, 186, "TRAINING  on AMP synovial CITE-seq: 314,011 cells, RNA and 46 proteins measured in each",
-            fontsize=10.5, fontweight="bold", color=CITE[0], va="center")
-    y1, h1 = 206, 183
-    ym = y1 + 90                                                  # the row's arrows
-    box(ax, xr, y1, bw, h1, CITE, "Cell's RNA", "CITE-seq, 5,009 panel genes", "input",
-        ["Stage A: as measured; stage B:", "a simulator thins it, mixes in", "a neighbor's RNA and adds false",
-         "detections, as on Xenium"])
-    box(ax, xe, y1, bw, h1, ENC, "RNA encoder", "MLP, 5,009 → w → w", "encoder",
-        ["Reads the cell's RNA and", "gives a Gaussian over the", "cell state (the prior)", "w is 256 or 512 (the grid)"])
-    box(ax, xz, y1, bw, h1, LAT, "Cell state z", "Gaussian, 10 to 20 dimensions", "latent",
-        ["A range, not a point:", "its spread is the uncertainty"])
-    box(ax, xd, y1, bw, h1, DEC, "Protein decoder", "MLP, z → 128 → 46, softplus", "decoder",
-        ["46 proteins per cell", "Free of assay background", "Never negative"])
-    box(ax, xl, y1, lw_, h1, LIK, "CITE-seq likelihood", "negative binomial", "likelihood", dashed=True,
-        lines=["+ the pool's antibody background", "× the cell's antibody depth (from", "its background antibodies)",
-               "then negative binomial counting noise"])
-    arrow(ax, [(xr + bw, ym), (xe, ym)], CITE[0])
-    arrow(ax, [(xe + bw, ym), (xz, ym)], ENC[0], "prediction:\nz drawn\nfrom here", ((xe + bw + xz) / 2, ym - 40),
-          ha="center")
-    arrow(ax, [(xz + bw, ym), (xd, ym)], LAT[0])
-    arrow(ax, [(xd + bw, ym), (xl, ym)], DEC[0])
-
-    y2, h2 = 443, 158
-    box(ax, xl, y2, lw_, h2, CITE, "Measured antibody counts", "CITE-seq, 46 antibodies", "target",
-        ["Training maximizes how well", "the model explains them (ELBO)"])
-    arrow(ax, [(xl + lw_ / 2, y1 + h1), (xl + lw_ / 2, y2)], LIK[0], "compare", (xl + lw_ / 2 + 10, (y1 + h1 + y2) / 2))
-    box(ax, xz, y2, bw, h2, ENC, "Helper encoder", "MLP, sees RNA and protein", "encoder", dashed=True,
-        lines=["Places each training cell", "precisely; the KL term then", "teaches the RNA encoder"])
-    arrow(ax, [(xl, y2 + 79), (xz + bw, y2 + 79)], CITE[0], dashed=True)
-    arrow(ax, [(xz + bw / 2, y2), (xz + bw / 2, y1 + h1)], ENC[0], "training: z drawn from here",
-          (xz + bw / 2 + 10, (y1 + h1 + y2) / 2), dashed=True)
-    xk = 500                                                     # the KL connector, right of the Xenium arrow
-    arrow(ax, [(xk, y1 + h1), (xk, y2 + 79), (xz, y2 + 79)], ENC[0], "KL term: pulls\nthe helper and\nthe RNA prior\ntogether",
-          (xk + 10, y1 + h1 + 52), dashed=True, both=True)
-
-    # prediction row
-    ax.text(22, 653, "PREDICTION  on each Xenium cell, from its RNA alone",
-            fontsize=10.5, fontweight="bold", color=XEN[0], va="center")
-    ax.text(22, 675, "Each cell is read on its own (not a graph network or transformer)", fontsize=9, color=GREY,
+    # the main diagram: data in (left), the model (middle panel), data out (right)
+    ax.text(22, 180, "DATA IN", fontsize=10, fontweight="bold", color=GREY, va="center")
+    ax.text(1168, 180, "DATA OUT", fontsize=10, fontweight="bold", color=GREY, va="center")
+    px, py, pw, ph = 296, 166, 852, 500
+    ax.add_patch(FancyBboxPatch((px, py), pw, ph, boxstyle="round,pad=0,rounding_size=14", lw=1.5, ec="#c9ced6",
+                                fc="#f5f6f8", zorder=0))
+    ax.text(px + 18, py + 22, "THE MODEL", fontsize=11, fontweight="bold", color=LIK[0], va="center")
+    ax.text(px + 112, py + 22, "learned from CITE-seq; the same trained parts read Xenium", fontsize=9.5, color=GREY,
             va="center")
-    y3, h3 = 695, 158
-    box(ax, xr, y3, bw, h3, XEN, "Xenium cell's RNA", "PsA, 2 donors", "input",
-        ["Same 5,009 genes", "Medians of 285 and 462", "transcripts per cell"])
-    arrow(ax, [(xr + bw, y3 + 79), (424, y3 + 79), (424, y1 + h1)], XEN[0],
-          "the same trained\nencoder, latent\nand decoder", (434, y3 + 34))
-    box(ax, xd, y3, 300, h3, OUT, "Protein for each cell", "46 proteins", "output",
-        ["Median and a 90% range", "Flags cells unlike the reference,", "with low depth or mixed outlines"])
-    arrow(ax, [(xd + bw / 2, y1 + h1), (xd + bw / 2, y3)], OUT[0], "100 samples of\nthe cell state,\ndecoded",
-          (xd + bw / 2 + 12, 640), over=True)
+
+    # data in
+    data_shape(ax, 22, 205, 252, 66, CITE[0], "CITE-seq RNA",
+               ["training · 5,009 panel genes", "stage B: made Xenium-like"])
+    data_shape(ax, 22, 281, 252, 66, XEN[0], "Xenium RNA",
+               ["prediction · the same genes", "medians 285 and 462 per cell"])
+    data_shape(ax, 22, 446, 252, 66, CITE[0], "CITE-seq antibody counts",
+               ["training · the same cells", "46 antibodies"])
+    for i, t in enumerate(["Stage B: a simulator thins the CITE-seq", "RNA, mixes in a neighbor's RNA and adds",
+                           "false detections, as on Xenium, so the", "model learns to read Xenium-like RNA."]):
+        ax.text(22, 548 + 17 * i, t, fontsize=9, color=GREY, va="center")
+
+    # the model
+    ex, ew = 336, 196                                            # the encoders' column
+    funnel(ax, ex, 205, ew, 142, ENC, "RNA encoder", ["MLP 5,009 → w → w", "w = 256 or 512"])
+    funnel(ax, ex, 411, ew, 142, ENC, "Helper encoder", ["sees RNA and protein", "MLP"], dashed=True)
+    zx, zy, zr = 652, 276, 56
+    latent(ax, zx, zy, zr, LAT, ["cell state,", "10 to 20 dims"])
+    funnel(ax, 772, 205, 196, 142, DEC, "Protein decoder", ["MLP z → 128 → 46", "softplus"], widen=True)
+    ax.add_patch(FancyBboxPatch((990, 222), 140, 108, boxstyle="round,pad=0,rounding_size=8", lw=2, ec=LIK[0],
+                                fc=LIK[1], ls=(0, (4, 3)), zorder=2))
+    label_lines(ax, 1060, 250, [("Likelihood", 11.5, LIK[0], True), ("negative", 9, INK, False),
+                                ("binomial", 9, INK, False)], 996, 1124)
+
+    # arrows: data into the encoders
+    arrow(ax, [(256, 238), (ex, 238)], TRAIN)
+    arrow(ax, [(256, 314), (ex, 314)], PRED)
+    arrow(ax, [(256, 479), (ex, 479)], TRAIN)
+    # the KL term between the two encoders, the two ways z is drawn, and on through the decoder
+    arrow(ax, [(ex + 62, 347 - 9), (ex + 62, 411 + 9)], ENC[0], "KL term pulls the\nhelper and the\nRNA prior together",
+          (ex + 74, 379), dashed=True, both=True)
+    arrow(ax, [(ex + ew, 276), (zx - zr, 276)], PRED, "prediction:\nz from here", ((ex + ew + zx - zr) / 2 + 2, 226),
+          ha="center")
+    arrow(ax, [(ex + ew, 482), (zx, 482), (zx, zy + zr)], TRAIN, "training: z from here", (zx + 10, 420), dashed=True)
+    arrow(ax, [(zx + zr, 276), (772, 276)], BOTH)
+    arrow(ax, [(968, 276), (990, 276)], TRAIN)
+
+    # data out
+    data_shape(ax, 1168, 222, 312, 108, CITE[0], "Training target",
+               ["the same cells' antibody counts;", "training fits the likelihood", "to them (ELBO)"])
+    arrow(ax, [(1130, 276), (1176, 276)], TRAIN)                  # to the parallelogram's slanted edge
+    data_shape(ax, 1168, 446, 312, 110, OUT[0], "Protein for each cell",
+               ["46 proteins: median and a 90% range", "from 100 samples of z, decoded;", "flags cells it cannot vouch for"])
+    arrow(ax, [(870, 330), (870, 501), (1176, 501)], PRED, "100 samples of z, decoded", (884, 486))
+
+    # what each model part does, in plain words
+    notes = [(ex, ["Encoders read their inputs. The helper,", "used only in training, sees the protein;",
+                   "the KL term teaches the RNA encoder", "where cells with that RNA sit."]),
+             (604, ["z is a range, not a point:", "a Gaussian whose spread", "is the uncertainty."]),
+             (800, ["The decoder gives 46 proteins, free", "of assay background, never negative.",
+                    "The likelihood adds the pool's antibody", "background, scales by the cell's antibody",
+                    "depth, then negative binomial noise."])]
+    for x, lines in notes:
+        for i, t in enumerate(lines):
+            ax.text(x, 572 + 17 * i, t, fontsize=9, color=GREY, va="center")
 
     # checks
-    ax.text(22, 885, "CHECKS", fontsize=10.5, fontweight="bold", color=CHECK[0], va="center")
-    y4, h4 = 901, 152
-    box(ax, xe, y4, 560, h4, CHECK, "Held out donors", "CITE-seq, never seen in training", "stage A", head=48,
+    ax.text(22, 704, "CHECKS", fontsize=10.5, fontweight="bold", color=CHECK[0], va="center")
+    y4, h4 = 720, 152
+    box(ax, 296, y4, 540, h4, CHECK, "Held out donors", "CITE-seq, never seen in training", "stage A", head=48,
         lines=["Accuracy compared with totalVI on the same donors",
                "90% count ranges, with background and counting noise,", "must hold 85 to 95% of measured counts"])
-    box(ax, xd, y4, xl + lw_ - xd, h4, CHECK, "COMET on the same sections", "10 shared proteins", "stage B", head=48,
+    box(ax, 862, y4, 618, h4, CHECK, "COMET on the same sections", "10 shared proteins", "stage B", head=48,
         lines=["Its own likelihood: gain × (own protein + neighbors' light) + autofluorescence",
                "Agreement should be lower in the cells the model flags"])
-    arrow(ax, [(xd + 150, y3 + h3), (xd + 150, y4)], CHECK[0])
+    arrow(ax, [(1324, 556), (1324, y4)], CHECK[0])
     check_fits(fig, ax)
 
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imputation_model")
