@@ -31,7 +31,7 @@ LAT = ("#a66a00", "#f8efdc")        # the latent cell state
 DEC = ("#c05621", "#fbebe2")        # the decoder
 LIK = ("#3d4f63", "#e9edf2")        # likelihoods (measurement models)
 HELD = ("#5b5b5b", "#efefef")       # held back for later
-W, H = 1500, 1130                   # drawing units (points)
+W, H = 1500, 1136                   # drawing units (points)
 FITS = []                           # (text, left, right) of every shape's text, checked against its shape after drawing
 
 
@@ -300,14 +300,14 @@ def main():
                            "Ruled out as the imputation model:", "VQ-VAE or VQ-GAN, and masked token",
                            "transformers such as MaskGIT; they", "would weaken calibrated uncertainty."]):
         ax.text(22, 940 + 17 * i, t, fontsize=9, color=GREY, va="center")
-    y5, h5 = 922, 188
+    y5, h5 = 922, 194
     box(ax, 296, y5, 540, h5, LAT, "Richer prior over z", "replaces the Gaussian one step at a time, only when needed",
         head=48, number=1, size=9.5, step=18, top=70,
-        lines=["Two levels: cell type first, then within type. Diffusion only if the flow fails",
-               "coverage or PIT; it is fit afterward, and the decoder and likelihood stay as they are.",
-               "Each step must earn its place on held out donors with degraded RNA: coverage,",
-               "PIT within cell groups, interval width and CRPS."])
-    chips(fig, ax, 312, y5 + 58, [("Gaussian", "now"), ("Gaussian mixture", "or two levels"),
+        lines=["A two level prior (cell type first, then within type) is an alternative to the mixture",
+               "and the flow. Diffusion only if the flow fails coverage or PIT; it is fit afterward, and",
+               "the decoder and likelihood stay as they are. Each step must earn its place on held out",
+               "donors with degraded RNA: coverage, PIT within cell groups, interval width and CRPS."])
+    chips(fig, ax, 312, y5 + 58, [("Gaussian", "now"), ("Gaussian mixture", "several Gaussians"),
                                   ("Normalizing flow", "RealNVP or MAF"), ("Latent diffusion", "or rectified flow")], LAT)
     box(ax, 862, y5, 308, h5, ENC, "Gene token RNA encoder", "replaces the MLP", head=48, number=2, size=9.5, step=18,
         top=21, lines=["• A small transformer reads genes as tokens,", "  not as a fixed gene list, so one model",
@@ -315,8 +315,9 @@ def main():
                        "  hidden) helps it cope with dropped genes", "  and with other panels"])
     box(ax, 1196, y5, 284, h5, HELD, "Held back until stage B works", "added later, or only if needed", head=48,
         size=9.5, step=18, top=21,
-        lines=["• CD45 penalty: CD45RA plus CD45RO", "  can't exceed total CD45",
-               "• COMET in training (milestone 2): set", "  on 100153F1S, frozen before PSRGEN",
+        lines=["• CD45 penalty (soft): scaled CD45RA plus", "  CD45RO can't exceed total CD45",
+               "• COMET in training (milestone 2), undecided:", "  if used, fit on 100153F1S and frozen before",
+               "  PSRGEN, or one protein left out",
                "• Sohn's hybrid objective (coded, off), if", "  predictions from RNA alone lag the fit"])
     check_fits(fig, ax)
 
