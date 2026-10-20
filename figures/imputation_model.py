@@ -3,8 +3,10 @@ what it reads in a Xenium cell, what comes out and how it is checked. Data are w
 the model's panel, outlined in their path's color; the model's parts are inside it, shaped and colored by
 their role (encoder and decoder funnels, the latent circle, the likelihood box). One rule for parts and
 arrows alike: solid ones are used to predict, dashed ones only in training; colors give the path (purple
-training, green prediction, grey both). Drawn in the plan figure's style (protein_atlas_plan_v2: the same
-colors, boxes and solid against dashed borders).
+training, green prediction, grey both). Below the checks, the planned upgrades (the architecture doc's
+"Planned upgrades" and what was added to them on 2026-10-16), each numbered like a badge on the part it would
+change, with what is held back and what was ruled out. Drawn in the plan figure's style
+(protein_atlas_plan_v2: the same colors, boxes and solid against dashed borders).
 
     python figures/imputation_model.py
 
@@ -28,18 +30,33 @@ ENC = ("#2b6cb0", "#e6eef9")        # encoders (multilayer perceptrons)
 LAT = ("#a66a00", "#f8efdc")        # the latent cell state
 DEC = ("#c05621", "#fbebe2")        # the decoder
 LIK = ("#3d4f63", "#e9edf2")        # likelihoods (measurement models)
-W, H = 1500, 892                    # drawing units (points)
+HELD = ("#5b5b5b", "#efefef")       # held back for later
+W, H = 1500, 1130                   # drawing units (points)
 FITS = []                           # (text, left, right) of every shape's text, checked against its shape after drawing
 
 
-def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, head=52):
+def badge(ax, cx, cy, number, color, r=10):
+    """A numbered circle tying a model part to its planned upgrade below."""
+    ax.add_patch(Circle((cx, cy), r, fc="white", ec=color, lw=1.8, zorder=6))
+    ax.text(cx, cy, str(number), fontsize=9.5, fontweight="bold", color=color, ha="center", va="center", zorder=7)
+
+
+def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, head=52, number=None, size=10.5,
+        step=25, top=28):
+    """A box with a tinted header (title, subtitle, tag) and lines of text, the first top below the header and
+    the rest step apart; number puts a badge before the title. A line starting "• " starts a bulleted item and
+    one starting with two spaces continues it, both indented after the bullet."""
     edge, tint = color
     ls = (0, (4, 3)) if dashed else "solid"
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=9", lw=2, ec=edge, fc="white",
                                 ls=ls, zorder=2))
     ax.add_patch(FancyBboxPatch((x + 4, y + 4), w - 8, head, boxstyle="round,pad=0,rounding_size=6", lw=0, fc=tint,
                                 zorder=3))
-    FITS.append((ax.text(x + 16, y + 24, title, color=edge, fontsize=12.5, fontweight="bold", va="center", zorder=4),
+    tx = x + 16
+    if number is not None:
+        badge(ax, x + 27, y + 24, number, edge)
+        tx = x + 44
+    FITS.append((ax.text(tx, y + 24, title, color=edge, fontsize=12.5, fontweight="bold", va="center", zorder=4),
                  x, x + w - 8))
     tag_left = x + w - 14
     if tag:
@@ -48,11 +65,33 @@ def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, he
         FITS.append((t, x, x + w - 8))
         tag_left = t
     if sub:
-        FITS.append((ax.text(x + 16, y + 45, sub, color=GREY, fontsize=9, va="center", zorder=4), x, tag_left))
+        FITS.append((ax.text(tx, y + 45, sub, color=GREY, fontsize=9, va="center", zorder=4), x, tag_left))
     for i, t in enumerate(lines):
-        FITS.append((ax.text(x + 16, y + head + 28 + 25 * i, t, color=INK, fontsize=10.5, va="center", zorder=4),
-                     x, x + w - 8))
-        assert y + head + 28 + 25 * i <= y + h - 14, f"{title}: line {i + 1} falls below the box"
+        ty, lx = y + head + top + step * i, x + 16
+        if t.startswith(("• ", "  ")):
+            if t.startswith("•"):
+                ax.text(lx, ty, "•", color=edge, fontsize=size, fontweight="bold", va="center", zorder=4)
+            t, lx = t[2:], x + 30
+        FITS.append((ax.text(lx, ty, t, color=INK, fontsize=size, va="center", zorder=4), x, x + w - 8))
+        assert ty <= y + h - 14, f"{title}: line {i + 1} falls below the box"
+
+
+def chips(fig, ax, x, y, steps, color, h=40, gap=28):
+    """Steps (name, note) as small boxes left to right from x, with "→" between them (a sequence of steps, not a
+    path, so no path colored arrow); returns the right edge."""
+    edge, tint = color
+    for i, (name, note) in enumerate(steps):
+        t1 = ax.text(x + 10, y + 14, name, fontsize=9.5, fontweight="bold", color=edge, va="center", zorder=5)
+        t2 = ax.text(x + 10, y + 29, note, fontsize=9, color=INK, va="center", zorder=5)
+        w = max(right_edge(fig, ax, t1), right_edge(fig, ax, t2)) - x + 10
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=6", lw=1.5, ec=edge, fc=tint,
+                                    zorder=4))
+        x += w
+        if i < len(steps) - 1:
+            ax.text(x + gap / 2, y + h / 2, "→", fontsize=15, fontweight="bold", color=edge, ha="center", va="center",
+                    zorder=5)
+            x += gap
+    return x
 
 
 def check_fits(fig, ax):
@@ -128,11 +167,16 @@ def arrow(ax, pts, color, label="", label_at=None, dashed=False, ha="left", lw=2
                 zorder=5)
 
 
-def key(fig, ax, x, y, s, color=GREY, bold=False):
-    """Legend text starting at x; returns its right edge, where the next legend item can start."""
-    t = ax.text(x, y, s, fontsize=9.5, color=color, fontweight="bold" if bold else "normal", va="center")
+def right_edge(fig, ax, t):
+    """Where text t ends, in drawing units."""
     ext = t.get_window_extent(fig.canvas.get_renderer())
     return ax.transData.inverted().transform((ext.x1, ext.y0))[0]
+
+
+def key(fig, ax, x, y, s, color=GREY, bold=False):
+    """Legend text starting at x; returns its right edge, where the next legend item can start."""
+    return right_edge(fig, ax, ax.text(x, y, s, fontsize=9.5, color=color, fontweight="bold" if bold else "normal",
+                                       va="center"))
 
 
 def main():
@@ -148,7 +192,7 @@ def main():
     ax.text(22, 72, "It learns from CITE-seq, where RNA and protein are measured in the same cells, how RNA patterns map "
                     "to protein. Then it reads each Xenium cell", fontsize=10.5, color=GREY, va="center")
     ax.text(22, 94, "from its RNA alone, and gives every protein a best estimate and a range. "
-                    "Each cell is read on its own (not a graph network or transformer).",
+                    "Each cell is read on its own (no graph network or transformer across cells).",
             fontsize=10.5, color=GREY, va="center")
     ly, x = 132, 22
     ax.add_patch(Polygon([(x + 8, ly - 10), (x + 44, ly - 10), (x + 36, ly + 10), (x, ly + 10)], closed=True,
@@ -168,7 +212,9 @@ def main():
     for col, t, dashed in [(TRAIN, "training path", True), (PRED, "prediction path", False), (BOTH, "both", False)]:
         arrow(ax, [(x, ly), (x + 34, ly)], col, dashed=dashed)
         x = key(fig, ax, x + 42, ly, t, col, bold=True) + 24
-    assert x < W, "the legend runs past the canvas"
+    badge(ax, x + 16, ly, 1, GREY)
+    x = key(fig, ax, x + 34, ly, "planned upgrade, below")
+    assert x < W - 22, "the legend runs past the canvas"
 
     # the main diagram: data in (left), the model (middle panel), data compared with and produced (right)
     ax.text(22, 180, "DATA IN", fontsize=10, fontweight="bold", color=GREY, va="center")
@@ -202,6 +248,8 @@ def main():
                                 fc=LIK[1], ls=(0, (4, 3)), zorder=2))
     label_lines(ax, 1060, 250, [("Likelihood", 11.5, LIK[0], True), ("negative", 9, INK, False),
                                 ("binomial", 9, INK, False)], 996, 1124)
+    badge(ax, zx + 0.71 * zr, zy - 0.71 * zr, 1, LAT[0])                  # on the edges of the parts they would change
+    badge(ax, ex + 134, 205 + 30 * 134 / ew, 2, ENC[0])
 
     # arrows: data into the encoders
     arrow(ax, [(256, 238), (ex, 238)], TRAIN, dashed=True)
@@ -245,6 +293,31 @@ def main():
         lines=["Its own likelihood: gain × (own protein + neighbors' light) + autofluorescence",
                "Agreement should be lower in the cells the model flags"])
     arrow(ax, [(1324, 556), (1324, y4)], CHECK[0])
+
+    # planned upgrades, numbered like the badges on the parts they would change; held back; ruled out
+    ax.text(22, 906, "PLANNED UPGRADES", fontsize=10.5, fontweight="bold", color=GREY, va="center")
+    for i, t in enumerate(["None of these change what stage A", "tests now.", "",
+                           "Ruled out as the imputation model:", "VQ-VAE or VQ-GAN, and masked token",
+                           "transformers such as MaskGIT; they", "would weaken calibrated uncertainty."]):
+        ax.text(22, 940 + 17 * i, t, fontsize=9, color=GREY, va="center")
+    y5, h5 = 922, 188
+    box(ax, 296, y5, 540, h5, LAT, "Richer prior over z", "replaces the Gaussian one step at a time, only when needed",
+        head=48, number=1, size=9.5, step=18, top=70,
+        lines=["Two levels: cell type first, then within type. Diffusion only if the flow fails",
+               "coverage or PIT; it is fit afterward, and the decoder and likelihood stay as they are.",
+               "Each step must earn its place on held out donors with degraded RNA: coverage,",
+               "PIT within cell groups, interval width and CRPS."])
+    chips(fig, ax, 312, y5 + 58, [("Gaussian", "now"), ("Gaussian mixture", "or two levels"),
+                                  ("Normalizing flow", "RealNVP or MAF"), ("Latent diffusion", "or rectified flow")], LAT)
+    box(ax, 862, y5, 308, h5, ENC, "Gene token RNA encoder", "replaces the MLP", head=48, number=2, size=9.5, step=18,
+        top=21, lines=["• A small transformer reads genes as tokens,", "  not as a fixed gene list, so one model",
+                       "  can read any panel, at a higher cost per cell", "• Masked gene pretraining (some genes",
+                       "  hidden) helps it cope with dropped genes", "  and with other panels"])
+    box(ax, 1196, y5, 284, h5, HELD, "Held back until stage B works", "added later, or only if needed", head=48,
+        size=9.5, step=18, top=21,
+        lines=["• CD45 penalty: CD45RA plus CD45RO", "  can't exceed total CD45",
+               "• COMET in training (milestone 2): set", "  on 100153F1S, frozen before PSRGEN",
+               "• Sohn's hybrid objective (coded, off), if", "  predictions from RNA alone lag the fit"])
     check_fits(fig, ax)
 
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imputation_model")
