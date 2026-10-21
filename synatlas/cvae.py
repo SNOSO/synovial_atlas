@@ -323,6 +323,16 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
     return {k: np.concatenate(v) for k, v in out.items() if v}
 
 
+def own_slope_share(model, data, rows, pairs, seed=0, max_cells=20000, batch=2048):
+    """Share of negative own gene slopes (own_slopes, cells by pairs) over up to max_cells of rows, drawn
+    without replacement by a generator of its own, so a model gives the same share wherever it is computed."""
+    rows = np.asarray(rows)
+    if len(rows) > max_cells:
+        rows = np.sort(np.random.default_rng(seed).choice(rows, max_cells, replace=False))
+    s = np.concatenate([model.own_slopes(data.get(b)[0], pairs).detach().cpu().numpy() for b in batches(rows, batch)])
+    return float((s < 0).mean())
+
+
 def save(model, path, extra=None):
     torch.save({"config": model.config, "state": model.state_dict(), **(extra or {})}, path)
 

@@ -10,6 +10,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
+| `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner --add-run <run> --out ...` |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
@@ -68,4 +69,19 @@ On Alpine the scripts write into this folder of the code checkout
   of one setting: four runs of d 16 at width 256 give 5 fold means of -136.44 to -136.55, SD 0.05. λ:
   the smallest λ whose inner validation share of negative own gene slopes is under 5%, with its 5 fold
   mean inner score within 0.15 of λ = 0's; if none qualifies, L_own stays off. Both are in
-  `evaluate_cvae.py` (`selection.csv`, `lambda_choice.csv`).
+  `evaluate_cvae.py` (`selection.csv`, `lambda_choice.csv`). The 0.15 tolerance and keeping L_own off
+  when no λ qualifies are the project lead's choices (confirmed the same day); λ = 0 is itself a
+  candidate, so if its own share is under 5%, L_own stays off. The grid's runs predate the share in
+  `gap.json`, so `inner_checks.py` computes it from each fold's `model.pt` before the choice.
+- 2026-10-21, goal 3 on held out donors for d 16 at width 256 (the best complete setting so far; the
+  final report uses the chosen setting), from its five folds' predictions as written on Alpine. Reported
+  as written, it fails "most pairs": 133 of 276 (cell type, protein) pairs have 90% count coverage
+  inside 85% to 95% (overall coverage 0.917 to 0.927 per fold). 111 pairs are above 95%, 107 of them
+  proteins not expressed in the type, and all 111 are inside by the randomized PIT (the share of PIT
+  in 0.05 to 0.95): an effect of inclusive intervals on discrete counts near background. 32 pairs are
+  below 85% (37 by the PIT); in the 30 expressed ones both PIT tails exceed 5% (U shaped), within 0.03
+  of each other in 25, so their intervals are too narrow rather than shifted. CD44 runs high in
+  endothelial cells (coverage 0.61, 36% of PITs under 0.05 against 3% over 0.95) and in NK cells
+  (0.83). By the PIT, 239 of 276 pairs pass. Any change to the criterion will be recorded as made after
+  seeing these numbers, with the numbers under both versions; fixes are chosen on the inner validation
+  donors (`inner_checks.py`), never on these.

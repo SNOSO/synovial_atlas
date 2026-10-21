@@ -305,7 +305,7 @@ def main():
         head=48, number=1, size=9.5, step=18, top=70,
         lines=["A two level prior (cell type first, then within type) is an alternative to the mixture",
                "and the flow. Diffusion only if the flow fails coverage or PIT; it is fit afterward, and",
-               "the decoder and likelihood stay as they are. Each step must earn its place on held out",
+               "the decoder and likelihood are unchanged. Each step must earn its place on inner validation",
                "donors with degraded RNA: coverage, PIT within cell groups, interval width and CRPS."])
     chips(fig, ax, 312, y5 + 58, [("Gaussian", "now"), ("Gaussian mixture", "several Gaussians"),
                                   ("Normalizing flow", "RealNVP or MAF"), ("Latent diffusion", "or rectified flow")], LAT)

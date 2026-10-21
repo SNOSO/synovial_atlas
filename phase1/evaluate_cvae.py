@@ -16,9 +16,11 @@ final/ for the chosen setting's checks):
                           numbers play no part). No choice unless every run has all folds and each run
                           is its own (d, width) setting
     lambda_choice.csv     when runs differ from a lambda 0 run only in --lambda-own: each lambda's inner
-                          validation share of negative own gene slopes and inner score, and the choice:
-                          the smallest lambda with a share under 5% and a 5 fold mean inner score within
-                          --tolerance of lambda 0 (none qualifying keeps L_own off)
+                          validation share of negative own gene slopes (gap.json, or inner.json from
+                          phase1/inner_checks.py) and inner score, and the choice: the smallest lambda,
+                          0 included, with a share under 5% and a 5 fold mean inner score within
+                          --tolerance of lambda 0 (lambda 0 or none qualifying keeps L_own off; no
+                          choice while lambda 0's share is missing)
     gap.csv               per run and fold: held out prior predictive log likelihood, ELBO and
                           importance weighted log likelihood, epochs, runtime
     coverage90.csv        per run, protein and cell type: share of held out counts inside their 90%
@@ -59,8 +61,16 @@ def load_run(work, scheme, run):
         g = json.load(open(os.path.join(d, "gap.json"))) if os.path.exists(os.path.join(d, "gap.json")) else {}
         h = pd.read_csv(os.path.join(d, "history.csv")) if os.path.exists(os.path.join(d, "history.csv")) else None
         o = pd.read_csv(os.path.join(d, "own_slopes.csv")) if os.path.exists(os.path.join(d, "own_slopes.csv")) else None
-        folds.append({"dir": d, "gap": g, "history": h, "own": o, "args": json.loads(p.uns.get("args", "{}"))})
+        i = json.load(open(os.path.join(d, "inner.json"))) if os.path.exists(os.path.join(d, "inner.json")) else {}
+        folds.append({"dir": d, "gap": g, "history": h, "own": o, "inner": i, "args": json.loads(p.uns.get("args", "{}"))})
     return a, folds
+
+
+def inner_share(fold):
+    """The fold's inner validation share of negative own gene slopes: gap.json's (runs trained since 2026-10-21),
+    else inner.json's (phase1/inner_checks.py, from model.pt), else None."""
+    v = fold["gap"].get("inner_share_negative_own_slope")
+    return v if v is not None else fold["inner"].get("inner_share_negative_own_slope")
 
 
 SETTINGS = ["d", "width", "seed", "lambda_own", "thin_profile", "model_from"]
@@ -86,10 +96,12 @@ def choose_setting(selection, tolerance=0.15, n_folds=5):
 
 
 def choose_lambda(selection, tolerance=0.15, max_share=0.05, n_folds=5):
-    """The rule of 2026-10-21 for L_own: among runs that differ from a lambda 0 run only in lambda_own, the
-    smallest lambda whose inner validation share of negative own gene slopes (5 fold mean) is under max_share
-    and whose 5 fold mean inner score is within tolerance of lambda 0's; none qualifying keeps L_own off.
-    Returns None when no run has lambda above 0."""
+    """The rule of 2026-10-21 for L_own: among a lambda 0 run and the runs that differ from it only in
+    lambda_own, the smallest lambda (0 included) whose inner validation share of negative own gene slopes
+    (5 fold mean) is under max_share and whose 5 fold mean inner score is within tolerance of lambda 0's; lambda 0
+    qualifying, or none qualifying, keeps L_own off. No choice while lambda 0's share is missing (the grid's
+    runs predate it in gap.json: run phase1/inner_checks.py on the run first). Returns None when no run has
+    lambda above 0."""
     s = selection[selection.thin_profile.fillna("").eq("") & selection.model_from.fillna("").eq("")]
     base = s[s.lambda_own.fillna(0) == 0]
     rows = []
@@ -97,18 +109,27 @@ def choose_lambda(selection, tolerance=0.15, max_share=0.05, n_folds=5):
         b = base[(base.d == r.d) & (base.width == r.width) & (base.seed == r.seed)]
         if b.empty:
             continue
-        rows.append({"run": run, "lambda_own": r.lambda_own, "lambda0_run": b.index[0], "folds": r.folds,
-                     "inner_share_negative_own_slope": r.inner_share_negative_own_slope,
-                     "best_val_iw_ll": r.best_val_iw_ll, "distance_from_lambda0": b.best_val_iw_ll.iloc[0] - r.best_val_iw_ll})
+        for name, x in ((b.index[0], b.iloc[0]), (run, r)):
+            rows.append({"run": name, "lambda_own": float(x.lambda_own or 0), "lambda0_run": b.index[0],
+                         "folds": x.folds, "inner_share_negative_own_slope": x.inner_share_negative_own_slope,
+                         "best_val_iw_ll": x.best_val_iw_ll,
+                         "distance_from_lambda0": b.best_val_iw_ll.iloc[0] - x.best_val_iw_ll})
     if not rows:
         return None, ""
-    t = pd.DataFrame(rows).set_index("run").sort_values("lambda_own")
+    t = pd.DataFrame(rows).drop_duplicates("run").set_index("run").sort_values("lambda_own")
+    t["inner_share_negative_own_slope"] = pd.to_numeric(t.inner_share_negative_own_slope, errors="coerce")
     t["qualifies"] = ((t.folds >= n_folds) & (t.inner_share_negative_own_slope < max_share)
                       & (t.distance_from_lambda0 <= tolerance + 1e-9))
     t["chosen"] = False
+    missing = t.index[(t.lambda_own == 0) & t.inner_share_negative_own_slope.isna()]
+    if len(missing):
+        return t, (f"L_own: no choice, lambda 0's inner validation share is missing for {', '.join(missing)} "
+                   f"(run phase1/inner_checks.py on it first)")
     if t.qualifies.any():
         pick = t.index[t.qualifies][0]
         t.loc[pick, "chosen"] = True
+        if t.loc[pick, "lambda_own"] == 0:
+            return t, f"L_own: stays off (lambda 0, {pick}, already has under {max_share:.0%} negative slopes)"
         return t, f"L_own: lambda {t.loc[pick, 'lambda_own']:g} ({pick})"
     return t, "L_own: no lambda qualifies, so it stays off (lambda 0)"
 
@@ -162,7 +183,7 @@ def per_run(run, a, folds, min_cells):
             sel.append({"run": run, "fold": f["gap"].get("fold"), "best_val_iw_ll": h.loc[i, crit],
                         "val_pred_ll_at_best": h.loc[i, "val_pred_ll"], "val_elbo_at_best": h.loc[i, "val_elbo"],
                         "best_epoch": int(h.loc[i, "epoch"]), "epochs": len(h),
-                        "inner_share_negative_own_slope": f["gap"].get("inner_share_negative_own_slope"),
+                        "inner_share_negative_own_slope": inner_share(f),
                         **{k: f["args"].get(k) for k in SETTINGS}})
     own = pd.concat([f["own"].assign(fold=f["gap"].get("fold"), run=run) for f in folds if f["own"] is not None],
                     ignore_index=True) if any(f["own"] is not None for f in folds) else pd.DataFrame()

@@ -67,6 +67,42 @@ def own_pairs(proteins, genes, encoding):
     return pairs
 
 
+def load_inputs(work, scheme, inner_split=""):
+    """What training reads from the work folder: the reference (ref_panel.h5ad), its proteins and genes,
+    the inner validation split, each cell's depth factor, the starting backgrounds, the pools and each cell's
+    pool (an index into pools)."""
+    import anndata as ad
+    a = ad.read_h5ad(os.path.join(work, "ref_panel.h5ad"))
+    proteins, genes = list(a.obsm["protein_counts"].columns), list(a.var_names)
+    inner = pd.read_csv(inner_split or os.path.join(work, f"splits_{scheme}_inner.csv"))
+    depth = pd.read_csv(os.path.join(work, "cvae_depth.csv.gz"), index_col=0)
+    depth.index = depth.index.astype(str)
+    ell = depth.reindex(a.obs_names.astype(str))["ell"].to_numpy()
+    assert np.isfinite(ell).all(), "cells without a depth factor"
+    bg_init = pd.read_csv(os.path.join(work, "cvae_bg_init.csv"), index_col=0)
+    bg_init.index = bg_init.index.astype(str)
+    pools = list(bg_init.index)
+    pool = a.obs["sequencing_pool"].astype(str).map({p: i for i, p in enumerate(pools)}).to_numpy()
+    assert not np.isnan(pool.astype(float)).any(), "a pool without a starting background"
+    return a, proteins, genes, inner, ell, bg_init, pools, pool
+
+
+def prediction_adata(a, idx, proteins, p, ell):
+    """train_fold.py's layout for the cells idx: X = measured CLR protein, the same obs and order, obsm with the
+    predictions and count checks of cvae.predict (p), obs with the three log likelihood estimates and ell."""
+    import anndata as ad
+    q = a[idx]
+    out = ad.AnnData(X=q.obsm["protein_clr"][proteins].to_numpy().astype(np.float32),
+                     obs=q.obs[OBS].copy(), var=pd.DataFrame(index=pd.Index(proteins, name="protein")))
+    for k, key in [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"),
+                   ("in90", "cvae_in90"), ("width90", "cvae_width90"), ("crps", "cvae_crps")]:
+        out.obsm[key] = pd.DataFrame(np.asarray(p[k], dtype=np.float32), index=out.obs_names, columns=proteins)
+    for k in ["pred_ll", "elbo", "iw_ll"]:
+        out.obs[f"cvae_{k}"] = np.asarray(p[k], dtype=np.float32)
+    out.obs["cvae_ell"] = ell[idx].astype(np.float32)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", required=True)
@@ -116,22 +152,11 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     log(f"torch {torch.__version__}, device {dev}; writing {out_dir}")
 
-    a = ad.read_h5ad(os.path.join(args.work, "ref_panel.h5ad"))
-    proteins, genes = list(a.obsm["protein_counts"].columns), list(a.var_names)
-    inner = pd.read_csv(args.inner_split or os.path.join(args.work, f"splits_{args.scheme}_inner.csv"))
+    a, proteins, genes, inner, ell, bg_init, pools, pool = load_inputs(args.work, args.scheme, args.inner_split)
     tr, va, te = inner_masks(a.obs["sample"], inner, args.fold)
     donors = {k: set(a.obs.loc[m, "donor"]) for k, m in [("train", tr), ("val", va), ("test", te)]}
     assert not (donors["train"] & donors["test"] or donors["val"] & donors["test"] or donors["train"] & donors["val"]), \
         "donor leak across train, inner validation and test"
-    depth = pd.read_csv(os.path.join(args.work, "cvae_depth.csv.gz"), index_col=0)
-    depth.index = depth.index.astype(str)
-    ell = depth.reindex(a.obs_names.astype(str))["ell"].to_numpy()
-    assert np.isfinite(ell).all(), "cells without a depth factor"
-    bg_init = pd.read_csv(os.path.join(args.work, "cvae_bg_init.csv"), index_col=0)
-    bg_init.index = bg_init.index.astype(str)
-    pools = list(bg_init.index)
-    pool = a.obs["sequencing_pool"].astype(str).map({p: i for i, p in enumerate(pools)}).to_numpy()
-    assert not np.isnan(pool.astype(float)).any(), "a pool without a starting background"
     rng = np.random.default_rng(args.seed)
     tr_idx, va_idx, te_idx = (np.flatnonzero(m) for m in (tr, va, te))
     if args.subsample_train < 1:
@@ -200,15 +225,7 @@ def main():
     p = cvae.predict(model, data, rows, S=args.s_pred, seed=args.seed, n_iw=args.n_iw)
     log(f"predicted {len(te_idx):,} held out cells in {time.time() - t1:.0f}s")
 
-    q = a[te_idx]
-    out = ad.AnnData(X=q.obsm["protein_clr"][proteins].to_numpy().astype(np.float32),
-                     obs=q.obs[OBS].copy(), var=pd.DataFrame(index=pd.Index(proteins, name="protein")))
-    for k, key in [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"),
-                   ("in90", "cvae_in90"), ("width90", "cvae_width90"), ("crps", "cvae_crps")]:
-        out.obsm[key] = pd.DataFrame(np.asarray(p[k], dtype=np.float32), index=out.obs_names, columns=proteins)
-    for k in ["pred_ll", "elbo", "iw_ll"]:
-        out.obs[f"cvae_{k}"] = np.asarray(p[k], dtype=np.float32)
-    out.obs["cvae_ell"] = ell[te_idx].astype(np.float32)
+    out = prediction_adata(a, te_idx, proteins, p, ell)
 
     # L_own check: the share of held out cells whose prediction from RNA alone falls as its own gene rises
     model.eval()
@@ -222,13 +239,10 @@ def main():
                         "share_negative": (slopes < 0).mean(0), "median_slope": np.median(slopes, 0)})
     own.to_csv(os.path.join(out_dir, "own_slopes.csv"), index=False)
     # the same share on the inner validation donors, which choose lambda (the held out share is for reporting);
-    # computed after everything above, so it changes no prediction or held out number
-    inner_share = None
-    if not args.thin_profile:
-        sv = va_idx if len(va_idx) <= 20000 else np.sort(rng.choice(va_idx, 20000, replace=False))
-        inner = np.concatenate([model.own_slopes(data.get(b)[0], pairs).detach().cpu().numpy()
-                                for b in cvae.batches(sv, 2048)])
-        inner_share = float((inner < 0).mean())
+    # computed after everything above, so it changes no prediction or held out number, and with its own
+    # generator, so phase1/inner_checks.py gives the same share from model.pt
+    inner_share = (None if args.thin_profile else
+                   cvae.own_slope_share(model, data, va_idx, pairs, seed=[args.seed, args.fold]))
 
     gap = {"fold": args.fold, "run": run, "held_out_cells": int(len(te_idx)),
            "held_out_pred_ll": float(np.mean(p["pred_ll"])), "held_out_elbo": float(np.mean(p["elbo"])),

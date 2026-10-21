@@ -271,11 +271,56 @@ def test_setting_and_lambda_rules():
            ["own1", 16, 256, 0, 1.0, "", "", -136.65, 5, 0.04], ["own10", 16, 256, 0, 10.0, "", "", -137.20, 5, 0.01],
            ["thin", 16, 256, 0, 0.0, "profile.npz", "base", -150.0, 5, None]]
     t, note = E.choose_lambda(table(lam), 0.15)
-    assert t.index[t.chosen].tolist() == ["own1"] and t.lambda0_run.eq("base").all()
+    assert not t.chosen.any() and "missing" in note                         # lambda 0's share unknown: no choice
+    lam[0][9] = 0.12
+    t, note = E.choose_lambda(table(lam), 0.15)
+    assert t.index[t.chosen].tolist() == ["own1"] and t.lambda0_run.eq("base").all() and "thin" not in t.index
     lam[2][9] = 0.06
     t, note = E.choose_lambda(table(lam), 0.15)
     assert not t.chosen.any() and "stays off" in note
+    lam[0][9] = 0.03                                                          # lambda 0 already under 5%
+    t, note = E.choose_lambda(table(lam), 0.15)
+    assert t.index[t.chosen].tolist() == ["base"] and "stays off" in note
     assert E.choose_lambda(table(grid), 0.15)[0] is None                      # no lambda above 0: no table
+
+
+def test_own_slope_share_draws_its_own_cells():
+    import scipy.sparse as sp
+    torch.manual_seed(0)
+    m = cvae.CVAE(30, 4, 1, d=3, width=12, dec_width=8, dropout=0.0)
+    m.eval()
+    rng = np.random.default_rng(0)
+    data = cvae.Data(sp.csr_matrix(rng.poisson(2, (500, 30)).astype(np.float32)), rng.poisson(5, (500, 4)),
+                     np.ones(500), np.zeros(500, dtype=int), torch.device("cpu"))
+    rows, pairs = np.arange(100, 400), [(0, 2), (3, 7)]
+    every = m.own_slopes(data.get(rows)[0], pairs).detach().numpy()
+    assert cvae.own_slope_share(m, data, rows, pairs, seed=[0, 1]) == pytest.approx(float((every < 0).mean()))
+    one = cvae.own_slope_share(m, data, rows, pairs, seed=[0, 1], max_cells=50, batch=16)
+    assert one == cvae.own_slope_share(m, data, rows, pairs, seed=[0, 1], max_cells=50, batch=7)  # same cells
+    sub = np.sort(np.random.default_rng([0, 1]).choice(rows, 50, replace=False))
+    assert one == pytest.approx(float((m.own_slopes(data.get(sub)[0], pairs).detach().numpy() < 0).mean()))
+
+
+def test_pit_clustering_tells_the_three_causes_apart():
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import inner_checks as I
+    rng = np.random.default_rng(0)
+    n, k = 4000, 20
+    ct = np.array(["T", "B"])[np.arange(n) % 2]
+    log_ell = rng.normal(size=n)
+    calm = rng.random((n, k))                                                  # calibrated: no clustering
+    depth = calm.copy()                                                        # 10% of cells shifted one way
+    hit = rng.random(n) < 0.1
+    depth[hit] = np.where(log_ell[hit, None] > 0, depth[hit] * 0.1, 1 - (1 - depth[hit]) * 0.1)
+    state = calm.copy()                                                        # 10% pushed both ways
+    state[hit, : k // 2] *= 0.1
+    state[hit, k // 2:] = 1 - (1 - state[hit, k // 2:]) * 0.1
+    res = {name: I.pit_clustering(p, ct, log_ell, n_perm=10).set_index("cell_type").loc["all"]
+           for name, p in [("calm", calm), ("depth", depth), ("state", state)]}
+    assert abs(res["calm"].same_side_ratio - 1) < 0.1 and abs(res["calm"].opposite_ratio - 1) < 0.1
+    assert res["depth"].same_side_ratio > 3 and res["depth"].opposite_ratio < 1
+    assert res["depth"].spearman_high_minus_low_vs_log_ell < -0.1               # low PITs where ell is high
+    assert res["state"].opposite_ratio > 1.5 and res["state"].opposite_z > 10   # the null keeps each protein's rate
 
 
 def test_in_work_finds_bare_and_broken_names(tmp_path):
