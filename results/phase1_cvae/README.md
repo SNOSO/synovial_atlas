@@ -13,7 +13,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
-| `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner --add-run <run> --out ...` |
+| `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e500 --add-run <run> --out ...` (500 epoch caps) |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
 
 On Alpine the scripts write into this folder of the code checkout
@@ -110,4 +110,6 @@ On Alpine the scripts write into this folder of the code checkout
   by +0.014 to +0.031 in donor level versions of the pooled statistic. `evaluate.py` writes
   `baseline_epochs.csv` (epochs from each fold's `history.csv` against the run's caps) and warns about
   any fold that reached its cap. The grid's within cell type Spearman sits beside phase 1's totalVI
-  tables, which come from 100 epoch runs.
+  tables, which come from 100 epoch runs. The rerun is named `inner_e500`: on Alpine, `inner` already
+  held an earlier rerun on the inner split with the 100 epoch cap (its first submission refused to
+  overwrite it, 2026-10-21), which stays as it was and is not the comparison's baseline.
