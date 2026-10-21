@@ -8,9 +8,9 @@ phase1/evaluate.py --add-run <run>.
 Reads work/<scheme>_<run>/fold*/ (predictions.h5ad, history.csv, gap.json, own_slopes.csv) and writes
 results/phase1_cvae/summary/ (or --out; the README's commands use grid/ for the choice of settings and
 final/ for the chosen setting's checks):
-    selection.csv         per run: the inner validation donors' best importance weighted log
-                          likelihood (the stopping criterion), averaged over folds, with the prior
-                          draw estimate and the ELBO at that epoch; the highest is chosen
+    selection.csv         per run: the inner validation donors' importance weighted log likelihood
+                          (the stopping criterion) at the epoch each fold kept, averaged over folds,
+                          with the prior draw estimate and the ELBO at that epoch; the highest is chosen
     gap.csv               per run and fold: held out prior predictive log likelihood, ELBO and
                           importance weighted log likelihood, epochs, runtime
     coverage90.csv        per run, protein and cell type: share of held out counts inside their 90%
@@ -54,6 +54,17 @@ def load_run(work, scheme, run):
     return a, folds
 
 
+def kept_row(h, gap, crit):
+    """The history row of the epoch a fold kept: gap.json's best_epoch, chosen over the stopping rule's own
+    window (from the last epoch of the beta ramp on, so possibly at beta just under 1); for runs that do not
+    record it, the best epoch once beta reaches 1."""
+    best = gap.get("best_epoch")
+    if best is not None and (h["epoch"] == best).any():
+        return h.index[h["epoch"] == best][0]
+    w = int(h["beta"].ge(1).idxmax()) if (h["beta"] >= 1).any() else 0
+    return h.iloc[w:][crit].idxmax()
+
+
 def expressed(truth, cell_type, prots):
     overall = truth.mean(0)
     df = pd.DataFrame(truth, columns=prots).groupby(np.asarray(cell_type)).mean()
@@ -87,13 +98,11 @@ def per_run(run, a, folds, min_cells):
     for f in folds:
         h = f["history"]
         if h is not None and len(h):
-            w = int(h["beta"].ge(1).idxmax()) if (h["beta"] >= 1).any() else 0
-            hh = h.iloc[w:]
-            crit = "val_iw_ll" if "val_iw_ll" in hh else "val_pred_ll"
-            i = hh[crit].idxmax()
-            sel.append({"run": run, "fold": f["gap"].get("fold"), "best_val_iw_ll": hh.loc[i, crit],
-                        "val_pred_ll_at_best": hh.loc[i, "val_pred_ll"], "val_elbo_at_best": hh.loc[i, "val_elbo"],
-                        "best_epoch": int(hh.loc[i, "epoch"]), "epochs": len(h)})
+            crit = "val_iw_ll" if "val_iw_ll" in h else "val_pred_ll"
+            i = kept_row(h, f["gap"], crit)
+            sel.append({"run": run, "fold": f["gap"].get("fold"), "best_val_iw_ll": h.loc[i, crit],
+                        "val_pred_ll_at_best": h.loc[i, "val_pred_ll"], "val_elbo_at_best": h.loc[i, "val_elbo"],
+                        "best_epoch": int(h.loc[i, "epoch"]), "epochs": len(h)})
     own = pd.concat([f["own"].assign(fold=f["gap"].get("fold"), run=run) for f in folds if f["own"] is not None],
                     ignore_index=True) if any(f["own"] is not None for f in folds) else pd.DataFrame()
     by_donor = M.grouped_spearman(truth, {"cvae": pred}, pd.DataFrame({"cell_type": ct, "donor": a.obs["donor"].astype(str).to_numpy()}),

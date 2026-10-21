@@ -46,3 +46,15 @@ On Alpine the scripts write into this folder of the code checkout
   again trained the default setting into `donor_k5_cvae` (fold 0: 66 epochs, held out 90% coverage
   0.921). Settings now go after the job file's name, which sbatch always passes to the job. Not a grid
   result either.
+- 2026-10-19 to 21, the grid (arrays 34671858 to 34671863: d 10, 16 and 20, each at width 256 then 512;
+  each log prints the arguments it received), copied on 2026-10-21: d 10 and d 16 at both widths
+  complete (5 folds each), d 20 at width 256 through fold 0 (fold 1 was still training, so its log is
+  left out until it finishes), d 20 at width 512 not started. No errors. Held out 90% count coverage is
+  0.913 to 0.940 in all 21 finished folds, the inner validation importance weighted estimate sits 2.5 to
+  4.1 per cell above the ELBO at the kept epoch, and folds took 7 to 19 minutes. The grid's d 16, width
+  256 run lands inside the range of the 2026-10-16 repeats of that setting in every fold (their spread
+  is 0.24 to 0.60 per cell per fold), so the code on Alpine reproduces them. Every commit line reads
+  unknown (no `CODE_VERSION` on Alpine). `logs/synatlas_p1_cvae_eval_34678835` is the choice of settings
+  submitted on 2026-10-20 before the d 20 runs had predictions; `grid/` stays empty until it runs
+  again. Still open: whether the highest inner validation score wins, or the smallest setting within
+  the repeat spread of the best.

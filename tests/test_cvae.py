@@ -239,6 +239,16 @@ def test_pooled_test_and_margin_rule():
     assert margin_noise.choose_margin([{"tied_pass_at_default": 0.9, "margin_for_80": -0.015}]) == -0.02
 
 
+def test_selection_uses_the_epoch_the_fold_kept():
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import evaluate_cvae
+    # warmup 20: the stopping rule's window starts at epoch 19 (beta 0.95), where this run peaks
+    h = pd.DataFrame({"epoch": np.arange(40), "beta": np.minimum(1.0, np.arange(40) / 20)})
+    h["val_iw_ll"] = -140.0 + np.where(h.epoch == 19, 0.5, 0.0) + np.where(h.epoch == 25, 0.3, 0.0)
+    assert evaluate_cvae.kept_row(h, {"best_epoch": 19}, "val_iw_ll") == 19
+    assert evaluate_cvae.kept_row(h, {}, "val_iw_ll") == 25          # runs without best_epoch: beta 1 onward
+
+
 def test_in_work_finds_bare_and_broken_names(tmp_path):
     from synatlas import io
     (tmp_path / "splits_donor_k5_inner.csv").write_text("x")
