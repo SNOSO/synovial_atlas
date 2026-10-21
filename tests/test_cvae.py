@@ -249,6 +249,35 @@ def test_selection_uses_the_epoch_the_fold_kept():
     assert evaluate_cvae.kept_row(h, {}, "val_iw_ll") == 25          # runs without best_epoch: beta 1 onward
 
 
+def test_setting_and_lambda_rules():
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import evaluate_cvae as E
+
+    def table(rows):
+        cols = ["run", "d", "width", "seed", "lambda_own", "thin_profile", "model_from", "best_val_iw_ll", "folds",
+                "inner_share_negative_own_slope"]
+        return pd.DataFrame(rows, columns=cols).set_index("run")
+    grid = [["d10_w256", 10, 256, 0, 0.0, "", "", -138.01, 5, None], ["d16_w256", 16, 256, 0, 0.0, "", "", -136.55, 5, None],
+            ["d16_w512", 16, 512, 0, 0.0, "", "", -137.17, 5, None], ["d20_w256", 20, 256, 0, 0.0, "", "", -136.45, 5, None]]
+    s, _ = E.choose_setting(table(grid), 0.15)
+    assert s.index[s.chosen].tolist() == ["d16_w256"]                         # 0.10 behind the best: tied, smaller
+    grid[3][7] = -136.30
+    s, _ = E.choose_setting(table(grid), 0.15)
+    assert s.index[s.chosen].tolist() == ["d20_w256"]                         # 0.25 ahead: a real gain
+    grid[3][8] = 3
+    s, note = E.choose_setting(table(grid), 0.15)
+    assert not s.chosen.any() and "fewer than 5 folds" in note
+    lam = [["base", 16, 256, 0, 0.0, "", "", -136.55, 5, None], ["own0.1", 16, 256, 0, 0.1, "", "", -136.60, 5, 0.08],
+           ["own1", 16, 256, 0, 1.0, "", "", -136.65, 5, 0.04], ["own10", 16, 256, 0, 10.0, "", "", -137.20, 5, 0.01],
+           ["thin", 16, 256, 0, 0.0, "profile.npz", "base", -150.0, 5, None]]
+    t, note = E.choose_lambda(table(lam), 0.15)
+    assert t.index[t.chosen].tolist() == ["own1"] and t.lambda0_run.eq("base").all()
+    lam[2][9] = 0.06
+    t, note = E.choose_lambda(table(lam), 0.15)
+    assert not t.chosen.any() and "stays off" in note
+    assert E.choose_lambda(table(grid), 0.15)[0] is None                      # no lambda above 0: no table
+
+
 def test_in_work_finds_bare_and_broken_names(tmp_path):
     from synatlas import io
     (tmp_path / "splits_donor_k5_inner.csv").write_text("x")

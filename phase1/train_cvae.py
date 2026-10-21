@@ -17,7 +17,9 @@ held out cells included) and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>
                       importance weighted log likelihood (the stopping criterion, K fixed helper
                       draws), prior predictive log likelihood (S fixed prior draws) and ELBO
     model.pt          the chosen epoch's weights and settings
-    gap.json          the prior gap check on held out donors, sizes and runtime
+    gap.json          held out donors' three estimates (importance weighted, the reference; prior
+                      draws; ELBO), coverage, the epoch kept, the share of negative own gene slopes on
+                      held out and inner validation donors (the latter chooses lambda), sizes, runtime
     own_slopes.csv    per protein with its own gene on the panel: the share of held out cells whose
                       prediction from RNA alone falls as the gene rises (before and after L_own)
 With --model-from RUN the model of work/<scheme>_<RUN>/fold<k>/ is loaded instead of trained, and
@@ -85,9 +87,11 @@ def main():
                     help="stopping criterion on the inner validation donors (default: importance weighted)")
     ap.add_argument("--s-pred", type=int, default=100, help="prior draws per held out cell for predictions")
     ap.add_argument("--n-iw", type=int, default=32,
-                    help="helper draws (K) for the importance weighted log likelihood: stopping and the gap check")
+                    help="helper draws (K) for the importance weighted log likelihood: stopping, and the "
+                         "reference among the three estimates")
     ap.add_argument("--hybrid", type=float, default=None, metavar="ALPHA",
-                    help="Sohn et al. hybrid objective, off by default; use only if the prior gap check asks")
+                    help="Sohn et al. hybrid objective, off by default; use only if the held out checks, which "
+                         "draw from the prior (coverage, PIT), fall short of the training fit")
     ap.add_argument("--lambda-own", type=float, default=0.0, help="weight of L_own (0 = off)")
     ap.add_argument("--own-k", type=int, default=8, help="proteins per batch in L_own (scaled by 39 / k)")
     ap.add_argument("--seed", type=int, default=0)
@@ -217,6 +221,14 @@ def main():
     own = pd.DataFrame({"protein": [proteins[i] for i, _ in pairs], "gene": [genes[g] for _, g in pairs],
                         "share_negative": (slopes < 0).mean(0), "median_slope": np.median(slopes, 0)})
     own.to_csv(os.path.join(out_dir, "own_slopes.csv"), index=False)
+    # the same share on the inner validation donors, which choose lambda (the held out share is for reporting);
+    # computed after everything above, so it changes no prediction or held out number
+    inner_share = None
+    if not args.thin_profile:
+        sv = va_idx if len(va_idx) <= 20000 else np.sort(rng.choice(va_idx, 20000, replace=False))
+        inner = np.concatenate([model.own_slopes(data.get(b)[0], pairs).detach().cpu().numpy()
+                                for b in cvae.batches(sv, 2048)])
+        inner_share = float((inner < 0).mean())
 
     gap = {"fold": args.fold, "run": run, "held_out_cells": int(len(te_idx)),
            "held_out_pred_ll": float(np.mean(p["pred_ll"])), "held_out_elbo": float(np.mean(p["elbo"])),
@@ -227,7 +239,8 @@ def main():
            "best_epoch": (int(pd.DataFrame(hist).loc[lambda d: d.epoch >= args.warmup - 1, f"val_{args.stop_on}"].idxmax())
                           if hist else None), "stop_on": args.stop_on,
            "train_seconds": round(train_seconds, 1), "predict_seconds": round(time.time() - t1, 1),
-           "share_negative_own_slope": float((slopes < 0).mean()), "device": str(dev),
+           "share_negative_own_slope": float((slopes < 0).mean()), "inner_share_negative_own_slope": inner_share,
+           "device": str(dev),
            "coverage90": float(np.mean(p["in90"])), "mean_crps": float(np.mean(p["crps"]))}
     with open(os.path.join(out_dir, "gap.json"), "w") as f:
         json.dump(gap, f, indent=1)
@@ -240,7 +253,8 @@ def main():
     out.write_h5ad(os.path.join(out_dir, "predictions.h5ad"))
     log(f"held out: prior predictive log likelihood {gap['held_out_pred_ll']:.2f}, ELBO {gap['held_out_elbo']:.2f}, "
         f"importance weighted {gap['held_out_iw_ll']:.2f}; 90% count coverage {gap['coverage90']:.3f}; "
-        f"negative own gene slopes {gap['share_negative_own_slope']:.3f}")
+        f"negative own gene slopes {gap['share_negative_own_slope']:.3f}"
+        + (f" (inner validation {inner_share:.3f})" if inner_share is not None else ""))
     log(f"wrote {out_dir}")
 
 

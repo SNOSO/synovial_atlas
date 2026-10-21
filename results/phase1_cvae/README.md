@@ -8,8 +8,8 @@ and the commands are in the main README, section "Imputation model, stage A".
 |---|---|---|
 | `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold) | the stage A job files write here when submitted from the repo folder |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
-| `grid/` | the choice of d and width (`selection.csv`), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
-| `final/` | the chosen setting: coverage, PIT, CRPS, the prior gap, seeds, the stress test and L_own | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
+| `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
+| `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner --add-run <run> --out ...` |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
@@ -50,11 +50,22 @@ On Alpine the scripts write into this folder of the code checkout
   each log prints the arguments it received), copied on 2026-10-21: d 10 and d 16 at both widths
   complete (5 folds each), d 20 at width 256 through fold 0 (fold 1 was still training, so its log is
   left out until it finishes), d 20 at width 512 not started. No errors. Held out 90% count coverage is
-  0.913 to 0.940 in all 21 finished folds, the inner validation importance weighted estimate sits 2.5 to
-  4.1 per cell above the ELBO at the kept epoch, and folds took 7 to 19 minutes. The grid's d 16, width
-  256 run lands inside the range of the 2026-10-16 repeats of that setting in every fold (their spread
-  is 0.24 to 0.60 per cell per fold), so the code on Alpine reproduces them. Every commit line reads
-  unknown (no `CODE_VERSION` on Alpine). `logs/synatlas_p1_cvae_eval_34678835` is the choice of settings
-  submitted on 2026-10-20 before the d 20 runs had predictions; `grid/` stays empty until it runs
-  again. Still open: whether the highest inner validation score wins, or the smallest setting within
-  the repeat spread of the best.
+  0.913 to 0.940 in all 21 finished folds, and folds took 7 to 19 minutes. The grid's d 16, width 256
+  run lands inside the range of the 2026-10-16 repeats of that setting in folds 0 to 2 (4 repeats each)
+  and just outside it in folds 3 and 4 (3 repeats each): -134.24 against -134.12 to -133.97, and
+  -132.64 against -132.88 to -132.75. The repeats' own spread is 0.13 to 0.60 per cell per fold, so
+  the code on Alpine reproduces them within noise. Every commit line reads unknown (no `CODE_VERSION`
+  on Alpine). `logs/synatlas_p1_cvae_eval_34678835` is the choice of settings submitted on 2026-10-20
+  before the d 20 runs had predictions; `grid/` stays empty until it runs again. (Corrected on
+  2026-10-21: the first version of this entry said the grid run fell inside the repeats' range in every
+  fold, with a spread of 0.24 to 0.60 that wrongly included the grid run, and listed the ELBO's distance
+  below the importance weighted estimate, which measures the ELBO's slack, not whether the prior lags.)
+- 2026-10-21, the rules for choosing d and width and for choosing λ, recorded in the main README after
+  the logs had shown the d 10 and d 16 runs and d 20 at width 256's fold 0 (-135.74) and part of its
+  fold 1. Settings: per setting, the 5 fold mean of the inner validation donors' importance weighted log
+  likelihood at each fold's kept epoch; among those within 0.15 of the best, the smallest d, then the
+  smallest width; held out numbers play no part. 0.15 is about 2 SD of the difference between two runs
+  of one setting: four runs of d 16 at width 256 give 5 fold means of -136.44 to -136.55, SD 0.05. λ:
+  the smallest λ whose inner validation share of negative own gene slopes is under 5%, with its 5 fold
+  mean inner score within 0.15 of λ = 0's; if none qualifies, L_own stays off. Both are in
+  `evaluate_cvae.py` (`selection.csv`, `lambda_choice.csv`).
