@@ -69,11 +69,38 @@ def load(work, scheme, folds=None):
     if not files:
         raise SystemExit(f"no predictions under {work}/{scheme}")
     parts = [ad.read_h5ad(f) for f in files]
-    folds = [dict(p.uns) | {"n_test_cells": p.n_obs, "n_test_donors": p.obs.donor.nunique()} for p in parts]
+    folds = [dict(p.uns) | {"n_test_cells": p.n_obs, "n_test_donors": p.obs.donor.nunique(), "dir": os.path.dirname(f)}
+             for f, p in zip(files, parts)]
     a = ad.concat(parts, merge="first", uns_merge="first")
     assert a.obs_names.is_unique, "a cell was predicted in more than one fold"
     print(f"{len(files)} folds, {a.n_obs:,} held out cells, {a.obs.donor.nunique()} donors")
     return a, folds
+
+
+def training_epochs(folds):
+    """Per fold of a totalVI run: the epochs its reference and query models trained (counted in history.csv, else
+    the run's own record) against its caps (--max-epochs, --query-epochs). A fold that reached a cap was ended by
+    it, not by early stopping, so the baseline may be undertrained. A reference reused from another run
+    (--ref-model-from) is not checked here; its own run is."""
+    rows = []
+    for f in folds:
+        targs = json.loads(f.get("args", "{}"))
+        ep = dict(f.get("epochs", {}))
+        h = os.path.join(f.get("dir", ""), "history.csv")
+        if os.path.exists(h):
+            hist = pd.read_csv(h, index_col=[0, 1])
+            for phase in ("reference", "query"):
+                if phase in hist.index.get_level_values(0) and "elbo_train" in hist:
+                    ep[phase] = int(hist.loc[phase]["elbo_train"].notna().sum())
+        reused = bool(f.get("ref_model_from"))
+        rows.append({"fold": f.get("fold"), "reference_epochs": None if reused else ep.get("reference"),
+                     "reference_cap": None if reused else targs.get("max_epochs"),
+                     "query_epochs": ep.get("query"), "query_cap": targs.get("query_epochs")})
+    t = pd.DataFrame(rows, columns=["fold", "reference_epochs", "reference_cap", "query_epochs", "query_cap"])
+    for phase in ("reference", "query"):
+        e, c = pd.to_numeric(t[f"{phase}_epochs"]), pd.to_numeric(t[f"{phase}_cap"])
+        t[f"{phase}_reached_cap"] = (e >= c).where(e.notna() & c.notna())
+    return t
 
 
 def expressed_mask(truth, cell_type, proteins):
@@ -121,6 +148,12 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     a, folds = load(args.work, tag, args.folds)
+    epochs = training_epochs(folds)
+    epochs.to_csv(os.path.join(out, "baseline_epochs.csv"), index=False)
+    capped = epochs[epochs.reference_reached_cap.eq(True) | epochs.query_reached_cap.eq(True)]
+    if len(capped):
+        print(f"WARNING: totalVI reached its epoch cap in folds {capped.fold.tolist()} (baseline_epochs.csv): early "
+              f"stopping did not end training there, so the baseline may be undertrained")
     added = []
     if args.add_run:
         b, _ = load(args.work, f"{args.scheme}_{args.add_run}", args.folds)
@@ -642,6 +675,11 @@ def write_readme(out, args, a, folds, prots, gate, passed, sum_lin, overall, cw,
         ep = f.get("epochs", {})
         L.append(f"| {f.get('fold')} | {f['n_test_donors']} | {f['n_test_cells']:,} | {f.get('n_train_donors', '?')} | "
                  f"{f.get('n_train_cells', 0):,} | {ep.get('reference', '?')}, {ep.get('query', '?')} |")
+    ep = training_epochs(folds)
+    capped = ep.fold[ep.reference_reached_cap.eq(True) | ep.query_reached_cap.eq(True)].tolist()
+    if capped:
+        L += ["", f"Folds whose training reached its epoch cap, so early stopping did not end it: "
+                  f"{', '.join(map(str, capped))} (`baseline_epochs.csv`)."]
     lin = sum_lin.pivot_table(index="method", columns="lineage", values="median")
     ov = overall.groupby("method").spearman.median()
     L += ["", "## Headline", "",

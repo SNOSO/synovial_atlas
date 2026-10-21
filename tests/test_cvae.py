@@ -200,11 +200,23 @@ def test_evaluate_scores_an_added_run(tmp_path):
     base = ["totalvi", "state_mean", "state_mean_pred", "knn_mean", "rna", "type_mean"]
     fake_fold(tmp_path / "donor_k5" / "fold0", rng, cells, base)
     fake_fold(tmp_path / "donor_k5_cvae" / "fold0", rng, cells, ["cvae"], cvae_run=True)
+    # totalVI's history: the reference ran into its cap of 100 epochs, the query stopped early at 40
+    import anndata as ad
+    f0 = tmp_path / "donor_k5" / "fold0" / "predictions.h5ad"
+    p = ad.read_h5ad(f0)
+    p.uns["args"] = json.dumps({"n_latent": 20, "max_epochs": 100, "query_epochs": 100})
+    p.uns["fold"] = 0
+    p.write_h5ad(f0)
+    pd.concat({"reference": pd.DataFrame({"elbo_train": np.arange(100.0)}),
+               "query": pd.DataFrame({"elbo_train": np.arange(40.0)})}).to_csv(tmp_path / "donor_k5" / "fold0" / "history.csv")
     out = tmp_path / "results"
     r = subprocess.run([sys.executable, os.path.join(ROOT, "phase1", "evaluate.py"), "--work", str(tmp_path),
                         "--add-run", "cvae", "--n-boot", "5", "--min-cells", "20", "--out", str(out)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
+    ep = pd.read_csv(out / "baseline_epochs.csv").iloc[0]
+    assert (ep.reference_epochs, ep.query_epochs) == (100, 40) and ep.reference_reached_cap and not ep.query_reached_cap
+    assert "reached its epoch cap in folds [0]" in r.stdout
     boot = pd.read_csv(out / "bootstrap_ci.csv")
     assert (boot.method == "cvae-minus-totalvi").any()
     assert "cvae" in set(pd.read_csv(out / "spearman_by_type.csv").method)

@@ -9,6 +9,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold) | the stage A job files write here when submitted from the repo folder |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
+| `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
@@ -95,3 +96,18 @@ On Alpine the scripts write into this folder of the code checkout
   before the λ choice. The logs of d 20 at width 512's folds 2 to 4 carry commit f439ff2 (its training
   is unchanged); every other grid log reads unknown. `grid/fig_pit_cvae_d10_w256.png` is the first
   run's PIT, since the job named no `--reference`.
+- 2026-10-21, recorded before any new run: the grid is extended in d. Its best setting, d 20 at width
+  256, sat at its upper edge, with the gain per added dimension shrinking but still sizable (0.24 from
+  d 10 to 16, 0.10 from d 16 to 20), so d 24 and d 32 are added at width 256; width 512 lost at every d
+  and is not extended. Same rule and tolerance; the choice is redone over all 8 settings into
+  `grid_ext/`, and `grid/` stays as the first grid's record. If neither beats d 20 by more than 0.15,
+  d 20 stands. Held out numbers play no part. The seed, λ and thinning runs wait for the extended
+  choice.
+- 2026-10-21, recorded before any comparison of the VAE with totalVI: the totalVI rerun on the inner
+  split allows 500 epochs (`--max-epochs 500 --query-epochs 500`), a second change beside the split, so
+  that early stopping on the inner validation donors ends training. Phase 1's folds all stopped at the
+  100 epoch cap; on fold 2's 14 donors the 300 epoch rerun, also run to its cap, beat the 100 epoch run
+  by +0.014 to +0.031 in donor level versions of the pooled statistic. `evaluate.py` writes
+  `baseline_epochs.csv` (epochs from each fold's `history.csv` against the run's caps) and warns about
+  any fold that reached its cap. The grid's within cell type Spearman sits beside phase 1's totalVI
+  tables, which come from 100 epoch runs.
