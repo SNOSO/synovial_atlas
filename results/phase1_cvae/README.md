@@ -85,3 +85,13 @@ On Alpine the scripts write into this folder of the code checkout
   (0.83). By the PIT, 239 of 276 pairs pass. Any change to the criterion will be recorded as made after
   seeing these numbers, with the numbers under both versions; fixes are chosen on the inner validation
   donors (`inner_checks.py`), never on these.
+- 2026-10-21, the grid complete: all 30 folds, and `grid/` from the choice of settings (job 34693645,
+  commit f439ff2). The d 20 runs took 7 to 22 minutes per fold, with held out 90% count coverage 0.909
+  to 0.935. By the rule the choice is d 20 at width 256 (`cvae_d20_w256`): 5 fold mean -136.145, ahead
+  of d 16 at width 256 by 0.401 (in every fold, by 0.21 to 0.85) and of d 20 at width 512 by 0.575 (in
+  every fold, by 0.22 to 1.04); no other setting is within 0.15. The training logs give the same means.
+  d 20 is the grid's largest d, and the gain shrank from 1.46 (d 10 to 16) to 0.40 (d 16 to 20). Its
+  runs predate the inner validation share of negative own gene slopes, so `inner_checks.py` runs on it
+  before the λ choice. The logs of d 20 at width 512's folds 2 to 4 carry commit f439ff2 (its training
+  is unchanged); every other grid log reads unknown. `grid/fig_pit_cvae_d10_w256.png` is the first
+  run's PIT, since the job named no `--reference`.

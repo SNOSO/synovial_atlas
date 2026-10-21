@@ -1,0 +1,2 @@
+/projects/sreynoso@xsede.org/synovial_atlas/phase1/train_cvae.py:262: FutureWarning: `__version__` is deprecated, use `importlib.metadata.version('anndata')` instead.
+  "versions": {"torch": str(torch.__version__), "anndata": str(ad.__version__), "device": str(dev)},

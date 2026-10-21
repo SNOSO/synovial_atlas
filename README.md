@@ -115,23 +115,23 @@ for d in 10 16 20; do for w in 256 512; do sbatch --array=0-4 slurm/train_cvae.s
 ```bash
 sbatch slurm/evaluate_cvae.sbatch --out results/phase1_cvae/grid --runs cvae_d10_w256 cvae_d10_w512 cvae_d16_w256 cvae_d16_w512 cvae_d20_w256 cvae_d20_w512
 ```
-With the chosen setting (say d 16, width 256): two more seeds, the L_own sweep, the stress test on each slide's profile (`slurm/submit_thinning.sh` builds the profiles and totalVI's thinned runs; the same seed thins the same counts), and totalVI on the inner split (in an environment with scvi-tools 1.4.1):
+With the chosen setting, d 20 at width 256 (chosen on 2026-10-21 by the rule above, `results/phase1_cvae/grid/selection.csv`): two more seeds, the L_own sweep, the stress test on each slide's profile (`slurm/submit_thinning.sh` builds the profiles and totalVI's thinned runs; the same seed thins the same counts), and totalVI on the inner split (in an environment with scvi-tools 1.4.1):
 ```bash
-for s in 1 2; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d16_w256_s$s --d 16 --width 256 --seed $s; done
-for lam in 0.1 1 10; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d16_w256_own$lam --d 16 --width 256 --lambda-own $lam; done
-for slide in 100153F1S PSRGEN_051_023PA4; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d16_w256_thin_$slide --model-from cvae_d16_w256 --thin-profile profile_$slide.npz; done
+for s in 1 2; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d20_w256_s$s --d 20 --width 256 --seed $s; done
+for lam in 0.1 1 10; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d20_w256_own$lam --d 20 --width 256 --lambda-own $lam; done
+for slide in 100153F1S PSRGEN_051_023PA4; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d20_w256_thin_$slide --model-from cvae_d20_w256 --thin-profile profile_$slide.npz; done
 sbatch --array=0-4 slurm/train_fold.sbatch --run-name inner --inner-split splits_donor_k5_inner.csv
 ```
 Then the scores, as CPU jobs (each comparison writes its own folder under `results/phase1_cvae/`):
 ```bash
-sbatch slurm/evaluate.sbatch --add-run cvae_d16_w256
-sbatch slurm/evaluate.sbatch --run inner --add-run cvae_d16_w256 --out results/phase1_cvae/compare_inner_cvae_d16_w256
-sbatch slurm/evaluate.sbatch --run thin_100153F1S --add-run cvae_d16_w256_thin_100153F1S --out results/phase1_cvae/compare_thin_100153F1S
-sbatch slurm/evaluate_cvae.sbatch --out results/phase1_cvae/final --reference cvae_d16_w256 --seed-runs cvae_d16_w256_s1 cvae_d16_w256_s2 --runs cvae_d16_w256 cvae_d16_w256_own0.1 cvae_d16_w256_own1 cvae_d16_w256_own10 cvae_d16_w256_thin_100153F1S cvae_d16_w256_thin_PSRGEN_051_023PA4
+sbatch slurm/evaluate.sbatch --add-run cvae_d20_w256
+sbatch slurm/evaluate.sbatch --run inner --add-run cvae_d20_w256 --out results/phase1_cvae/compare_inner_cvae_d20_w256
+sbatch slurm/evaluate.sbatch --run thin_100153F1S --add-run cvae_d20_w256_thin_100153F1S --out results/phase1_cvae/compare_thin_100153F1S
+sbatch slurm/evaluate_cvae.sbatch --out results/phase1_cvae/final --reference cvae_d20_w256 --seed-runs cvae_d20_w256_s1 cvae_d20_w256_s2 --runs cvae_d20_w256 cvae_d20_w256_own0.1 cvae_d20_w256_own1 cvae_d20_w256_own10 cvae_d20_w256_thin_100153F1S cvae_d20_w256_thin_PSRGEN_051_023PA4
 ```
 λ is chosen on the inner validation donors too (rule recorded on 2026-10-21, before any L_own run): the smallest λ, 0 included, whose inner validation donors' share of negative own gene slopes (cells by the 39 proteins, up to 20,000 cells per fold drawn by `cvae.own_slope_share`, 5 fold mean) is under 5%, with its 5 fold mean inner validation score within 0.15 of λ = 0's; if λ = 0 qualifies, or none does, L_own stays off. Runs trained since 2026-10-21 keep the share in `gap.json` (`inner_share_negative_own_slope`); the grid's runs predate it, so before the choice run `inner_checks.py` on the chosen setting, which computes it from each fold's `model.pt` (`inner.json`):
 ```bash
-sbatch slurm/inner_checks.sbatch --run cvae_d16_w256
+sbatch slurm/inner_checks.sbatch --run cvae_d20_w256
 ```
 `own_slopes.csv` (held out donors) is for reporting only. `evaluate_cvae.py` writes the choice to `lambda_choice.csv`, and makes none while λ = 0's share is missing.
 
