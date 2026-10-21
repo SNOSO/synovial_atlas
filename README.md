@@ -123,12 +123,15 @@ j24=$(sbatch --parsable --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d24_
 j32=$(sbatch --parsable --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d32_w256 --d 32 --width 256)
 sbatch --dependency=afterok:$j24:$j32 slurm/evaluate_cvae.sbatch --out results/phase1_cvae/grid_ext --runs cvae_d10_w256 cvae_d10_w512 cvae_d16_w256 cvae_d16_w512 cvae_d20_w256 cvae_d20_w512 cvae_d24_w256 cvae_d32_w256
 ```
-Hold the commands below until `results/phase1_cvae/grid_ext/selection.csv` exists. They are written for d 20 at width 256, the first grid's choice; if the extended choice differs, they change to it. With the chosen setting: two more seeds, the L_own sweep, the stress test on each slide's profile (`slurm/submit_thinning.sh` builds the profiles and totalVI's thinned runs; the same seed thins the same counts), and totalVI on the inner split (in an environment with scvi-tools 1.4.1):
+totalVI on the inner split does not depend on the VAE's settings, so it can run at any time (in an environment with scvi-tools 1.4.1, with the 500 epoch caps of "totalVI on the same split"):
+```bash
+sbatch --array=0-4 slurm/train_fold.sbatch --run-name inner --inner-split splits_donor_k5_inner.csv --max-epochs 500 --query-epochs 500
+```
+Hold the commands below until `results/phase1_cvae/grid_ext/selection.csv` exists. They are written for d 20 at width 256, the first grid's choice; if the extended choice differs, they change to it. With the chosen setting: two more seeds, the L_own sweep (if λ = 0 does not already qualify), and the stress test on each slide's profile (`slurm/submit_thinning.sh` builds the profiles and totalVI's thinned runs; the same seed thins the same counts):
 ```bash
 for s in 1 2; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d20_w256_s$s --d 20 --width 256 --seed $s; done
 for lam in 0.1 1 10; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d20_w256_own$lam --d 20 --width 256 --lambda-own $lam; done
 for slide in 100153F1S PSRGEN_051_023PA4; do sbatch --array=0-4 slurm/train_cvae.sbatch --run-name cvae_d20_w256_thin_$slide --model-from cvae_d20_w256 --thin-profile profile_$slide.npz; done
-sbatch --array=0-4 slurm/train_fold.sbatch --run-name inner --inner-split splits_donor_k5_inner.csv --max-epochs 500 --query-epochs 500
 ```
 Then the scores, as CPU jobs (each comparison writes its own folder under `results/phase1_cvae/`):
 ```bash
