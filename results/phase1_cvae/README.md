@@ -10,6 +10,9 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
+| `grid_fixbg/`, `grid_fixbg_ext/` | the choice of d and width redone with the fixed background (option (a), 2026-10-22; same rule and tolerance), the six settings and then all eight | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_fixbg` |
+| `seeds_fixbg/` | d 16 and d 20 at width 256 with seeds 0 and 1 (no choice): how far a run's inner score moves with its starting weights | `phase1/evaluate_cvae.py --out results/phase1_cvae/seeds_fixbg` |
+| `lambda_fixbg/` | the λ choice for the fixed background's chosen setting (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/lambda_fixbg` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
 | `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
@@ -174,3 +177,20 @@ On Alpine the scripts write into this folder of the code checkout
   rerun; optionally a per sample offset from each sample's floor cells, for the calibration checks only.
   `train_cvae.py` does not seed the initial weights (torch's starting seed differs per process); a rerun
   should seed them from `--seed`.
+- 2026-10-22, option (a), the fixed background, set up and not run (recorded after seeing results, before
+  any run with it; nothing runs on Alpine until the project lead confirms). From each fold's training
+  cells (`phase1/prepare_cvae_folds.py`): the depth factor's centers and median, each antibody's floor
+  types and the background per pool and antibody (the floor cells' trimmed mean of count / depth, top 5%
+  left out), held fixed by `train_cvae.py --background fixed` (now the default), with c_i from it and the
+  starting weights seeded from `--seed`; `--background learned` keeps the earlier design. On the Mac's
+  CPU (debugging, fold 0, 3% of cells, 2 epochs): two runs with the same seed gave identical histories and
+  weights, the background stayed equal to the fold's file, and c_i matched a recomputation from it.
+  Fold 0's background runs from 0.28 to 17.6, none filled or at 1e-3. Its depth factor differs from the
+  one over all cells (Spearman 0.95, median change 4%, 95th percentile 22%), not because of the 20,000
+  cell sample (without it: 0.99 over all cells, 0.95 for fold 0; the sample's seed alone gives 0.98, so
+  the per fold inputs use all training cells) but because some per pool mixtures move
+  to another solution when a quarter of the cells is left out (CD24 in pool 4: lower component 99% of
+  cells against 16%); centers from the floor cells would not flip, and whether to change them before the
+  rerun is the project lead's call. Proposed x check, to approve or change before the rerun: x's median
+  in held out floor cells at most 10% of the fixed background in at least 90% of pairs (18% of pairs
+  under the learned background of d 16 at width 256). The rerun's commands are in the main README.

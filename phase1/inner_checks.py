@@ -150,7 +150,9 @@ def main():
     split = ck0["args"].get("inner_split") or ""
     if split and not os.path.exists(split):
         split = io.in_work(os.path.basename(split), args.work)
-    a, proteins, genes, inner, ell, _, pools, pool = T.load_inputs(args.work, args.scheme, split)
+    fixed = bool(ck0["config"].get("fixed_bg"))       # a fixed background run has each fold's own depth factors
+    a, proteins, genes, inner, ell, _, pools, pool = T.load_inputs(args.work, args.scheme, split, args.folds[0],
+                                                                    "fixed" if fixed else "learned")
     X = a.X.tocsr().astype(np.float32)
     A = a.obsm["protein_counts"][proteins].to_numpy(dtype=np.float32)
     data = cvae.Data(X, A, ell, pool, dev)
@@ -165,6 +167,9 @@ def main():
         assert (ck["proteins"], ck["genes"], ck["pools"]) == (proteins, genes, pools), \
             f"fold {k}: model.pt was trained on other proteins, genes or pools than the work folder holds"
         seed = int(ck["args"].get("seed", 0))
+        if fixed:
+            ell = T.fold_depth(args.work, args.scheme, k, a.obs_names.astype(str), split)
+            data.ell = ell.astype(np.float32)
         va_idx = np.flatnonzero(inner_masks(a.obs["sample"], inner, k)[1])
         if args.max_cells and len(va_idx) > args.max_cells:
             va_idx = np.sort(np.random.default_rng(seed).choice(va_idx, args.max_cells, replace=False))

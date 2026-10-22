@@ -5,8 +5,10 @@ the held out donors from RNA alone.
     python phase1/train_cvae.py --work work/ --scheme donor_k5 --fold 0 --run-name cvae
 
 Reads, under --work: ref_panel.h5ad and splits_<scheme>_inner.csv (phase1/prepare.py and
-phase1/prepare_cvae.py), cvae_depth.csv.gz (each cell's depth factor, from its own ADT background,
-held out cells included) and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>/fold<k>/:
+phase1/prepare_cvae.py), and the fold's depth factors (each cell's, from its own ADT background,
+held out cells included) and backgrounds: with --background fixed cvae_folds_<scheme>/fold<k>_depth.csv.gz
+and fold<k>_background.csv (phase1/prepare_cvae_folds.py), with --background learned cvae_depth.csv.gz
+and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>/fold<k>/:
     predictions.h5ad  train_fold.py's layout (X = measured CLR protein of the held out cells, the same
                       obs and cell order): obsm cvae (median of x over S prior draws), cvae_q05 and
                       cvae_q95; the count checks against each cell's measured ADT, from predictive
@@ -24,6 +26,12 @@ held out cells included) and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>
                       prediction from RNA alone falls as the gene rises (before and after L_own)
 With --model-from RUN the model of work/<scheme>_<RUN>/fold<k>/ is loaded instead of trained, and
 --thin-profile thins the held out RNA to a Xenium slide first (the degraded stress test).
+
+--background fixed (the default since 2026-10-22, option (a)): the depth factors and the background per pool
+and protein come from the fold's training cells (phase1/prepare_cvae_folds.py, <work>/cvae_folds_<scheme>/),
+and the background is held fixed. --background learned: the design before, one depth factor and starting
+background for all folds (cvae_depth.csv.gz, cvae_bg_init.csv) and a learned background; kept so earlier runs
+can be repeated. A --model-from run follows the loaded model's choice. The starting weights follow --seed.
 """
 import argparse
 import json
@@ -67,19 +75,45 @@ def own_pairs(proteins, genes, encoding):
     return pairs
 
 
-def load_inputs(work, scheme, inner_split=""):
+def fold_folder(work, scheme, inner_split=""):
+    """The per fold inputs of the fixed background (phase1/prepare_cvae_folds.py), checked against the split."""
+    folder = os.path.join(work, f"cvae_folds_{scheme}")
+    with open(os.path.join(folder, "report.json")) as f:
+        made_from = json.load(f)["split"]
+    split = os.path.basename(inner_split or f"splits_{scheme}_inner.csv")
+    assert made_from == split, f"{folder} was made from {made_from}, not {split}"
+    return folder
+
+
+def fold_depth(work, scheme, fold, names, inner_split=""):
+    """Each cell's depth factor against the fold's training cells' centers."""
+    depth = pd.read_csv(os.path.join(fold_folder(work, scheme, inner_split), f"fold{fold}_depth.csv.gz"), index_col=0)
+    depth.index = depth.index.astype(str)
+    ell = depth.reindex(names)["ell"].to_numpy()
+    assert np.isfinite(ell).all(), "cells without a depth factor"
+    return ell
+
+
+def load_inputs(work, scheme, inner_split="", fold=None, background="learned"):
     """What training reads from the work folder: the reference (ref_panel.h5ad), its proteins and genes,
-    the inner validation split, each cell's depth factor, the starting backgrounds, the pools and each cell's
-    pool (an index into pools)."""
+    the inner validation split, each cell's depth factor, the backgrounds (fixed, from the fold's training
+    cells, or the starting ones of the learned background), the pools and each cell's pool (an index into
+    pools)."""
     import anndata as ad
     a = ad.read_h5ad(os.path.join(work, "ref_panel.h5ad"))
     proteins, genes = list(a.obsm["protein_counts"].columns), list(a.var_names)
     inner = pd.read_csv(inner_split or os.path.join(work, f"splits_{scheme}_inner.csv"))
-    depth = pd.read_csv(os.path.join(work, "cvae_depth.csv.gz"), index_col=0)
-    depth.index = depth.index.astype(str)
-    ell = depth.reindex(a.obs_names.astype(str))["ell"].to_numpy()
-    assert np.isfinite(ell).all(), "cells without a depth factor"
-    bg_init = pd.read_csv(os.path.join(work, "cvae_bg_init.csv"), index_col=0)
+    names = a.obs_names.astype(str)
+    if background == "fixed":
+        ell = fold_depth(work, scheme, fold, names, inner_split)
+        bg_init = pd.read_csv(os.path.join(fold_folder(work, scheme, inner_split), f"fold{fold}_background.csv"),
+                              index_col=0)
+    else:
+        depth = pd.read_csv(os.path.join(work, "cvae_depth.csv.gz"), index_col=0)
+        depth.index = depth.index.astype(str)
+        ell = depth.reindex(names)["ell"].to_numpy()
+        assert np.isfinite(ell).all(), "cells without a depth factor"
+        bg_init = pd.read_csv(os.path.join(work, "cvae_bg_init.csv"), index_col=0)
     bg_init.index = bg_init.index.astype(str)
     pools = list(bg_init.index)
     pool = a.obs["sequencing_pool"].astype(str).map({p: i for i, p in enumerate(pools)}).to_numpy()
@@ -130,7 +164,10 @@ def main():
                          "draw from the prior (coverage, PIT), fall short of the training fit")
     ap.add_argument("--lambda-own", type=float, default=0.0, help="weight of L_own (0 = off)")
     ap.add_argument("--own-k", type=int, default=8, help="proteins per batch in L_own (scaled by 39 / k)")
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=0, help="also sets the starting weights")
+    ap.add_argument("--background", choices=["fixed", "learned"], default="fixed",
+                    help="fixed: per fold depth and background from the training cells, held fixed (default); "
+                         "learned: the earlier design, kept to repeat earlier runs")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (Mac runs are for debugging)")
     ap.add_argument("--inner-split", default="", help="default: <work>/splits_<scheme>_inner.csv")
     ap.add_argument("--model-from", default="", help="load work/<scheme>_<this>/fold<k>/model.pt, no training")
@@ -152,7 +189,14 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     log(f"torch {torch.__version__}, device {dev}; writing {out_dir}")
 
-    a, proteins, genes, inner, ell, bg_init, pools, pool = load_inputs(args.work, args.scheme, args.inner_split)
+    if args.model_from:      # a loaded model keeps the background and depth factors it was trained with
+        cfg = torch.load(os.path.join(args.work, f"{args.scheme}_{args.model_from}", f"fold{args.fold}", "model.pt"),
+                         map_location="cpu", weights_only=False)["config"]
+        args.background = "fixed" if cfg.get("fixed_bg") else "learned"
+    a, proteins, genes, inner, ell, bg_init, pools, pool = load_inputs(args.work, args.scheme, args.inner_split,
+                                                                        args.fold, args.background)
+    log(f"background {args.background}" + (f" (per fold inputs: {fold_folder(args.work, args.scheme, args.inner_split)})"
+                                           if args.background == "fixed" else ""))
     tr, va, te = inner_masks(a.obs["sample"], inner, args.fold)
     donors = {k: set(a.obs.loc[m, "donor"]) for k, m in [("train", tr), ("val", va), ("test", te)]}
     assert not (donors["train"] & donors["test"] or donors["val"] & donors["test"] or donors["train"] & donors["val"]), \
@@ -195,8 +239,10 @@ def main():
     else:
         bg0 = bg_init[proteins].to_numpy(dtype=np.float32)
         unit = cvae.protein_unit(A[tr_idx], ell[tr_idx], bg0[pool[tr_idx]])      # training cells only
+        torch.manual_seed(args.seed)                                             # the starting weights
         model = cvae.CVAE(len(genes), len(proteins), len(pools), d=args.d, width=args.width,
-                          dec_width=args.dec_width, dropout=args.dropout, bg_init=bg0, x_scale=unit).to(dev)
+                          dec_width=args.dec_width, dropout=args.dropout, bg_init=bg0, x_scale=unit,
+                          fixed_bg=args.background == "fixed").to(dev)
         log("protein units (95th percentile of background corrected counts): median "
             f"{np.median(unit):.1f}, range {unit.min():.1f} to {unit.max():.1f}")
         state, hist = cvae.fit(model, data, tr_idx, va_idx, lr=args.lr, batch_size=args.batch_size,
@@ -208,7 +254,7 @@ def main():
         # pools never seen in training keep the median background of the seen ones
         seen = np.unique(pool[tr_idx])
         unseen = np.setdiff1d(np.arange(len(pools)), seen)
-        if len(unseen):
+        if len(unseen) and args.background == "learned":       # a fixed background is set for every pool
             with torch.no_grad():
                 med = torch.nn.functional.softplus(model.bg_raw[seen]).median(0).values
                 model.bg_raw[unseen] = cvae.inv_softplus(med).to(dev)
@@ -254,7 +300,7 @@ def main():
                           if hist else None), "stop_on": args.stop_on,
            "train_seconds": round(train_seconds, 1), "predict_seconds": round(time.time() - t1, 1),
            "share_negative_own_slope": float((slopes < 0).mean()), "inner_share_negative_own_slope": inner_share,
-           "device": str(dev),
+           "device": str(dev), "background": args.background,
            "coverage90": float(np.mean(p["in90"])), "mean_crps": float(np.mean(p["crps"]))}
     with open(os.path.join(out_dir, "gap.json"), "w") as f:
         json.dump(gap, f, indent=1)

@@ -58,7 +58,9 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synatlas import cvae  # noqa: E402
+import train_cvae as T  # noqa: E402
 
 EXAMPLES = ["CD3", "CD19", "CD14", "CD144"]
 INK, INK2, MUTED, GRID = "#0b0b0b", "#52514e", "#8a8984", "#e4e3df"
@@ -177,10 +179,13 @@ def main():
     floor = np.column_stack([np.isin(ct, floor_types[p]) for p in prots])
     y = A / ell[:, None]
 
-    # the model: per fold, the learned background and, for its held out cells, background plus protein value
+    # the model: per fold, the background and, for its held out cells, background plus protein value. A learned
+    # background starts from cvae_bg_init.csv; a fixed one (from 2026-10-22) is its own start, and the fold's held
+    # out cells carry the fold's depth factors, so the model check uses those (y_model)
     start = pd.read_csv(os.path.join(args.work, "cvae_bg_init.csv"), index_col=0)
     start.index = start.index.astype(str)
     start = start.loc[pools, prots].to_numpy()
+    y_model, ell0, bg0 = y.copy(), ell, start
     pos = pd.Series(np.arange(len(names)), index=names)
     expected, bg_cell, x_cell, in90, pit = (np.full(A.shape, np.nan) for _ in range(5))
     held = np.zeros(len(names), dtype=bool)
@@ -190,10 +195,16 @@ def main():
         model, ck = cvae.load(f)
         assert list(map(str, ck["pools"])) == pools and list(ck["proteins"]) == prots
         with torch.no_grad():
-            bg = torch.nn.functional.softplus(model.bg_raw).numpy().astype(np.float64)
+            bg = model.background().numpy().astype(np.float64)
         logs.append(np.log(bg))
         p = ad.read_h5ad(f.replace("model.pt", "predictions.h5ad"))
         i = pos[p.obs_names.astype(str)].to_numpy()
+        fold_start = bg if model.fixed_bg else start
+        if model.fixed_bg:
+            ell_k = T.fold_depth(args.work, args.scheme, int(ck["args"]["fold"]), names, ck["args"].get("inner_split", ""))
+            y_model[i] = A[i] / ell_k[i, None]
+            if f == models[0]:
+                ell0, bg0 = ell_k, bg
         bg_cell[i], x_cell[i] = bg[pi[i]], p.obsm["cvae"][prots].to_numpy(np.float64)
         expected[i] = bg_cell[i] + x_cell[i]
         in90[i], pit[i] = p.obsm["cvae_in90"][prots].to_numpy(np.float64), p.obsm["cvae_pit"][prots].to_numpy(np.float64)
@@ -201,16 +212,18 @@ def main():
         g = json.load(open(os.path.join(os.path.dirname(f), "gap.json")))
         size, lr = ck["args"]["batch_size"], ck["args"]["lr"]
         per_epoch = math.ceil(g["train_cells"] / size)
-        change = bg - start
+        change = bg - fold_start
         steps.append({"fold": g["fold"], "train_cells": g["train_cells"], "batch_size": size, "lr": lr,
                       "batches_per_epoch": per_epoch, "epochs_run": g["epochs"], "kept_epoch": g["best_epoch"],
                       "steps_to_kept_state": (g["best_epoch"] + 1) * per_epoch, "steps_run": g["epochs"] * per_epoch,
                       "largest_fall": -change.min(), "largest_rise": change.max()})
         steps[-1]["step_limit"] = lr * steps[-1]["steps_to_kept_state"]
         by_fold.append(pd.DataFrame({"fold": g["fold"], "pool": np.repeat(pools, len(prots)),
-                                     "antibody": prots * len(pools), "start_background": start.ravel(),
+                                     "antibody": prots * len(pools), "start_background": fold_start.ravel(),
                                      "learned_background": bg.ravel(), "change": change.ravel()}))
     learned = np.exp(np.mean(logs, axis=0))
+    if model.fixed_bg:
+        start = learned
     steps, by_fold = pd.DataFrame(steps), pd.concat(by_fold, ignore_index=True)
 
     def table(cells, values):
@@ -228,7 +241,7 @@ def main():
                          for k in range(len(pools))])
 
     n_all, med_all, data = table(np.ones(len(names), dtype=bool), y)
-    data_held = table(held, y)[2]
+    data_held = table(held, y_model)[2]
     model_mean = table(held, expected)[2]
     bg_held, x_median, x_mean = per_pair(bg_cell, np.mean), per_pair(x_cell, np.median), per_pair(x_cell, np.mean)
     dev_data, dev_held, dev_model = deviation(data), deviation(data_held), deviation(model_mean)
@@ -264,7 +277,7 @@ def main():
                       "sample_share_between_pools": np.tile(share, len(pools))})
     t.to_csv(os.path.join(out, "pool_background.csv"), index=False)
     steps.to_csv(os.path.join(out, "steps_by_fold.csv"), index=False)
-    dec = decoder_start(a, prots, pools, pi, ell, start, args.work, args.scheme, cvae.load(models[0])[1])
+    dec = decoder_start(a, prots, pools, pi, ell0, bg0, args.work, args.scheme, cvae.load(models[0])[1])
     dec.to_csv(os.path.join(out, "decoder_start.csv"), index=False)
     cov = []
     for (k, c), d in pd.DataFrame({"pool": pool[held], "cell_type": ct[held]}).groupby(["pool", "cell_type"]):
@@ -305,6 +318,9 @@ def main():
           f"{dec.x_over_unit_q95.max():.2f}, all values {dec.x_over_unit_min.min():.2f} to "
           f"{dec.x_over_unit_max.max():.2f}; the start's median x is above every pool's floor mean for {above} of "
           f"{len(prots)} proteins")
+    ok = x_median <= 0.10 * bg_held
+    print(f"proposed x check (not yet approved): in held out floor cells, x's median at most 10% of the background in "
+          f"{ok.mean():.0%} of the {ok.size} (pool, antibody) pairs (the proposal asks at least 90%)")
     zero = start <= 1e-3                                       # the model clamps starts to at least 1e-3
     low = learned < 0.1 * data
     print(f"(pool, antibody) pairs that started at or below 1e-3: {int(zero.sum())} ("

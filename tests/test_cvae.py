@@ -67,6 +67,58 @@ def test_depth_factor_tracks_depth_not_cell_type():
     assert np.allclose(cells.loc[fb, "mu1"], cells.loc[fb, "densest_half"])
 
 
+def test_depth_factor_from_fit_cells_only():
+    counts, ell, _ = simulated_counts()
+    pools = np.where(np.arange(len(counts)) % 2 == 0, "1", "2")
+    full, _ = depth.depth_factor(counts, pools)
+    same, _ = depth.depth_factor(counts, pools, fit=np.ones(len(counts), bool))
+    assert np.array_equal(full["ell"].to_numpy(), same["ell"].to_numpy())
+    fit = np.arange(len(counts)) < 2000
+    part, _ = depth.depth_factor(counts, pools, fit=fit)
+    # every cell gets a factor from its own counts; the fit cells set the median
+    assert np.isfinite(part["ell"]).all() and np.isclose(np.median(part["ell"].to_numpy()[fit]), 1)
+    assert spearmanr(part["ell"].to_numpy()[~fit], ell[~fit]).statistic > 0.8
+    # a pool without fit cells borrows the other pools' median centers
+    only1 = depth.depth_factor(counts, pools, fit=pools == "1")[1]
+    assert set(only1["pool"]) == {"1", "2"} and only1.loc[only1["pool"] == "2", "filled"].all()
+
+
+def test_floor_background_from_fit_floor_cells():
+    rng = np.random.default_rng(1)
+    n = 4000
+    ct = np.where(np.arange(n) % 2 == 0, "A", "B")           # type A carries the protein, B does not
+    pools = np.where(np.arange(n) % 4 < 2, "1", "2")
+    ell = np.exp(rng.normal(0, 0.3, n))
+    rate = ell * (np.where(pools == "1", 2.0, 4.0) + np.where(ct == "A", 50.0, 0.0))
+    counts = pd.DataFrame({"p": rng.poisson(rate).astype(float)})
+    clr = pd.DataFrame({"p": np.where(ct == "A", 2.0, 0.0)})
+    fit = np.ones(n, bool)
+    est, floor_types, _, filled = depth.floor_background(counts, clr, ct, pools, ell, fit)
+    assert floor_types == {"p": ["B"]} and not filled.to_numpy().any()
+    # the trimmed mean leaves out the highest 5%, so it sits a little under the true background
+    assert 0.75 * 2 < est.loc["1", "p"] < 2 and 0.75 * 4 < est.loc["2", "p"] < 4
+    # a few very high counts move the plain mean, not the trimmed one
+    spiked = counts.copy()
+    spiked.iloc[np.flatnonzero(ct == "B")[:20], 0] = 5000
+    assert abs(depth.floor_background(spiked, clr, ct, pools, ell, fit)[0].loc["1", "p"] - est.loc["1", "p"]) < 0.3
+    # cells outside fit play no part; a pool with too few floor cells takes the other pools' median
+    est3, _, cells3, filled3 = depth.floor_background(counts, clr, ct, pools, ell, ~((pools == "2") & (ct == "B")))
+    assert cells3.loc["2", "p"] == 0 and filled3.loc["2", "p"] and est3.loc["2", "p"] == est3.loc["1", "p"]
+
+
+def test_fixed_background_is_a_buffer_that_saves_and_loads(tmp_path):
+    bg = np.array([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32)
+    m = cvae.CVAE(5, 2, 2, d=2, width=8, dec_width=4, bg_init=bg, fixed_bg=True)
+    assert not [n for n, _ in m.named_parameters() if "bg" in n]
+    assert torch.equal(m.bg(torch.tensor([1, 0])), torch.tensor(bg)[[1, 0]])
+    cvae.save(m, str(tmp_path / "m.pt"))
+    m2, _ = cvae.load(str(tmp_path / "m.pt"))
+    assert m2.fixed_bg and torch.equal(m2.background(), torch.tensor(bg))
+    old = cvae.CVAE(5, 2, 2, d=2, width=8, dec_width=4, bg_init=bg)       # the learned background, as before
+    assert [n for n, _ in old.named_parameters() if "bg" in n] == ["bg_raw"]
+    assert torch.allclose(old.background(), torch.tensor(bg), atol=1e-4)
+
+
 def test_background_center_with_one_mode_or_two():
     """BIC tells a single mode from a background plus clear positives, and both estimates land on the
     background's center; spread out positives in a single mode do not pull it up."""

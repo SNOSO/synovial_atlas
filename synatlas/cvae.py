@@ -10,6 +10,11 @@ on clean CITE-seq). The design is in the README section "Imputation model".
                   it is not learned, so it adds no redundancy with x (s_i stays fixed at 1)
     readout       a_ci ~ NB(ell_c (bg[pool(c), i] + x_i(z)), theta_i), s_i fixed at 1
 
+bg is either fixed (fixed_bg=True: a buffer set before training from the fold's training cells, the way
+ell is; the likelihood cannot set the level of bg against x, since lowering every pool's bg by a
+constant and raising x by it in every cell leaves every expected count unchanged) or learned from a
+starting value (softplus(bg_raw), the design before 2026-10-22, kept so earlier runs load and rerun).
+
 Training maximizes E_q[log NB] - beta KL(q || p) per cell (beta ramps from 0 to 1), or with
 hybrid alpha, alpha times that plus (1 - alpha) log mean_s p(a | z_s) with z_s from the prior
 (Sohn et al. 2015). Stopping and model choice use the inner validation donors' RNA only predictive
@@ -55,10 +60,11 @@ def _block(n_in, width, dropout):
 
 class CVAE(nn.Module):
     def __init__(self, n_genes, n_prot, n_pools, d=16, width=256, dec_width=128, dropout=0.1,
-                 bg_init=None, theta_init=10.0, x_scale=None):
+                 bg_init=None, theta_init=10.0, x_scale=None, fixed_bg=False):
         super().__init__()
         self.config = dict(n_genes=n_genes, n_prot=n_prot, n_pools=n_pools, d=d, width=width,
-                           dec_width=dec_width, dropout=dropout, theta_init=theta_init)
+                           dec_width=dec_width, dropout=dropout, theta_init=theta_init, fixed_bg=fixed_bg)
+        self.fixed_bg = fixed_bg
         self.d = d
         # the RNA network's first layer is kept apart so a slope along one gene touches one column
         self.rna_first = nn.Linear(n_genes, width)
@@ -70,7 +76,10 @@ class CVAE(nn.Module):
         self.decoder = nn.Sequential(nn.Linear(d, dec_width), nn.LayerNorm(dec_width), nn.GELU(),
                                      nn.Linear(dec_width, n_prot))
         bg = torch.ones(n_pools, n_prot) if bg_init is None else torch.as_tensor(bg_init, dtype=torch.float32)
-        self.bg_raw = nn.Parameter(inv_softplus(bg.clamp_min(1e-3)))
+        if fixed_bg:
+            self.register_buffer("bg_fixed", bg.clamp_min(1e-3))
+        else:
+            self.bg_raw = nn.Parameter(inv_softplus(bg.clamp_min(1e-3)))
         self.log_theta = nn.Parameter(torch.full((n_prot,), math.log(theta_init)))
         xs = torch.ones(n_prot) if x_scale is None else torch.as_tensor(x_scale, dtype=torch.float32)
         self.register_buffer("x_scale", xs.clamp_min(1e-3))
@@ -93,8 +102,12 @@ class CVAE(nn.Module):
     def theta(self):
         return torch.exp(self.log_theta)
 
+    def background(self):
+        """The background per pool and protein (counts per unit depth), fixed or learned."""
+        return self.bg_fixed if self.fixed_bg else F.softplus(self.bg_raw)
+
     def bg(self, pool):
-        return F.softplus(self.bg_raw)[pool]
+        return self.background()[pool]
 
     def loglik(self, a, x, ell, pool):
         """Per cell log p(a | x), summed over proteins; x may carry leading draw dimensions."""

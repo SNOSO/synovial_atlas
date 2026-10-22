@@ -73,7 +73,7 @@ def inner_share(fold):
     return v if v is not None else fold["inner"].get("inner_share_negative_own_slope")
 
 
-SETTINGS = ["d", "width", "seed", "lambda_own", "thin_profile", "model_from"]
+SETTINGS = ["d", "width", "seed", "lambda_own", "thin_profile", "model_from", "background"]
 
 
 def choose_setting(selection, tolerance=0.15, n_folds=5):
