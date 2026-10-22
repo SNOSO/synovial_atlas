@@ -225,3 +225,9 @@ On Alpine the scripts write into this folder of the code checkout
   centers net of depth (mean of log1p(count) − log depth over the floor cells), started from (a) and
   iterated with the per cell step until the 99th percentile of the change in log depth falls under 0.01
   or stops falling (at most 10 rounds), scored in the same cells as (a) to (d).
+- 2026-10-22, recorded before (e)'s results: the floor rule stays median CLR 0, per fold (the test, 399
+  pairs from 57 antibodies: median Spearman (a) 0.440, (b) 0.466, (c) 0.465, (d) 0.293; (b) beats (a)
+  in 89% of pairs, (c) beats (a) in 86%, (b) beats (c) in 70%), with CD68 in pool 6 the exception to
+  watch (4.8 to 18.7 across folds, 3.5 to 8.1 with fixed floor types; fold 2 keeps one of its four
+  samples). (e) replaces (b) only if its median Spearman is higher and it beats (b) in at least 60% of
+  the 399 pairs; otherwise (b) and the current per fold inputs stand.
