@@ -230,6 +230,45 @@ def depth_factor_floor(counts, clr, cell_types, pools, fit=None, min_cells=20, m
     return cells, centers, types
 
 
+def depth_factor_floor_adjusted(counts, clr, cell_types, pools, start_ell, fit=None, min_cells=20, min_share=None,
+                                tol=0.01, max_rounds=10):
+    """Depth factor with floor centers taken net of the floor cells' own depth: each center is the mean of
+    log1p(count) - log(l_c) over the antibody's floor cells, so it no longer carries the average depth of
+    whichever types are its floor types (deeper myeloid cells, shallower lymphocytes). Starting from start_ell,
+    the centers and then the per cell step (cell_background) are recomputed until the depth settles: the 99th
+    percentile of the change in log depth between rounds falls under tol, or stops falling (by less than 10% from
+    the round before; a few cells whose per cell step switches keep it near 0.02), at most max_rounds rounds.
+    Returns the cells
+    (ell divided by its median over the fit cells), the centers, the floor types and the rounds."""
+    logc = np.log1p(counts.astype(np.float64))
+    pools = np.asarray(pools).astype(str)
+    fit = np.ones(len(logc), dtype=bool) if fit is None else np.asarray(fit, dtype=bool)
+    types = floor_types(clr, cell_types, fit, min_share)
+    ell = np.asarray(start_ell, dtype=np.float64)
+    ell = ell / np.median(ell[fit])
+    rounds = []
+    for r in range(1, max_rounds + 1):
+        centers = floor_centers(logc.sub(np.log(ell), axis=0), pools, cell_types, types, fit, min_cells)
+        missing = sorted(set(pools) - set(centers["pool"]))
+        if missing:
+            med = centers.groupby("antibody", sort=False).agg(mu1=("mu1", "median"), usable=("usable", "mean"))
+            centers = pd.concat([centers.assign(filled=False)] + [pd.DataFrame(
+                {"pool": p, "antibody": med.index, "mu1": med["mu1"].to_numpy(), "n_floor": 0,
+                 "usable": med["usable"].to_numpy() >= 0.5, "filled": True}) for p in missing], ignore_index=True)
+        cells = cell_background(logc, pools, centers)
+        new = np.exp(cells["mu1"].to_numpy())
+        new = new / np.median(new[fit])
+        change = np.abs(np.log(new / ell))
+        rounds.append({"round": r, "median_change": float(np.median(change)), "q99_change": float(np.quantile(change, 0.99)),
+                       "max_change": float(change.max())})
+        ell = new
+        q = rounds[-1]["q99_change"]
+        if q < tol or (len(rounds) > 1 and q > 0.9 * rounds[-2]["q99_change"]):
+            break
+    cells.insert(0, "ell", ell)
+    return cells, centers, types, rounds
+
+
 def floor_background(counts, clr, cell_types, pools, ell, fit, trim=0.05, min_cells=20, lowest=1e-3, types=None):
     """Fixed background per pool and antibody, from the fit cells only. An antibody's floor types are
     the cell types in which most fit cells sit at the CLR floor (median CLR 0); its background in a pool

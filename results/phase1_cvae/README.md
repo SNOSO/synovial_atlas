@@ -219,3 +219,9 @@ On Alpine the scripts write into this folder of the code checkout
   scored in its 60% rule floor cells, per pool with at least 20 cells, by the Spearman between the depth
   factor and its count. Reported: each method's median over (antibody, pool) pairs, and the share of
   pairs where (b) and (c) beat (a). The floor rule is chosen after it; nothing is submitted until then.
+- 2026-10-22, added after (a) to (d) had run, before their results were read: the depth offset check
+  (per antibody and pool, the mean log old depth factor over the floor cells; range across antibodies
+  0.25 to 0.54 within pools, over 0.1 in all 7) and so, by the rule set with it, method (e): floor
+  centers net of depth (mean of log1p(count) − log depth over the floor cells), started from (a) and
+  iterated with the per cell step until the 99th percentile of the change in log depth falls under 0.01
+  or stops falling (at most 10 rounds), scored in the same cells as (a) to (d).

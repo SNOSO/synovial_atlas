@@ -1,0 +1,400 @@
+antibody,pool,cells,floor_types,mean_log_old_depth
+CD107a/LAMP1,1,37915,B cell; NK; T cell,-0.0753368300579231
+CD107a/LAMP1,2,1284,B cell; NK; T cell,-0.007096664238937511
+CD107a/LAMP1,3,21528,B cell; NK; T cell,0.018139417200564032
+CD107a/LAMP1,4,10076,B cell; NK; T cell,-0.07941947298525126
+CD107a/LAMP1,5,35836,B cell; NK; T cell,-0.0690216782158476
+CD107a/LAMP1,6,10275,B cell; NK; T cell,-0.12731768077005295
+CD107a/LAMP1,7,16318,B cell; NK; T cell,0.006087581310808017
+CD112/Nectin-2,1,74502,B cell; Fibroblast; Myeloid; NK; T cell,0.009783535182581158
+CD112/Nectin-2,2,3457,B cell; Fibroblast; Myeloid; NK; T cell,0.047390155651477646
+CD112/Nectin-2,3,45763,B cell; Fibroblast; Myeloid; NK; T cell,0.04334335350292401
+CD112/Nectin-2,4,19991,B cell; Fibroblast; Myeloid; NK; T cell,0.11819044956387822
+CD112/Nectin-2,5,96044,B cell; Fibroblast; Myeloid; NK; T cell,0.06708988899447678
+CD112/Nectin-2,6,18180,B cell; Fibroblast; Myeloid; NK; T cell,-0.027845855158037395
+CD112/Nectin-2,7,31031,B cell; Fibroblast; Myeloid; NK; T cell,0.03238760507362704
+CD119/IFN-gamma-R-alpha-chain,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD119/IFN-gamma-R-alpha-chain,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD119/IFN-gamma-R-alpha-chain,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD119/IFN-gamma-R-alpha-chain,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD119/IFN-gamma-R-alpha-chain,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD119/IFN-gamma-R-alpha-chain,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD119/IFN-gamma-R-alpha-chain,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD11b,1,61525,B cell; Endothelial; Fibroblast; T cell,-0.05362724766991591
+CD11b,2,2404,B cell; Endothelial; Fibroblast; T cell,-0.04144551436375735
+CD11b,3,33004,B cell; Endothelial; Fibroblast; T cell,-0.023839016828744494
+CD11b,4,17066,B cell; Endothelial; Fibroblast; T cell,0.037344294361964125
+CD11b,5,73559,B cell; Endothelial; Fibroblast; T cell,-0.029110077469721822
+CD11b,6,16709,B cell; Endothelial; Fibroblast; T cell,-0.04367043630687354
+CD11b,7,25068,B cell; Endothelial; Fibroblast; T cell,-0.0362627823735785
+CD11c,1,61525,B cell; Endothelial; Fibroblast; T cell,-0.05362724766991591
+CD11c,2,2404,B cell; Endothelial; Fibroblast; T cell,-0.04144551436375735
+CD11c,3,33004,B cell; Endothelial; Fibroblast; T cell,-0.023839016828744494
+CD11c,4,17066,B cell; Endothelial; Fibroblast; T cell,0.037344294361964125
+CD11c,5,73559,B cell; Endothelial; Fibroblast; T cell,-0.029110077469721822
+CD11c,6,16709,B cell; Endothelial; Fibroblast; T cell,-0.04367043630687354
+CD11c,7,25068,B cell; Endothelial; Fibroblast; T cell,-0.0362627823735785
+CD127/IL-7R-alpha,1,50939,B cell; Endothelial; Fibroblast; Myeloid; NK,0.04037497045786733
+CD127/IL-7R-alpha,2,3006,B cell; Endothelial; Fibroblast; Myeloid; NK,0.053836201408441246
+CD127/IL-7R-alpha,3,33369,B cell; Endothelial; Fibroblast; Myeloid; NK,0.045357605337231134
+CD127/IL-7R-alpha,4,16236,B cell; Endothelial; Fibroblast; Myeloid; NK,0.23730202355621338
+CD127/IL-7R-alpha,5,83799,B cell; Endothelial; Fibroblast; Myeloid; NK,0.09881613682989142
+CD127/IL-7R-alpha,6,10592,B cell; Endothelial; Fibroblast; Myeloid; NK,0.050242311224835155
+CD127/IL-7R-alpha,7,22024,B cell; Endothelial; Fibroblast; Myeloid; NK,0.02649861373674488
+CD140a/PDGFR-alpha,1,14612,Myeloid,0.2727109465298974
+CD140a/PDGFR-alpha,2,1453,Myeloid,0.17785472774841693
+CD140a/PDGFR-alpha,3,13294,Myeloid,0.20819660439066073
+CD140a/PDGFR-alpha,4,5841,Myeloid,0.4632248533604292
+CD140a/PDGFR-alpha,5,30951,Myeloid,0.289635928150502
+CD140a/PDGFR-alpha,6,1709,Myeloid,0.22297906297093598
+CD140a/PDGFR-alpha,7,8321,Myeloid,0.2113504353369375
+CD141/Thrombomodulin,1,37915,B cell; NK; T cell,-0.0753368300579231
+CD141/Thrombomodulin,2,1284,B cell; NK; T cell,-0.007096664238937511
+CD141/Thrombomodulin,3,21528,B cell; NK; T cell,0.018139417200564032
+CD141/Thrombomodulin,4,10076,B cell; NK; T cell,-0.07941947298525126
+CD141/Thrombomodulin,5,35836,B cell; NK; T cell,-0.0690216782158476
+CD141/Thrombomodulin,6,10275,B cell; NK; T cell,-0.12731768077005295
+CD141/Thrombomodulin,7,16318,B cell; NK; T cell,0.006087581310808017
+CD144/VE-Cadherin,1,74502,B cell; Fibroblast; Myeloid; NK; T cell,0.009783535182581158
+CD144/VE-Cadherin,2,3457,B cell; Fibroblast; Myeloid; NK; T cell,0.047390155651477646
+CD144/VE-Cadherin,3,45763,B cell; Fibroblast; Myeloid; NK; T cell,0.04334335350292401
+CD144/VE-Cadherin,4,19991,B cell; Fibroblast; Myeloid; NK; T cell,0.11819044956387822
+CD144/VE-Cadherin,5,96044,B cell; Fibroblast; Myeloid; NK; T cell,0.06708988899447678
+CD144/VE-Cadherin,6,18180,B cell; Fibroblast; Myeloid; NK; T cell,-0.027845855158037395
+CD144/VE-Cadherin,7,31031,B cell; Fibroblast; Myeloid; NK; T cell,0.03238760507362704
+CD146,1,74502,B cell; Fibroblast; Myeloid; NK; T cell,0.009783535182581158
+CD146,2,3457,B cell; Fibroblast; Myeloid; NK; T cell,0.047390155651477646
+CD146,3,45763,B cell; Fibroblast; Myeloid; NK; T cell,0.04334335350292401
+CD146,4,19991,B cell; Fibroblast; Myeloid; NK; T cell,0.11819044956387822
+CD146,5,96044,B cell; Fibroblast; Myeloid; NK; T cell,0.06708988899447678
+CD146,6,18180,B cell; Fibroblast; Myeloid; NK; T cell,-0.027845855158037395
+CD146,7,31031,B cell; Fibroblast; Myeloid; NK; T cell,0.03238760507362704
+CD14,1,39550,B cell; Endothelial; T cell,-0.07332118614451405
+CD14,2,1684,B cell; Endothelial; T cell,-0.008403789834903147
+CD14,3,22063,B cell; Endothelial; T cell,0.017584473303403514
+CD14,4,12992,B cell; Endothelial; T cell,0.013857620768832042
+CD14,5,44302,B cell; Endothelial; T cell,-0.04726262325713793
+CD14,6,10513,B cell; Endothelial; T cell,-0.10944255919084894
+CD14,7,18676,B cell; Endothelial; T cell,-0.003002306559871722
+CD155/PVR,1,74502,B cell; Fibroblast; Myeloid; NK; T cell,0.009783535182581158
+CD155/PVR,2,3457,B cell; Fibroblast; Myeloid; NK; T cell,0.047390155651477646
+CD155/PVR,3,45763,B cell; Fibroblast; Myeloid; NK; T cell,0.04334335350292401
+CD155/PVR,4,19991,B cell; Fibroblast; Myeloid; NK; T cell,0.11819044956387822
+CD155/PVR,5,96044,B cell; Fibroblast; Myeloid; NK; T cell,0.06708988899447678
+CD155/PVR,6,18180,B cell; Fibroblast; Myeloid; NK; T cell,-0.027845855158037395
+CD155/PVR,7,31031,B cell; Fibroblast; Myeloid; NK; T cell,0.03238760507362704
+CD161,1,76137,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.009002665429466431
+CD161,2,3857,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.04116875885091448
+CD161,3,46298,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.042787652757215446
+CD161,4,22907,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.1459385382660124
+CD161,5,104510,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.06528766073668472
+CD161,6,18418,B cell; Endothelial; Fibroblast; Myeloid; T cell,-0.018928119319916413
+CD161,7,33389,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.0254458517445204
+CD163,1,63541,B cell; Endothelial; Fibroblast; NK; T cell,-0.05519088610057987
+CD163,2,2533,B cell; Endothelial; Fibroblast; NK; T cell,-0.03850484778324767
+CD163,3,34642,B cell; Endothelial; Fibroblast; NK; T cell,-0.02636139507168931
+CD163,4,17492,B cell; Endothelial; Fibroblast; NK; T cell,0.03671027893314532
+CD163,5,75766,B cell; Endothelial; Fibroblast; NK; T cell,-0.03054106303521913
+CD163,6,17295,B cell; Endothelial; Fibroblast; NK; T cell,-0.04877645746002493
+CD163,7,26561,B cell; Endothelial; Fibroblast; NK; T cell,-0.037235911683603705
+CD16,1,76137,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.009002665429466431
+CD16,2,3857,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.04116875885091448
+CD16,3,46298,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.042787652757215446
+CD16,4,22907,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.1459385382660124
+CD16,5,104510,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.06528766073668472
+CD16,6,18418,B cell; Endothelial; Fibroblast; Myeloid; T cell,-0.018928119319916413
+CD16,7,33389,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.0254458517445204
+CD192/CCR2,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD192/CCR2,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD192/CCR2,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD192/CCR2,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD192/CCR2,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD192/CCR2,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD192/CCR2,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD195/CCR5,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD195/CCR5,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD195/CCR5,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD195/CCR5,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD195/CCR5,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD195/CCR5,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD195/CCR5,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD196/CCR6,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD196/CCR6,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD196/CCR6,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD196/CCR6,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD196/CCR6,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD196/CCR6,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD196/CCR6,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD19,1,69468,Endothelial; Fibroblast; Myeloid; NK; T cell,0.022286579786712047
+CD19,2,3811,Endothelial; Fibroblast; Myeloid; NK; T cell,0.04491288704053913
+CD19,3,42613,Endothelial; Fibroblast; Myeloid; NK; T cell,0.03939259331055265
+CD19,4,20780,Endothelial; Fibroblast; Myeloid; NK; T cell,0.17554757276283442
+CD19,5,96006,Endothelial; Fibroblast; Myeloid; NK; T cell,0.0762576951182577
+CD19,6,17727,Endothelial; Fibroblast; Myeloid; NK; T cell,-0.014831168748707864
+CD19,7,32915,Endothelial; Fibroblast; Myeloid; NK; T cell,0.023585526415486925
+CD1c,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD1c,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD1c,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD1c,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD1c,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD1c,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD1c,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD206/MMR,1,63541,B cell; Endothelial; Fibroblast; NK; T cell,-0.05519088610057987
+CD206/MMR,2,2533,B cell; Endothelial; Fibroblast; NK; T cell,-0.03850484778324767
+CD206/MMR,3,34642,B cell; Endothelial; Fibroblast; NK; T cell,-0.02636139507168931
+CD206/MMR,4,17492,B cell; Endothelial; Fibroblast; NK; T cell,0.03671027893314532
+CD206/MMR,5,75766,B cell; Endothelial; Fibroblast; NK; T cell,-0.03054106303521913
+CD206/MMR,6,17295,B cell; Endothelial; Fibroblast; NK; T cell,-0.04877645746002493
+CD206/MMR,7,26561,B cell; Endothelial; Fibroblast; NK; T cell,-0.037235911683603705
+CD209/DC-SIGN,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD209/DC-SIGN,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD209/DC-SIGN,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD209/DC-SIGN,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD209/DC-SIGN,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD209/DC-SIGN,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD209/DC-SIGN,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD20,1,69468,Endothelial; Fibroblast; Myeloid; NK; T cell,0.022286579786712047
+CD20,2,3811,Endothelial; Fibroblast; Myeloid; NK; T cell,0.04491288704053913
+CD20,3,42613,Endothelial; Fibroblast; Myeloid; NK; T cell,0.03939259331055265
+CD20,4,20780,Endothelial; Fibroblast; Myeloid; NK; T cell,0.17554757276283442
+CD20,5,96006,Endothelial; Fibroblast; Myeloid; NK; T cell,0.0762576951182577
+CD20,6,17727,Endothelial; Fibroblast; Myeloid; NK; T cell,-0.014831168748707864
+CD20,7,32915,Endothelial; Fibroblast; Myeloid; NK; T cell,0.023585526415486925
+CD21,1,69468,Endothelial; Fibroblast; Myeloid; NK; T cell,0.022286579786712047
+CD21,2,3811,Endothelial; Fibroblast; Myeloid; NK; T cell,0.04491288704053913
+CD21,3,42613,Endothelial; Fibroblast; Myeloid; NK; T cell,0.03939259331055265
+CD21,4,20780,Endothelial; Fibroblast; Myeloid; NK; T cell,0.17554757276283442
+CD21,5,96006,Endothelial; Fibroblast; Myeloid; NK; T cell,0.0762576951182577
+CD21,6,17727,Endothelial; Fibroblast; Myeloid; NK; T cell,-0.014831168748707864
+CD21,7,32915,Endothelial; Fibroblast; Myeloid; NK; T cell,0.023585526415486925
+CD226/DNAM-1(11A8),1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD226/DNAM-1(11A8),2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD226/DNAM-1(11A8),3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD226/DNAM-1(11A8),4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD226/DNAM-1(11A8),5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD226/DNAM-1(11A8),6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD226/DNAM-1(11A8),7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD24,1,14612,Myeloid,0.2727109465298974
+CD24,2,1453,Myeloid,0.17785472774841693
+CD24,3,13294,Myeloid,0.20819660439066073
+CD24,4,5841,Myeloid,0.4632248533604292
+CD24,5,30951,Myeloid,0.289635928150502
+CD24,6,1709,Myeloid,0.22297906297093598
+CD24,7,8321,Myeloid,0.2113504353369375
+CD273/B7-DC/PD-L2,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD273/B7-DC/PD-L2,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD273/B7-DC/PD-L2,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD273/B7-DC/PD-L2,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD273/B7-DC/PD-L2,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD273/B7-DC/PD-L2,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD273/B7-DC/PD-L2,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD274/B7-H1/PD-L1,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD274/B7-H1/PD-L1,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD274/B7-H1/PD-L1,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD274/B7-H1/PD-L1,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD274/B7-H1/PD-L1,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD274/B7-H1/PD-L1,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD274/B7-H1/PD-L1,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD278/ICOS,1,50939,B cell; Endothelial; Fibroblast; Myeloid; NK,0.04037497045786733
+CD278/ICOS,2,3006,B cell; Endothelial; Fibroblast; Myeloid; NK,0.053836201408441246
+CD278/ICOS,3,33369,B cell; Endothelial; Fibroblast; Myeloid; NK,0.045357605337231134
+CD278/ICOS,4,16236,B cell; Endothelial; Fibroblast; Myeloid; NK,0.23730202355621338
+CD278/ICOS,5,83799,B cell; Endothelial; Fibroblast; Myeloid; NK,0.09881613682989142
+CD278/ICOS,6,10592,B cell; Endothelial; Fibroblast; Myeloid; NK,0.050242311224835155
+CD278/ICOS,7,22024,B cell; Endothelial; Fibroblast; Myeloid; NK,0.02649861373674488
+CD279/PD-1,1,50939,B cell; Endothelial; Fibroblast; Myeloid; NK,0.04037497045786733
+CD279/PD-1,2,3006,B cell; Endothelial; Fibroblast; Myeloid; NK,0.053836201408441246
+CD279/PD-1,3,33369,B cell; Endothelial; Fibroblast; Myeloid; NK,0.045357605337231134
+CD279/PD-1,4,16236,B cell; Endothelial; Fibroblast; Myeloid; NK,0.23730202355621338
+CD279/PD-1,5,83799,B cell; Endothelial; Fibroblast; Myeloid; NK,0.09881613682989142
+CD279/PD-1,6,10592,B cell; Endothelial; Fibroblast; Myeloid; NK,0.050242311224835155
+CD279/PD-1,7,22024,B cell; Endothelial; Fibroblast; Myeloid; NK,0.02649861373674488
+CD27(LG.3A10),1,18263,Endothelial; Myeloid,0.20445313855884115
+CD27(LG.3A10),2,1982,Endothelial; Myeloid,0.128902770592722
+CD27(LG.3A10),3,15467,Endothelial; Myeloid,0.1706082616610277
+CD27(LG.3A10),4,9183,Endothelial; Myeloid,0.40191480549097486
+CD27(LG.3A10),5,41624,Endothelial; Myeloid,0.22034133538007958
+CD27(LG.3A10),6,2533,Endothelial; Myeloid,0.16770282362283762
+CD27(LG.3A10),7,12172,Endothelial; Myeloid,0.12514386473951655
+CD304/Neuropilin-1,1,74502,B cell; Fibroblast; Myeloid; NK; T cell,0.009783535182581158
+CD304/Neuropilin-1,2,3457,B cell; Fibroblast; Myeloid; NK; T cell,0.047390155651477646
+CD304/Neuropilin-1,3,45763,B cell; Fibroblast; Myeloid; NK; T cell,0.04334335350292401
+CD304/Neuropilin-1,4,19991,B cell; Fibroblast; Myeloid; NK; T cell,0.11819044956387822
+CD304/Neuropilin-1,5,96044,B cell; Fibroblast; Myeloid; NK; T cell,0.06708988899447678
+CD304/Neuropilin-1,6,18180,B cell; Fibroblast; Myeloid; NK; T cell,-0.027845855158037395
+CD304/Neuropilin-1,7,31031,B cell; Fibroblast; Myeloid; NK; T cell,0.03238760507362704
+CD309/VEGFR2,1,78153,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.006115801785957233
+CD309/VEGFR2,2,3986,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.040363808325008396
+CD309/VEGFR2,3,47936,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.03868813022980605
+CD309/VEGFR2,4,23333,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.14348058833312666
+CD309/VEGFR2,5,106717,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.062319475156345984
+CD309/VEGFR2,6,19004,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,-0.024337908501041967
+CD309/VEGFR2,7,34882,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,0.022063640909651377
+CD314/NKG2D,1,48923,B cell; Endothelial; Fibroblast; Myeloid,0.04627942483042074
+CD314/NKG2D,2,2877,B cell; Endothelial; Fibroblast; Myeloid,0.05551942451799376
+CD314/NKG2D,3,31731,B cell; Endothelial; Fibroblast; Myeloid,0.051683415875819975
+CD314/NKG2D,4,15810,B cell; Endothelial; Fibroblast; Myeloid,0.2433913461696004
+CD314/NKG2D,5,81592,B cell; Endothelial; Fibroblast; Myeloid,0.1036052485971568
+CD314/NKG2D,6,10006,B cell; Endothelial; Fibroblast; Myeloid,0.06456786648141465
+CD314/NKG2D,7,20531,B cell; Endothelial; Fibroblast; Myeloid,0.03232151822246367
+CD31,1,59890,B cell; Fibroblast; NK; T cell,-0.05436566058644515
+CD31,2,2004,B cell; Fibroblast; NK; T cell,-0.04720316932699179
+CD31,3,32469,B cell; Fibroblast; NK; T cell,-0.024153616446922675
+CD31,4,14150,B cell; Fibroblast; NK; T cell,-0.024236826236521392
+CD31,5,65093,B cell; Fibroblast; NK; T cell,-0.03872828589250238
+CD31,6,16471,B cell; Fibroblast; NK; T cell,-0.05387097719570452
+CD31,7,22710,B cell; Fibroblast; NK; T cell,-0.033184817234651526
+CD34,1,52527,B cell; Myeloid; NK; T cell,0.021483359777803922
+CD34,2,2737,B cell; Myeloid; NK; T cell,0.09108907655668762
+CD34,3,34822,B cell; Myeloid; NK; T cell,0.09069757717141998
+CD34,4,15917,B cell; Myeloid; NK; T cell,0.11971261912916226
+CD34,5,66787,B cell; Myeloid; NK; T cell,0.09719048245381692
+CD34,6,11984,B cell; Myeloid; NK; T cell,-0.07736297991446633
+CD34,7,24639,B cell; Myeloid; NK; T cell,0.07540826024872854
+CD38(HIT2),1,52840,Endothelial; Fibroblast; T cell,-0.04218736838088907
+CD38(HIT2),2,2229,Endothelial; Fibroblast; T cell,-0.04009068820209129
+CD38(HIT2),3,27681,Endothelial; Fibroblast; T cell,-0.03477838746321614
+CD38(HIT2),4,14513,Endothelial; Fibroblast; T cell,0.06458786756812057
+CD38(HIT2),5,62848,Endothelial; Fibroblast; T cell,-0.02340025683126901
+CD38(HIT2),6,15432,Endothelial; Fibroblast; T cell,-0.03434965237857002
+CD38(HIT2),7,23101,Endothelial; Fibroblast; T cell,-0.03906072242697602
+CD3,1,50939,B cell; Endothelial; Fibroblast; Myeloid; NK,0.04037497045786733
+CD3,2,3006,B cell; Endothelial; Fibroblast; Myeloid; NK,0.053836201408441246
+CD3,3,33369,B cell; Endothelial; Fibroblast; Myeloid; NK,0.045357605337231134
+CD3,4,16236,B cell; Endothelial; Fibroblast; Myeloid; NK,0.23730202355621338
+CD3,5,83799,B cell; Endothelial; Fibroblast; Myeloid; NK,0.09881613682989142
+CD3,6,10592,B cell; Endothelial; Fibroblast; Myeloid; NK,0.050242311224835155
+CD3,7,22024,B cell; Endothelial; Fibroblast; Myeloid; NK,0.02649861373674488
+CD44,1,3651,Endothelial,-0.06872765850308013
+CD44,2,529,Endothelial,-0.005553172218666948
+CD44,3,2173,Endothelial,-0.059350057827118455
+CD44,4,3342,Endothelial,0.2947598115934637
+CD44,5,10673,Endothelial,0.019391561105054314
+CD44,6,824,Endothelial,0.05305829322732783
+CD44,7,3851,Endothelial,-0.06112590257835928
+CD45(2D1),1,25626,Endothelial; Fibroblast,-0.025383914074408428
+CD45(2D1),2,1249,Endothelial; Fibroblast,-0.0707931645733952
+CD45(2D1),3,13114,Endothelial; Fibroblast,-0.09941412395662674
+CD45(2D1),4,7416,Endothelial; Fibroblast,0.19449390626995275
+CD45(2D1),5,39930,Endothelial; Fibroblast,0.0039941567397120395
+CD45(2D1),6,7020,Endothelial; Fibroblast,0.06618238435059302
+CD45(2D1),7,10243,Endothelial; Fibroblast,-0.10625404686692994
+CD45RA,1,45477,Endothelial; Myeloid; T cell,0.04739176520713169
+CD45RA,2,2962,Endothelial; Myeloid; T cell,0.08593646518044704
+CD45RA,3,30034,Endothelial; Myeloid; T cell,0.09921469871842022
+CD45RA,4,16280,Endothelial; Myeloid; T cell,0.19568676731829157
+CD45RA,5,64542,Endothelial; Myeloid; T cell,0.11684394229977589
+CD45RA,6,10945,Endothelial; Myeloid; T cell,-0.05206879135775313
+CD45RA,7,25030,Endothelial; Myeloid; T cell,0.0682888363916015
+CD45RO,1,36327,B cell; Endothelial; Fibroblast; NK,-0.05307874942994351
+CD45RO,2,1553,B cell; Endothelial; Fibroblast; NK,-0.06219658595278523
+CD45RO,3,20075,B cell; Endothelial; Fibroblast; NK,-0.06247709719907239
+CD45RO,4,10395,B cell; Endothelial; Fibroblast; NK,0.11035490966622546
+CD45RO,5,52848,B cell; Endothelial; Fibroblast; NK,-0.012939527739519296
+CD45RO,6,8883,B cell; Endothelial; Fibroblast; NK,0.01700949475133675
+CD45RO,7,13703,B cell; Endothelial; Fibroblast; NK,-0.08575067529012538
+CD4,1,50939,B cell; Endothelial; Fibroblast; Myeloid; NK,0.04037497045786733
+CD4,2,3006,B cell; Endothelial; Fibroblast; Myeloid; NK,0.053836201408441246
+CD4,3,33369,B cell; Endothelial; Fibroblast; Myeloid; NK,0.045357605337231134
+CD4,4,16236,B cell; Endothelial; Fibroblast; Myeloid; NK,0.23730202355621338
+CD4,5,83799,B cell; Endothelial; Fibroblast; Myeloid; NK,0.09881613682989142
+CD4,6,10592,B cell; Endothelial; Fibroblast; Myeloid; NK,0.050242311224835155
+CD4,7,22024,B cell; Endothelial; Fibroblast; Myeloid; NK,0.02649861373674488
+CD55,1,29230,NK; T cell,-0.06110708327063832
+CD55,2,1109,NK; T cell,0.0010466687513213924
+CD55,3,16205,NK; T cell,0.013242069826617683
+CD55,4,7523,NK; T cell,-0.06648738739393027
+CD55,5,25125,NK; T cell,-0.07175371197132108
+CD55,6,8998,NK; T cell,-0.12320334353932393
+CD55,7,14351,NK; T cell,0.007388393253784271
+CD56/NCAM,1,76137,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.009002665429466431
+CD56/NCAM,2,3857,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.04116875885091448
+CD56/NCAM,3,46298,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.042787652757215446
+CD56/NCAM,4,22907,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.1459385382660124
+CD56/NCAM,5,104510,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.06528766073668472
+CD56/NCAM,6,18418,B cell; Endothelial; Fibroblast; Myeloid; T cell,-0.018928119319916413
+CD56/NCAM,7,33389,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.0254458517445204
+CD64,1,63541,B cell; Endothelial; Fibroblast; NK; T cell,-0.05519088610057987
+CD64,2,2533,B cell; Endothelial; Fibroblast; NK; T cell,-0.03850484778324767
+CD64,3,34642,B cell; Endothelial; Fibroblast; NK; T cell,-0.02636139507168931
+CD64,4,17492,B cell; Endothelial; Fibroblast; NK; T cell,0.03671027893314532
+CD64,5,75766,B cell; Endothelial; Fibroblast; NK; T cell,-0.03054106303521913
+CD64,6,17295,B cell; Endothelial; Fibroblast; NK; T cell,-0.04877645746002493
+CD64,7,26561,B cell; Endothelial; Fibroblast; NK; T cell,-0.037235911683603705
+CD68,1,63541,B cell; Endothelial; Fibroblast; NK; T cell,-0.05519088610057987
+CD68,2,2533,B cell; Endothelial; Fibroblast; NK; T cell,-0.03850484778324767
+CD68,3,34642,B cell; Endothelial; Fibroblast; NK; T cell,-0.02636139507168931
+CD68,4,17492,B cell; Endothelial; Fibroblast; NK; T cell,0.03671027893314532
+CD68,5,75766,B cell; Endothelial; Fibroblast; NK; T cell,-0.03054106303521913
+CD68,6,17295,B cell; Endothelial; Fibroblast; NK; T cell,-0.04877645746002493
+CD68,7,26561,B cell; Endothelial; Fibroblast; NK; T cell,-0.037235911683603705
+CD69,1,40238,Endothelial; Fibroblast; Myeloid,0.08286605121089693
+CD69,2,2702,Endothelial; Fibroblast; Myeloid,0.06291719351083612
+CD69,3,26408,Endothelial; Fibroblast; Myeloid,0.055439595471154235
+CD69,4,13257,Endothelial; Fibroblast; Myeloid,0.312896068294202
+CD69,5,70881,Endothelial; Fibroblast; Myeloid,0.12872290586762167
+CD69,6,8729,Endothelial; Fibroblast; Myeloid,0.09688069157503637
+CD69,7,18564,Endothelial; Fibroblast; Myeloid,0.036106807281873196
+CD86,1,63541,B cell; Endothelial; Fibroblast; NK; T cell,-0.05519088610057987
+CD86,2,2533,B cell; Endothelial; Fibroblast; NK; T cell,-0.03850484778324767
+CD86,3,34642,B cell; Endothelial; Fibroblast; NK; T cell,-0.02636139507168931
+CD86,4,17492,B cell; Endothelial; Fibroblast; NK; T cell,0.03671027893314532
+CD86,5,75766,B cell; Endothelial; Fibroblast; NK; T cell,-0.03054106303521913
+CD86,6,17295,B cell; Endothelial; Fibroblast; NK; T cell,-0.04877645746002493
+CD86,7,26561,B cell; Endothelial; Fibroblast; NK; T cell,-0.037235911683603705
+CD8a,1,50939,B cell; Endothelial; Fibroblast; Myeloid; NK,0.04037497045786733
+CD8a,2,3006,B cell; Endothelial; Fibroblast; Myeloid; NK,0.053836201408441246
+CD8a,3,33369,B cell; Endothelial; Fibroblast; Myeloid; NK,0.045357605337231134
+CD8a,4,16236,B cell; Endothelial; Fibroblast; Myeloid; NK,0.23730202355621338
+CD8a,5,83799,B cell; Endothelial; Fibroblast; Myeloid; NK,0.09881613682989142
+CD8a,6,10592,B cell; Endothelial; Fibroblast; Myeloid; NK,0.050242311224835155
+CD8a,7,22024,B cell; Endothelial; Fibroblast; Myeloid; NK,0.02649861373674488
+CD90/THY1,1,52527,B cell; Myeloid; NK; T cell,0.021483359777803922
+CD90/THY1,2,2737,B cell; Myeloid; NK; T cell,0.09108907655668762
+CD90/THY1,3,34822,B cell; Myeloid; NK; T cell,0.09069757717141998
+CD90/THY1,4,15917,B cell; Myeloid; NK; T cell,0.11971261912916226
+CD90/THY1,5,66787,B cell; Myeloid; NK; T cell,0.09719048245381692
+CD90/THY1,6,11984,B cell; Myeloid; NK; T cell,-0.07736297991446633
+CD90/THY1,7,24639,B cell; Myeloid; NK; T cell,0.07540826024872854
+CX3CR1,1,56178,B cell; Endothelial; Myeloid; NK; T cell,0.015620558899461732
+CX3CR1,2,3266,B cell; Endothelial; Myeloid; NK; T cell,0.07543575457194711
+CX3CR1,3,36995,B cell; Endothelial; Myeloid; NK; T cell,0.08188412911487655
+CX3CR1,4,19259,B cell; Endothelial; Myeloid; NK; T cell,0.15008842873587575
+CX3CR1,5,77460,B cell; Endothelial; Myeloid; NK; T cell,0.08647078341488919
+CX3CR1,6,12808,B cell; Endothelial; Myeloid; NK; T cell,-0.0689723545967869
+CX3CR1,7,28490,B cell; Endothelial; Myeloid; NK; T cell,0.0569529053506199
+EGFR,1,52527,B cell; Myeloid; NK; T cell,0.021483359777803922
+EGFR,2,2737,B cell; Myeloid; NK; T cell,0.09108907655668762
+EGFR,3,34822,B cell; Myeloid; NK; T cell,0.09069757717141998
+EGFR,4,15917,B cell; Myeloid; NK; T cell,0.11971261912916226
+EGFR,5,66787,B cell; Myeloid; NK; T cell,0.09719048245381692
+EGFR,6,11984,B cell; Myeloid; NK; T cell,-0.07736297991446633
+EGFR,7,24639,B cell; Myeloid; NK; T cell,0.07540826024872854
+FR-beta,1,63541,B cell; Endothelial; Fibroblast; NK; T cell,-0.05519088610057987
+FR-beta,2,2533,B cell; Endothelial; Fibroblast; NK; T cell,-0.03850484778324767
+FR-beta,3,34642,B cell; Endothelial; Fibroblast; NK; T cell,-0.02636139507168931
+FR-beta,4,17492,B cell; Endothelial; Fibroblast; NK; T cell,0.03671027893314532
+FR-beta,5,75766,B cell; Endothelial; Fibroblast; NK; T cell,-0.03054106303521913
+FR-beta,6,17295,B cell; Endothelial; Fibroblast; NK; T cell,-0.04877645746002493
+FR-beta,7,26561,B cell; Endothelial; Fibroblast; NK; T cell,-0.037235911683603705
+HLA-DR,1,51205,Fibroblast; NK; T cell,-0.04268574445614302
+HLA-DR,2,1829,Fibroblast; NK; T cell,-0.046102940843783684
+HLA-DR,3,27146,Fibroblast; NK; T cell,-0.035370272024185336
+HLA-DR,4,11597,Fibroblast; NK; T cell,-0.003699672054145332
+HLA-DR,5,54382,Fibroblast; NK; T cell,-0.03402396870907627
+HLA-DR,6,15194,Fibroblast; NK; T cell,-0.045261509848953
+HLA-DR,7,20743,Fibroblast; NK; T cell,-0.036008943722877274
+IgG-Fc,1,76137,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.009002665429466431
+IgG-Fc,2,3857,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.04116875885091448
+IgG-Fc,3,46298,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.042787652757215446
+IgG-Fc,4,22907,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.1459385382660124
+IgG-Fc,5,104510,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.06528766073668472
+IgG-Fc,6,18418,B cell; Endothelial; Fibroblast; Myeloid; T cell,-0.018928119319916413
+IgG-Fc,7,33389,B cell; Endothelial; Fibroblast; Myeloid; T cell,0.0254458517445204
+Podoplanin,1,56178,B cell; Endothelial; Myeloid; NK; T cell,0.015620558899461732
+Podoplanin,2,3266,B cell; Endothelial; Myeloid; NK; T cell,0.07543575457194711
+Podoplanin,3,36995,B cell; Endothelial; Myeloid; NK; T cell,0.08188412911487655
+Podoplanin,4,19259,B cell; Endothelial; Myeloid; NK; T cell,0.15008842873587575
+Podoplanin,5,77460,B cell; Endothelial; Myeloid; NK; T cell,0.08647078341488919
+Podoplanin,6,12808,B cell; Endothelial; Myeloid; NK; T cell,-0.0689723545967869
+Podoplanin,7,28490,B cell; Endothelial; Myeloid; NK; T cell,0.0569529053506199
