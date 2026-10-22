@@ -32,8 +32,9 @@ Writes results/phase1_cvae/pool_background_<run>/: pool_background.csv (per pool
 cells, the data's median count and mean count per unit depth, the starting, learned and expected backgrounds against
 the held out donors' data, and in those held out floor cells the background's mean and the protein value's median
 and mean), steps_by_fold.csv (per fold: the optimizer steps, the most a background could move and the largest
-moves), background_by_fold.csv (per fold, pool and antibody: start, learned and change) and fig_pool_background.png
-and .pdf. Every number it prints comes from the run's trained
+moves), background_by_fold.csv (per fold, pool and antibody: start, learned and change), coverage_by_pool.csv (per
+pool, cell type and antibody, in the held out donors: the share of counts inside the 90% interval and of PITs under
+0.05 and over 0.95, from predictions.h5ad) and fig_pool_background.png and .pdf. Every number it prints comes from the run's trained
 models and predictions (Alpine's); it trains and predicts nothing.
 
     sbatch slurm/pool_background.sbatch --run cvae_d20_w256
@@ -144,7 +145,7 @@ def main():
     start.index = start.index.astype(str)
     start = start.loc[pools, prots].to_numpy()
     pos = pd.Series(np.arange(len(names)), index=names)
-    expected, bg_cell, x_cell = (np.full(A.shape, np.nan) for _ in range(3))
+    expected, bg_cell, x_cell, in90, pit = (np.full(A.shape, np.nan) for _ in range(5))
     held = np.zeros(len(names), dtype=bool)
     logs, steps, by_fold = [], [], []
     models = sorted(glob.glob(os.path.join(args.work, f"{args.scheme}_{args.run}", "fold*", "model.pt")))
@@ -158,6 +159,7 @@ def main():
         i = pos[p.obs_names.astype(str)].to_numpy()
         bg_cell[i], x_cell[i] = bg[pi[i]], p.obsm["cvae"][prots].to_numpy(np.float64)
         expected[i] = bg_cell[i] + x_cell[i]
+        in90[i], pit[i] = p.obsm["cvae_in90"][prots].to_numpy(np.float64), p.obsm["cvae_pit"][prots].to_numpy(np.float64)
         held[i] = True
         g = json.load(open(os.path.join(os.path.dirname(f), "gap.json")))
         size, lr = ck["args"]["batch_size"], ck["args"]["lr"]
@@ -224,6 +226,14 @@ def main():
                       "held_out_x_mean": x_mean.ravel()})
     t.to_csv(os.path.join(out, "pool_background.csv"), index=False)
     steps.to_csv(os.path.join(out, "steps_by_fold.csv"), index=False)
+    cov = []
+    for (k, c), d in pd.DataFrame({"pool": pool[held], "cell_type": ct[held]}).groupby(["pool", "cell_type"]):
+        r = held.nonzero()[0][d.index.to_numpy()]
+        cov.append(pd.DataFrame({"pool": k, "cell_type": c, "antibody": prots, "cells": len(r),
+                                 "coverage90": in90[r].mean(0), "pit_under_005": (pit[r] < 0.05).mean(0),
+                                 "pit_over_095": (pit[r] > 0.95).mean(0)}))
+    cov = pd.concat(cov, ignore_index=True)
+    cov.to_csv(os.path.join(out, "coverage_by_pool.csv"), index=False)
     by_fold.to_csv(os.path.join(out, "background_by_fold.csv"), index=False)
     print(f"floor cells: the types with median CLR 0 for each antibody; held out cells with a prediction: {held.sum()}")
     print(f"highest over lowest pool, mean count per unit depth: median {np.median(fold_range):.2f}x "
@@ -237,6 +247,16 @@ def main():
           f"data: Spearman {rho:.3f} ({rho_no44:.3f} without CD44)")
     print("CD44, model over data by pool: " + ", ".join(f"{k} {v:.1f}x" for k, v in zip(pools, ratio[:, j44]))
           + "; starting background: " + ", ".join(f"{k} {v:.0f}" for k, v in zip(pools, start[:, j44])))
+    c44 = cov[cov.antibody == "CD44"].assign(bad=lambda d: d.pool.isin(np.array(pools)[ratio[:, j44] > 3]))
+    c44 = c44.groupby(["cell_type", "bad"]).apply(lambda d: pd.Series({
+        "coverage90": np.average(d.coverage90, weights=d.cells), "pit_under_005": np.average(d.pit_under_005,
+                                                                                              weights=d.cells)}))
+    parts = []
+    for c in sorted(set(ct)):
+        hi, rest = c44.loc[(c, True)], c44.loc[(c, False)]
+        parts.append(f"{c} {hi.coverage90:.2f} ({hi.pit_under_005:.2f}) against {rest.coverage90:.2f}")
+    print("CD44 in the held out donors, pools where the model expects over 3x the data against the others: coverage "
+          "(PIT under 0.05) " + "; ".join(parts))
     zero = start <= 1e-3                                       # the model clamps starts to at least 1e-3
     low = learned < 0.1 * data
     print(f"(pool, antibody) pairs that started at or below 1e-3: {int(zero.sum())} ("
