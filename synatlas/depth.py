@@ -172,13 +172,18 @@ def pool_order(pools):
     return sorted({str(p) for p in pools}, key=lambda s: (not s.isdigit(), int(s) if s.isdigit() else 0, s))
 
 
-def floor_types(clr, cell_types, fit):
+def floor_types(clr, cell_types, fit, min_share=None):
     """Per antibody, its floor types: the cell types in which most fit cells sit at the CLR floor (median
-    CLR 0). clr: cells x antibodies DataFrame."""
+    CLR 0), or, with min_share, those with at least that share of their fit cells at CLR 0. clr: cells x
+    antibodies DataFrame."""
     ct = np.asarray(cell_types).astype(str)
     fit = np.asarray(fit, dtype=bool)
-    med = pd.DataFrame(clr.to_numpy(dtype=np.float64)[fit], columns=clr.columns).groupby(ct[fit]).median()
-    return {ab: sorted(med.index[med[ab] == 0]) for ab in clr.columns}
+    x = pd.DataFrame(clr.to_numpy(dtype=np.float64)[fit], columns=clr.columns)
+    if min_share is None:
+        med = x.groupby(ct[fit]).median()
+        return {ab: sorted(med.index[med[ab] == 0]) for ab in clr.columns}
+    share = (x == 0).groupby(ct[fit]).mean()
+    return {ab: sorted(share.index[share[ab] >= min_share]) for ab in clr.columns}
 
 
 def floor_centers(logc, pools, cell_types, types, fit, min_cells=20):
@@ -201,16 +206,17 @@ def floor_centers(logc, pools, cell_types, types, fit, min_cells=20):
     return pd.DataFrame(rows)
 
 
-def depth_factor_floor(counts, clr, cell_types, pools, fit=None, min_cells=20):
+def depth_factor_floor(counts, clr, cell_types, pools, fit=None, min_cells=20, min_share=None):
     """Depth factor l_c with the negative centers taken from the floor cells (floor_centers) instead of a
     mixture; the per cell step is the same as depth_factor's (cell_background), and l_c = exp(mu1) divided
-    by its median over the fit cells. The floor types come from the fit cells' CLR. counts and clr: cells x
+    by its median over the fit cells. The floor types come from the fit cells' CLR (floor_types, with
+    min_share as there). counts and clr: cells x
     antibodies DataFrames (all antibodies, the unused ones included). A pool without fit cells takes, per
     antibody, the median center of the other pools. Returns the cells, the centers and the floor types."""
     logc = np.log1p(counts.astype(np.float64))
     pools = np.asarray(pools).astype(str)
     fit = np.ones(len(logc), dtype=bool) if fit is None else np.asarray(fit, dtype=bool)
-    types = floor_types(clr, cell_types, fit)
+    types = floor_types(clr, cell_types, fit, min_share)
     centers = floor_centers(logc, pools, cell_types, types, fit, min_cells)
     missing = sorted(set(pools) - set(centers["pool"]))
     if missing:

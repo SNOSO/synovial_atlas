@@ -13,6 +13,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `grid_fixbg/`, `grid_fixbg_ext/` | the choice of d and width redone with the fixed background (option (a), 2026-10-22; same rule and tolerance), the six settings and then all eight | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_fixbg` |
 | `seeds_fixbg/` | d 16 and d 20 at width 256 with seeds 0 and 1 (no choice): how far a run's inner score moves with its starting weights | `phase1/evaluate_cvae.py --out results/phase1_cvae/seeds_fixbg` |
 | `lambda_fixbg/` | the λ choice for the fixed background's chosen setting (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/lambda_fixbg` |
+| `depth_test/` | the direct test of the depth factor: per held out antibody and pool, the Spearman between four depth factors built without it and its count in its floor cells (`heldout_scores.csv`, `summary.json`); the 60% floor rule across folds and the sources of the depth factor's variation across folds | `phase1/depth_heldout_test.py`, `phase1/floor_rule_checks.py` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
 | `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
@@ -211,3 +212,10 @@ On Alpine the scripts write into this folder of the code checkout
   (18% at most 10%, median ratio 0.29). Mac CPU checks repeated on fold 0's new inputs (identical
   histories and weights for the same seed; first epoch loss 390.0374374454838). The debug runs moved to
   `work/_superseded/` (with `move_log.csv`).
+- 2026-10-22, recorded before computing it (all cells, no model): the direct test of the depth factor.
+  The 58 antibodies in 5 groups (seeded permutation, seed 0; 12, 12, 12, 11, 11); per group, the depth
+  factor from the other antibodies by (a) the old mixture centers, (b) floor centers at median CLR 0, (c)
+  floor centers at 60% of cells at CLR 0, (d) the total count of the others; each held out antibody
+  scored in its 60% rule floor cells, per pool with at least 20 cells, by the Spearman between the depth
+  factor and its count. Reported: each method's median over (antibody, pool) pairs, and the share of
+  pairs where (b) and (c) beat (a). The floor rule is chosen after it; nothing is submitted until then.
