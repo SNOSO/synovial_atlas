@@ -36,7 +36,7 @@ def test_kl_closed_form_matches_monte_carlo():
     assert abs(float((logq - logp).mean()) - float(cvae.kl_normal(mu_q, ls_q, mu_p, ls_p))) < 0.01
 
 
-def simulated_counts(n=3000, seed=0):
+def simulated_counts(n=3000, seed=0, with_expressed=False):
     """Cells of three types, each expressing its own antibodies; every antibody has its own background
     level (spanning two orders of magnitude) and every cell a depth factor that multiplies everything."""
     rng = np.random.default_rng(seed)
@@ -49,7 +49,8 @@ def simulated_counts(n=3000, seed=0):
     ell = np.exp(rng.normal(0, 0.4, n))
     signal = np.where(expressed[cell_type], 40 * bg.mean(), 0.0)
     counts = rng.poisson(ell[:, None] * (bg[None] + signal))
-    return pd.DataFrame(counts.astype(float)), ell, cell_type
+    out = (pd.DataFrame(counts.astype(float)), ell, cell_type)
+    return out + (expressed,) if with_expressed else out
 
 
 def test_depth_factor_tracks_depth_not_cell_type():
@@ -81,6 +82,27 @@ def test_depth_factor_from_fit_cells_only():
     # a pool without fit cells borrows the other pools' median centers
     only1 = depth.depth_factor(counts, pools, fit=pools == "1")[1]
     assert set(only1["pool"]) == {"1", "2"} and only1.loc[only1["pool"] == "2", "filled"].all()
+
+
+def test_depth_factor_from_floor_cells():
+    counts, ell, cell_type, expressed = simulated_counts(with_expressed=True)
+    pools = np.where(np.arange(len(counts)) % 2 == 0, "1", "2")
+    clr = pd.DataFrame(np.where(expressed[cell_type], 2.0, 0.0), columns=counts.columns)
+    cells, centers, types = depth.depth_factor_floor(counts, clr, cell_type, pools)
+    assert spearmanr(cells["ell"], ell).statistic > 0.8
+    med = pd.Series(cells["ell"].to_numpy() / ell).groupby(cell_type).median()
+    assert med.max() / med.min() < 1.15
+    # a center is its floor cells' mean log1p count
+    ab = counts.columns[0]
+    m = (pools == "1") & np.isin(cell_type.astype(str), types[ab])
+    c = centers[(centers["pool"] == "1") & (centers["antibody"] == ab)]["mu1"].iloc[0]
+    assert np.isclose(c, np.log1p(counts[ab].to_numpy()[m]).mean())
+    # two thirds of the cells give nearly the same factor: a mean cannot jump between solutions
+    part = depth.depth_factor_floor(counts, clr, cell_type, pools, fit=np.arange(len(counts)) % 3 > 0)[0]
+    assert spearmanr(part["ell"], cells["ell"]).statistic > 0.98
+    # an antibody with too few floor cells in a pool is left out of that pool's fits
+    few = depth.floor_centers(np.log1p(counts), pools, cell_type, types, np.arange(len(counts)) < 30, min_cells=20)
+    assert not few["usable"].any()
 
 
 def test_floor_background_from_fit_floor_cells():

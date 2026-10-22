@@ -172,7 +172,59 @@ def pool_order(pools):
     return sorted({str(p) for p in pools}, key=lambda s: (not s.isdigit(), int(s) if s.isdigit() else 0, s))
 
 
-def floor_background(counts, clr, cell_types, pools, ell, fit, trim=0.05, min_cells=20, lowest=1e-3):
+def floor_types(clr, cell_types, fit):
+    """Per antibody, its floor types: the cell types in which most fit cells sit at the CLR floor (median
+    CLR 0). clr: cells x antibodies DataFrame."""
+    ct = np.asarray(cell_types).astype(str)
+    fit = np.asarray(fit, dtype=bool)
+    med = pd.DataFrame(clr.to_numpy(dtype=np.float64)[fit], columns=clr.columns).groupby(ct[fit]).median()
+    return {ab: sorted(med.index[med[ab] == 0]) for ab in clr.columns}
+
+
+def floor_centers(logc, pools, cell_types, types, fit, min_cells=20):
+    """Negative centers from the floor cells: per pool and antibody, the mean log1p count over the fit cells
+    of the antibody's floor types in that pool (n_floor of them); the antibody is used in the pool's cell
+    fits when n_floor reaches min_cells. Unlike a mixture's lower component, the mean cannot jump between
+    solutions when the cells change. logc: cells x antibodies DataFrame of log1p counts."""
+    pools = np.asarray(pools).astype(str)
+    ct = np.asarray(cell_types).astype(str)
+    fit = np.asarray(fit, dtype=bool)
+    x = logc.to_numpy(dtype=np.float64)
+    rows = []
+    for p in pool_order(pools[fit]):
+        in_pool = fit & (pools == p)
+        for j, ab in enumerate(logc.columns):
+            m = in_pool & np.isin(ct, types[ab])
+            n = int(m.sum())
+            rows.append({"pool": p, "antibody": ab, "mu1": float(x[m, j].mean()) if n else np.nan, "n_floor": n,
+                         "usable": n >= min_cells})
+    return pd.DataFrame(rows)
+
+
+def depth_factor_floor(counts, clr, cell_types, pools, fit=None, min_cells=20):
+    """Depth factor l_c with the negative centers taken from the floor cells (floor_centers) instead of a
+    mixture; the per cell step is the same as depth_factor's (cell_background), and l_c = exp(mu1) divided
+    by its median over the fit cells. The floor types come from the fit cells' CLR. counts and clr: cells x
+    antibodies DataFrames (all antibodies, the unused ones included). A pool without fit cells takes, per
+    antibody, the median center of the other pools. Returns the cells, the centers and the floor types."""
+    logc = np.log1p(counts.astype(np.float64))
+    pools = np.asarray(pools).astype(str)
+    fit = np.ones(len(logc), dtype=bool) if fit is None else np.asarray(fit, dtype=bool)
+    types = floor_types(clr, cell_types, fit)
+    centers = floor_centers(logc, pools, cell_types, types, fit, min_cells)
+    missing = sorted(set(pools) - set(centers["pool"]))
+    if missing:
+        med = centers.groupby("antibody", sort=False).agg(mu1=("mu1", "median"), usable=("usable", "mean"))
+        rows = [pd.DataFrame({"pool": p, "antibody": med.index, "mu1": med["mu1"].to_numpy(), "n_floor": 0,
+                              "usable": med["usable"].to_numpy() >= 0.5, "filled": True}) for p in missing]
+        centers = pd.concat([centers.assign(filled=False)] + rows, ignore_index=True)
+    cells = cell_background(logc, pools, centers)
+    ell = np.exp(cells["mu1"].to_numpy())
+    cells.insert(0, "ell", ell / np.median(ell[fit]))
+    return cells, centers, types
+
+
+def floor_background(counts, clr, cell_types, pools, ell, fit, trim=0.05, min_cells=20, lowest=1e-3, types=None):
     """Fixed background per pool and antibody, from the fit cells only. An antibody's floor types are
     the cell types in which most fit cells sit at the CLR floor (median CLR 0); its background in a pool
     is the mean of count / l_c over the pool's fit cells of those types with the top `trim` share left
@@ -180,21 +232,21 @@ def floor_background(counts, clr, cell_types, pools, ell, fit, trim=0.05, min_ce
     overestimate cannot be undone by the protein value, which only adds). A pool with fewer than
     min_cells such cells takes the antibody's median over the other pools; every value is at least
     `lowest`. counts and clr: cells x antibodies DataFrames with the same columns. Returns the
-    background (pools x antibodies), the floor types per antibody, the cells used (pools x antibodies)
-    and which values were filled from other pools."""
+    background (pools x antibodies), the floor types per antibody (given as types, or found from clr), the
+    cells used (pools x antibodies) and which values were filled from other pools."""
     pools = np.asarray(pools).astype(str)
     ct = np.asarray(cell_types).astype(str)
     fit = np.asarray(fit, dtype=bool)
     y = counts.to_numpy(dtype=np.float64) / np.asarray(ell, dtype=np.float64)[:, None]
-    med = pd.DataFrame(clr.to_numpy(dtype=np.float64)[fit], columns=clr.columns).groupby(ct[fit]).median()
-    floor_types = {ab: sorted(med.index[med[ab] == 0]) for ab in counts.columns}
-    empty = [ab for ab, t in floor_types.items() if not t]
+    found = types if types is not None else floor_types(clr, ct, fit)
+    found = {ab: found[ab] for ab in counts.columns}
+    empty = [ab for ab, t in found.items() if not t]
     assert not empty, f"no cell type at the CLR floor for {empty}"
     order = pool_order(pools)
     bg = np.full((len(order), counts.shape[1]), np.nan)
     n = np.zeros(bg.shape, dtype=int)
     for j, ab in enumerate(counts.columns):
-        m = fit & np.isin(ct, floor_types[ab])
+        m = fit & np.isin(ct, found[ab])
         for k, p in enumerate(order):
             v = np.sort(y[m & (pools == p), j])
             n[k, j] = len(v)
@@ -205,7 +257,7 @@ def floor_background(counts, clr, cell_types, pools, ell, fit, trim=0.05, min_ce
         bg = np.where(filled, np.nanmedian(bg, axis=0)[None, :], bg)
     bg = np.maximum(bg, lowest)
     frame = lambda v: pd.DataFrame(v, index=pd.Index(order, name="pool"), columns=counts.columns)
-    return frame(bg), floor_types, frame(n), frame(filled)
+    return frame(bg), found, frame(n), frame(filled)
 
 
 def pool_background(counts, pools, ell, seed=0, max_cells=20000):

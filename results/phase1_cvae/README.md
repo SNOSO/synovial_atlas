@@ -194,3 +194,20 @@ On Alpine the scripts write into this folder of the code checkout
   rerun is the project lead's call. Proposed x check, to approve or change before the rerun: x's median
   in held out floor cells at most 10% of the fixed background in at least 90% of pairs (18% of pairs
   under the learned background of d 16 at width 256). The rerun's commands are in the main README.
+- 2026-10-22, before the rerun (nothing submitted): two more changes made after seeing results, and the
+  x check recorded. The depth factor's centers are the floor cells' mean log1p count per pool and
+  antibody (an antibody is used in a pool with at least 20 floor cells), replacing the mixture's lower
+  component, which flipped with the cell sample (CD24 in pool 4: 99% of cells against 16%; CD44 in pool
+  7: 4.03 against 1.93). Five folds on the Mac: each against all cells Spearman 0.967 to 0.981 (fold 0:
+  0.978, against 0.950 with mixture centers); between folds 0.940 to 0.976; a training cell's factor
+  varies across its folds by 6.5% (median) and 28% (95th percentile); against the old factor 0.90 to
+  0.92; with total ADT 0.50 to 0.54 (old 0.56); myeloid median 1.20 to 1.25 (old 1.26). Floor types
+  flip between folds for 11 antibodies (7 of the model's), every flipping type having 45% to 55% of its
+  cells at CLR 0; IgM has none in folds 2 and 4. Fold 0's background 0.28 to 16.5; across folds a
+  pair's background varies 1.26 fold (median) to 1.89 fold (95th percentile), most in pool 6 (4
+  samples; CD68 4.8 to 18.7). The x check: per pool and antibody, x's median over c_i in held out floor
+  cells at most 5%, in at least 90% of pairs; the learned d 16 at width 256 meets it in 71% (median
+  1.9%, 90th percentile 9.2%; 72% with fold 0's c_i), with x against the background as a description
+  (18% at most 10%, median ratio 0.29). Mac CPU checks repeated on fold 0's new inputs (identical
+  histories and weights for the same seed; first epoch loss 390.0374374454838). The debug runs moved to
+  `work/_superseded/` (with `move_log.csv`).

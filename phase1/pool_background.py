@@ -24,6 +24,10 @@ median of the prior draws, obsm cvae of predictions.h5ad), averaged over the sam
 backgrounds (cvae_bg_init.csv) and the learned ones (softplus(bg_raw), averaged over folds on the log scale) are
 written too, with the split of the expected value in the held out floor cells into background and protein value.
 
+The x check (recorded on 2026-10-22, before the rerun with the fixed background): per pool and antibody, the median
+over the held out floor cells of x / c_i, each cell with its fold's c_i (model.pt's x_scale), is at most 5%, in at
+least 90% of the pairs. x's median against the background is printed beside it as a description, not a rule.
+
 The decoder's start: an untrained model with the run's settings (from fold 0's model.pt) and fold 0's inputs, built
 as train_cvae.py builds it (the protein units c_i from fold 0's training cells and the starting backgrounds), decodes
 prior draws for 2,048 of fold 0's training cells in eval mode; x / c_i = softplus of the decoder's raw output. Seeds
@@ -187,9 +191,9 @@ def main():
     start = start.loc[pools, prots].to_numpy()
     y_model, ell0, bg0 = y.copy(), ell, start
     pos = pd.Series(np.arange(len(names)), index=names)
-    expected, bg_cell, x_cell, in90, pit = (np.full(A.shape, np.nan) for _ in range(5))
+    expected, bg_cell, x_cell, xu_cell, in90, pit = (np.full(A.shape, np.nan) for _ in range(6))
     held = np.zeros(len(names), dtype=bool)
-    logs, steps, by_fold = [], [], []
+    logs, steps, by_fold, units = [], [], [], []
     models = sorted(glob.glob(os.path.join(args.work, f"{args.scheme}_{args.run}", "fold*", "model.pt")))
     for f in models:
         model, ck = cvae.load(f)
@@ -207,6 +211,8 @@ def main():
                 ell0, bg0 = ell_k, bg
         bg_cell[i], x_cell[i] = bg[pi[i]], p.obsm["cvae"][prots].to_numpy(np.float64)
         expected[i] = bg_cell[i] + x_cell[i]
+        units.append(model.x_scale.numpy().astype(np.float64))         # the fold's c_i
+        xu_cell[i] = x_cell[i] / units[-1][None, :]
         in90[i], pit[i] = p.obsm["cvae_in90"][prots].to_numpy(np.float64), p.obsm["cvae_pit"][prots].to_numpy(np.float64)
         held[i] = True
         g = json.load(open(os.path.join(os.path.dirname(f), "gap.json")))
@@ -244,6 +250,7 @@ def main():
     data_held = table(held, y_model)[2]
     model_mean = table(held, expected)[2]
     bg_held, x_median, x_mean = per_pair(bg_cell, np.mean), per_pair(x_cell, np.median), per_pair(x_cell, np.mean)
+    xu_median = per_pair(xu_cell, np.median)
     dev_data, dev_held, dev_model = deviation(data), deviation(data_held), deviation(model_mean)
     ratio = model_mean / data_held
     rho = spearmanr(dev_held.ravel(), dev_model.ravel()).statistic
@@ -273,7 +280,8 @@ def main():
                       "model_expected_per_depth": model_mean.ravel(), "model_over_data": ratio.ravel(),
                       "held_out_deviation_log2": dev_held.ravel(), "model_deviation_log2": dev_model.ravel(),
                       "held_out_background": bg_held.ravel(), "held_out_x_median": x_median.ravel(),
-                      "held_out_x_mean": x_mean.ravel(), "pool_depth_median": np.repeat(ell_med, len(prots)),
+                      "held_out_x_mean": x_mean.ravel(), "held_out_x_over_unit_median": xu_median.ravel(),
+                      "pool_depth_median": np.repeat(ell_med, len(prots)),
                       "sample_share_between_pools": np.tile(share, len(pools))})
     t.to_csv(os.path.join(out, "pool_background.csv"), index=False)
     steps.to_csv(os.path.join(out, "steps_by_fold.csv"), index=False)
@@ -318,9 +326,18 @@ def main():
           f"{dec.x_over_unit_q95.max():.2f}, all values {dec.x_over_unit_min.min():.2f} to "
           f"{dec.x_over_unit_max.max():.2f}; the start's median x is above every pool's floor mean for {above} of "
           f"{len(prots)} proteins")
-    ok = x_median <= 0.10 * bg_held
-    print(f"proposed x check (not yet approved): in held out floor cells, x's median at most 10% of the background in "
-          f"{ok.mean():.0%} of the {ok.size} (pool, antibody) pairs (the proposal asks at least 90%)")
+    # the x check, recorded on 2026-10-22 before the rerun: per pool and antibody, the median over the held out
+    # floor cells of x / c_i (each cell's fold's c_i) is at most 5%, in at least 90% of the pairs
+    ok = xu_median <= 0.05
+    worst = pd.Series(np.median(xu_median, 0), index=prots).sort_values(ascending=False).head(5)
+    rb = x_median / bg_held
+    print(f"x check: in held out floor cells, x's median over c_i at most 5% in {ok.mean():.1%} of the {ok.size} "
+          f"(pool, antibody) pairs (pass: at least 90%); over pairs, median {np.median(xu_median):.1%}, 90th "
+          f"percentile {np.quantile(xu_median, 0.9):.1%}; with fold 0's c_i for every fold "
+          f"{np.mean(x_median / units[0][None, :] <= 0.05):.1%}; highest antibodies (median over pools): "
+          + ", ".join(f"{k} {v:.0%}" for k, v in worst.items())
+          + f". Described, not a rule: x's median at most 10% of the background in {np.mean(rb <= 0.1):.1%} of pairs, "
+          f"median ratio {np.median(rb):.2f}")
     zero = start <= 1e-3                                       # the model clamps starts to at least 1e-3
     low = learned < 0.1 * data
     print(f"(pool, antibody) pairs that started at or below 1e-3: {int(zero.sum())} ("
