@@ -37,7 +37,7 @@ ENC = ("#2b6cb0", "#e6eef9")        # encoders (multilayer perceptrons) and the 
 LAT = ("#a66a00", "#f8efdc")        # the latent space
 DEC = ("#c05621", "#fbebe2")        # the decoder
 LIK = ("#3d4f63", "#e9edf2")        # likelihoods (measurement models)
-HELD = ("#5b5b5b", "#efefef")       # held back for later
+HELD = ("#5b5b5b", "#efefef")       # off now, added only if needed
 W, H = 1500, 1600                   # drawing units (points); H is cut to the content at the end
 FITS = []                           # (text, left, right) of every shape's text, checked against its shape after drawing
 
@@ -331,7 +331,7 @@ def main():
     arrow(ax, [(246, 171), (336, 171)], TRAIN, "log(1 + count)", (256, 160), dashed=True, size=8)
     arrow(ax, [(268, 171), (268, 254), (336, 254)], TRAIN, dashed=True)
     ax.add_patch(Circle((268, 171), 3.5, fc=TRAIN, ec="none", zorder=2))
-    arrow(ax, [(246, 288), (336, 288)], TRAIN, "÷ depth", (262, 277), dashed=True, size=8)
+    arrow(ax, [(246, 288), (336, 288)], TRAIN, "log(1 + count\n÷ depth)", (256, 273), dashed=True, size=8)
     arrow(ax, [(464, 175), (543, 190)], TRAIN, dashed=True, zorder=4)
     arrow(ax, [(464, 272), (641, 268)], TRAIN, dashed=True, zorder=4)
     arrow(ax, [(688, 263), (820, 265)], TRAIN, "a draw", (716, 278), dashed=True, zorder=4, size=8.5)
@@ -343,7 +343,7 @@ def main():
     # how the student learns: two cells with the same RNA and different protein
     plane(ax, 800, 140, 132, 74, small=True)
     cloud(ax, 866, 177, 120, 30, 0, ENC[0])
-    for cx, cy, n in ((836, 177, "1"), (896, 177, "2")):
+    for cx, cy, n in ((836, 177, "A"), (896, 177, "B")):
         cloud(ax, cx, cy, 34, 14, 0, TRAIN, dashed=True)
         ax.text(cx, cy - 13, n, fontsize=8, fontweight="bold", color=TRAIN, ha="center", va="center", zorder=6)
     for i, t in enumerate(["Two cells, same RNA,", "different protein: the", "student's cloud widens",
@@ -352,7 +352,7 @@ def main():
 
     ax.text(1168, 312, "COMPARED WITH", fontsize=10, fontweight="bold", color=GREY, va="center")
     data_shape(ax, 1168, 326, 312, 76, TRAIN, "Measured antibody counts", ["the same 46 counts as Protein"], slant=16)
-    arrow(ax, [(1130, 364), (1175, 364)], TRAIN, dashed=True)
+    arrow(ax, [(1175, 364), (1130, 364)], TRAIN, dashed=True)           # the measured counts go in, to be scored
 
     # PREDICTION on Xenium: only the RNA, through the trained student and decoder
     panel(fig, ax, 280, 436, 870, 190, "PREDICTION", "on Xenium: the trained student and decoder; no teacher, no "
@@ -382,20 +382,30 @@ def main():
     label_lines(ax, 1324, 600, [("median and 90% range, per protein", 8.5, GREY, False)], 1188, 1460)
 
     # checks
-    y4, h4 = 676, 152
+    y4, h4, bw = 676, 194, 377
     ax.text(22, y4 - 16, "CHECKS", fontsize=10.5, fontweight="bold", color=CHECK[0], va="center")
-    box(ax, 296, y4, 540, h4, CHECK, "Held out donors", "CITE-seq, never seen in training", "stage A", head=48,
-        lines=["Accuracy compared with totalVI on the same donors",
-               "90% count ranges, with background and counting noise,", "must hold 85 to 95% of measured counts"])
-    box(ax, 862, y4, 618, h4, CHECK, "COMET on the same sections", "10 shared proteins", "stage B", head=48,
-        lines=["Its own likelihood: gain × (own protein + neighbors' light) + autofluorescence",
-               "Agreement should be lower in the cells the model flags"])
+    box(ax, 296, y4, bw, h4, CHECK, "Held out donors", "CITE-seq, never seen in training", "stage A", head=48,
+        size=9.5, step=18, top=21,
+        lines=["• No worse than totalVI within cell types", "  (90% donor interval at or above −0.03,",
+               "  no type below −0.04)", "• 90% count ranges hold 85 to 95% of counts,",
+               "  overall and in most (protein, cell type) pairs",
+               "• Randomized PIT near flat within each type"])
+    box(ax, 699, y4, bw, h4, CHECK, "Held out, Xenium-like RNA", "after training with the simulator", "stage B",
+        head=48, size=9.5, step=18, top=21,
+        lines=["• Trained with the simulator: CITE-seq RNA", "  thinned to Xenium depth",
+               "• Held out donors' RNA thinned to each slide's", "  profile: above totalVI on the same thinned",
+               "  RNA (90% donor interval above 0, both slides)"])
+    box(ax, 1102, y4, bw + 1, h4, CHECK, "COMET on the same sections", "10 shared proteins", "stage B", head=48,
+        size=9.5, step=18, top=21,
+        lines=["• AUC on PSRGEN at least totalVI's on most", "  of the 10 shared proteins",
+               "• Agreement lower in the cells the model flags", "• A readout, not a likelihood: gain × (own",
+               "  protein + a share of neighbors') + weighted", "  autofluorescence + offset"])
     arrow(ax, [(1324, 618), (1324, y4)], CHECK[0])
 
-    # planned upgrades, numbered like the badges on the parts they would change; held back; ruled out
-    y5, h5 = y4 + h4 + 50, 194
+    # planned upgrades, numbered like the badges on the parts they would change; off now; ruled out
+    y5, h5 = y4 + h4 + 50, 212
     ax.text(22, y5 - 16, "PLANNED UPGRADES", fontsize=10.5, fontweight="bold", color=GREY, va="center")
-    for i, t in enumerate(["None of these change what stage A", "tests now.", "",
+    for i, t in enumerate(["Upgrades 1 and 2 are not part of", "stage A.", "",
                            "Ruled out as the imputation model:", "VQ-VAE or VQ-GAN, and masked token",
                            "transformers such as MaskGIT; they", "would weaken calibrated uncertainty."]):
         ax.text(22, y5 + 18 + 17 * i, t, fontsize=9, color=GREY, va="center")
@@ -411,12 +421,13 @@ def main():
         top=21, lines=["• A small transformer reads genes as tokens,", "  not as a fixed gene list, so one model",
                        "  can read any panel, at a higher cost per cell", "• Masked gene pretraining (some genes",
                        "  hidden) helps it cope with dropped genes", "  and with other panels"])
-    box(ax, 1196, y5, 284, h5, HELD, "Held back until stage B works", "added later, or only if needed", head=48,
+    box(ax, 1196, y5, 284, h5, HELD, "Off now, added only if needed", "each with what would add it", head=48,
         size=9.5, step=18, top=21,
-        lines=["• CD45 penalty (soft): scaled CD45RA plus", "  CD45RO can't exceed total CD45",
+        lines=["• Own gene penalty L_own: stage A, if the", "  λ sweep picks λ above 0",
+               "• Sohn's hybrid (coded): stage A, if", "  calibration from RNA alone falls short",
+               "• CD45 penalty (soft): after stage B works",
                "• COMET in training (milestone 2), undecided:", "  if used, fit on 100153F1S and frozen before",
-               "  PSRGEN, or one protein left out",
-               "• Sohn's hybrid objective (coded, off), if", "  predictions from RNA alone lag the fit"])
+               "  PSRGEN, or one protein left out"])
 
     down = Affine2D().translate(0, dy) + ax.transData
     for a in ax.get_children():
