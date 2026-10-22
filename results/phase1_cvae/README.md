@@ -12,7 +12,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
-| `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
+| `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e500 --add-run <run> --out ...` (500 epoch caps) |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
@@ -142,8 +142,9 @@ On Alpine the scripts write into this folder of the code checkout
   falls in pools 3, 4, 6 and 7): fold 0, 28,396 (28.4; 24.6 to 26.5); fold 1, 28,143 (28.1; 23.8 to
   26.3); fold 2, 46,400 (46.4; 35.0 to 44.4); fold 3, 15,120 (15.1; 11.2 to 13.6); fold 4, 24,255
   (24.3; 20.4 to 22.3). No background in any fold fell further than its limit. CD14 in pool 2 fell
-  25.3, 22.8, 32.6, 13.8 and 22.0 (42.9 to 18.6 over the folds, floor mean 12.6); CD24, which needed
-  smaller moves, reached or neared its floor (pool 1: 9.3 to 3.0, floor 3.0; pool 2: 21.7 to 3.8, floor
+  25.3, 22.8, 32.6, 13.8 and 22.0 (42.9 to 18.6 over the folds, floor mean 12.6): 81% to 91% of the
+  limit in four folds, and in fold 2 70% (32.6 of 46.4), ending at 10.3, below its floor mean, so the
+  limit did not bind there. CD24, which needed smaller moves, reached or neared its floor (pool 1: 9.3 to 3.0, floor 3.0; pool 2: 21.7 to 3.8, floor
   2.8). The 30 near zero starts were not held by the limit (bg_raw rose by a median of 5.6, at most 52%
   of a fold's limit, and fell in 14 of 150 cases); they fit their floor counts through x (model over
   data 0.62 to 1.52): in their held out floor cells x's median is 0.52 of the floor mean (0.26 to 0.88
@@ -151,8 +152,25 @@ On Alpine the scripts write into this folder of the code checkout
   0.15 and 28% in the other pairs. So for CD127, CD19, CD1c, CD20, CD21, CD278 and CD314 the background
   free output carries some background in cells that lack the protein; panels C and D compare bg + x and
   cannot separate the two. CD44's endothelial coverage is 0.610 to 0.618 in all six grid settings, 0.616
-  for the chosen d 20 at width 256, since all share the starting backgrounds. Proposed, not applied:
-  start each pool's background at its floor cells' mean count per unit depth (at most 30.2) and
+  for the chosen d 20 at width 256, since all share the starting backgrounds. Proposed, not applied
+  (revised in the next entry): start each pool's background at its floor cells' mean count per unit depth (at most 30.2) and
   parameterize it on the log scale (bg = exp(log_bg)) so Adam moves it in proportion; if adopted, before
   anything else trains (the λ sweep, and grid_ext if it has not run), with the grid rerun and recorded
   as a change made after seeing results.
+- 2026-10-22, the background's level is not identified (nothing trained; `decoder_start.csv`, computed
+  on the Mac: an untrained model's forward pass, which depends only on the settings, inputs and seed;
+  `slurm/pool_background.sbatch` redoes it on Alpine for the chosen setting). The
+  expected count ℓ_c (bg + x) is unchanged if every pool's bg for an antibody drops by a constant and x
+  rises by it in every cell (both staying at or above 0); x has no pool input, so pool differences
+  mostly fall to bg, but the level is set only by the start. An untrained model with d 16 at width
+  256's settings and fold 0's inputs (seeds 0 to 2, 2,048 training cells × 8 prior draws) starts x at
+  0.47 to 0.93 × c_i per protein (median 0.69, softplus(0); 5th to 95th percentiles 0.31 to 1.30),
+  above every pool's floor mean for 37 of 46 proteins and at 1.4 to 11× the highest for the seven
+  antibodies with near zero starts: training pulls x down to the floor counts, and where bg started near
+  zero x stops there. `cvae_bg_init.csv` is computed over all cells, held out donors included, and
+  starts every fold (the depth factor's negative centers too). The main README gives two options, both
+  from each fold's training cells: (a) bg fixed at the floor cells' trimmed mean (top 5% left out); (b)
+  bg learned from that start on the log scale, with a check on x in held out floor cells set before the
+  rerun; optionally a per sample offset from each sample's floor cells, for the calibration checks only.
+  `train_cvae.py` does not seed the initial weights (torch's starting seed differs per process); a rerun
+  should seed them from `--seed`.

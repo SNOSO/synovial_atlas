@@ -24,6 +24,11 @@ median of the prior draws, obsm cvae of predictions.h5ad), averaged over the sam
 backgrounds (cvae_bg_init.csv) and the learned ones (softplus(bg_raw), averaged over folds on the log scale) are
 written too, with the split of the expected value in the held out floor cells into background and protein value.
 
+The decoder's start: an untrained model with the run's settings (from fold 0's model.pt) and fold 0's inputs, built
+as train_cvae.py builds it (the protein units c_i from fold 0's training cells and the starting backgrounds), decodes
+prior draws for 2,048 of fold 0's training cells in eval mode; x / c_i = softplus of the decoder's raw output. Seeds
+0, 1 and 2 (train_cvae.py does not seed the initial weights, so each run starts from its own).
+
 How far a background can move: Adam moves bg_raw by at most about lr per step, and softplus is linear at large
 values, so a background above about 5 moves at most lr x (optimizer steps up to the kept epoch) in a run. The steps
 per fold are (kept epoch + 1) x ceil(training cells / batch size), from each fold's gap.json and model.pt.
@@ -33,7 +38,8 @@ cells, the data's median count and mean count per unit depth, the starting, lear
 the held out donors' data, in those held out floor cells the background's mean and the protein value's median
 and mean, the pool's median depth factor over all its cells and the antibody's share of the variance between samples
 that lies between pools), steps_by_fold.csv (per fold: the optimizer steps, the most a background could move and the largest
-moves), background_by_fold.csv (per fold, pool and antibody: start, learned and change), coverage_by_pool.csv (per
+moves), background_by_fold.csv (per fold, pool and antibody: start, learned and change), decoder_start.csv (per
+seed and protein: c_i, the median and spread of x / c_i at the start, and the start's median x), coverage_by_pool.csv (per
 pool, cell type and antibody, in the held out donors: the share of counts inside the 90% interval and of PITs under
 0.05 and over 0.95, from predictions.h5ad) and fig_pool_background.png and .pdf. Every number it prints comes from the run's trained
 models and predictions (Alpine's); it trains and predicts nothing.
@@ -104,6 +110,36 @@ def deviation(m):
     """log2 of each pool's value against the antibody's average over pools (the mean of the log2 values)."""
     lg = np.log2(m)
     return lg - lg.mean(0)
+
+
+def decoder_start(a, prots, pools, pi, ell, start, work, scheme, ck, fold=0, n_cells=2048, draws=8, seeds=(0, 1, 2)):
+    """x / c_i of an untrained model with the run's settings, decoded from prior draws for n_cells of the fold's
+    training cells, as train_cvae.py builds the model (units from the fold's training cells, the starting
+    backgrounds). One row per seed and protein."""
+    import torch
+    from synatlas.splits import inner_masks
+    inner = pd.read_csv(os.path.join(work, f"splits_{scheme}_inner.csv"))
+    tr_idx = np.flatnonzero(inner_masks(a.obs["sample"], inner, fold)[0])
+    A = a.obsm["protein_counts"][prots].to_numpy(np.float64)
+    unit = cvae.protein_unit(A[tr_idx], ell[tr_idx], start[pi[tr_idx]])
+    s = ck["args"]
+    cells = np.sort(np.random.default_rng(fold).choice(tr_idx, n_cells, replace=False))
+    u = torch.from_numpy(np.log1p(a.X[cells].toarray().astype(np.float32)))
+    rows = []
+    for seed in seeds:
+        torch.manual_seed(seed)
+        model = cvae.CVAE(a.n_vars, len(prots), len(pools), d=s["d"], width=s["width"], dec_width=s["dec_width"],
+                          dropout=s["dropout"], bg_init=start.astype(np.float32), x_scale=unit).eval()
+        with torch.no_grad():
+            mu, logsd = model.prior(model.summary(u))
+            eps = torch.randn((draws,) + tuple(mu.shape), generator=torch.Generator().manual_seed(seed))
+            x = model.decode(mu + torch.exp(logsd) * eps).numpy().reshape(-1, len(prots))
+        r = x / unit
+        rows.append(pd.DataFrame({"seed": seed, "protein": prots, "unit": unit, "x_over_unit_median": np.median(r, 0),
+                                  "x_over_unit_q05": np.quantile(r, 0.05, 0), "x_over_unit_q95": np.quantile(r, 0.95, 0),
+                                  "x_over_unit_min": r.min(0), "x_over_unit_max": r.max(0),
+                                  "x_median": np.median(x, 0)}))
+    return pd.concat(rows, ignore_index=True)
 
 
 def main():
@@ -228,6 +264,8 @@ def main():
                       "sample_share_between_pools": np.tile(share, len(pools))})
     t.to_csv(os.path.join(out, "pool_background.csv"), index=False)
     steps.to_csv(os.path.join(out, "steps_by_fold.csv"), index=False)
+    dec = decoder_start(a, prots, pools, pi, ell, start, args.work, args.scheme, cvae.load(models[0])[1])
+    dec.to_csv(os.path.join(out, "decoder_start.csv"), index=False)
     cov = []
     for (k, c), d in pd.DataFrame({"pool": pool[held], "cell_type": ct[held]}).groupby(["pool", "cell_type"]):
         r = held.nonzero()[0][d.index.to_numpy()]
@@ -259,6 +297,14 @@ def main():
         parts.append(f"{c} {hi.coverage90:.2f} ({hi.pit_under_005:.2f}) against {rest.coverage90:.2f}")
     print("CD44 in the held out donors, pools where the model expects over 3x the data against the others: coverage "
           "(PIT under 0.05) " + "; ".join(parts))
+    per = dec.groupby("protein", sort=False)
+    above = (per.x_median.min().reindex(prots).to_numpy() > data.max(0)).sum()
+    print(f"untrained decoder ({dec.seed.nunique()} seeds, 2,048 fold 0 training cells x 8 prior draws): x / c_i "
+          f"per protein medians {per.x_over_unit_median.min().min():.2f} to {per.x_over_unit_median.max().max():.2f} "
+          f"(median {dec.x_over_unit_median.median():.2f}), 5th to 95th percentiles {dec.x_over_unit_q05.min():.2f} to "
+          f"{dec.x_over_unit_q95.max():.2f}, all values {dec.x_over_unit_min.min():.2f} to "
+          f"{dec.x_over_unit_max.max():.2f}; the start's median x is above every pool's floor mean for {above} of "
+          f"{len(prots)} proteins")
     zero = start <= 1e-3                                       # the model clamps starts to at least 1e-3
     low = learned < 0.1 * data
     print(f"(pool, antibody) pairs that started at or below 1e-3: {int(zero.sum())} ("
