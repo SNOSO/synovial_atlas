@@ -14,8 +14,11 @@ synatlas/proteins.py), checked for signal the cut may have missed. No model is i
 2. Between state share: inside each type, the share of the protein's variance that lies between AMP's states.
 3. CCR6 on the protein side: is CCR6 protein higher in the AMP states expected to carry it than in the other
    states of the same type? Expected, set before computing: type 17 T cells (T-1: CD4+ CD161+ memory) and memory
-   B cells (B-0 switched, B-1 unswitched). Per state means, the AUC of expected states against the others, and per
-   donor the difference of means (medians sit at the CLR's floor of 0 in most states).
+   B cells (B-0 switched, B-1 unswitched). Per state means and the share of cells above 0, the AUC of expected
+   states against the others, and per donor with at least 20 cells in each group the difference of means (medians
+   sit at the CLR's floor of 0 in most states). A second B cell comparison, set after seeing the first and labeled
+   after_looking: CCR6 is known on naive and memory B cells and absent from germinal center B cells and plasma
+   cells, so B-0, B-1, B-2, B-3 and B-5 against B-4, B-6, B-7 and B-8.
 
 Writes results/dropped_antibodies/: antibodies.csv (all 58), own_gene_check.csv, ccr6_by_state.csv,
 ccr6_expected_states.csv, and fig_dropped_antibodies.png and .pdf (--plot-only redraws it from the tables).
@@ -23,6 +26,7 @@ ccr6_expected_states.csv, and fig_dropped_antibodies.png and .pdf (--plot-only r
 import argparse
 import os
 import sys
+import textwrap
 
 import numpy as np
 import pandas as pd
@@ -41,6 +45,10 @@ EXPECTED_TYPES = {"CD161": ["T cell", "NK"], "CD196/CCR6": ["T cell", "B cell"],
                   "CD209/DC-SIGN": ["Myeloid"], "CD226/DNAM-1(11A8)": ["T cell", "NK"], "IgG-Fc": ["B cell"]}
 CCR6_EXPECTED = {"T cell": ["T-1: CD4+ CD161+ memory"],
                  "B cell": ["B-0: CD24+CD27+CD11b+ switched memory", "B-1: CD24++CD27+IgM+ unswitched memory"]}
+# set after seeing the preset test (labeled so everywhere): CCR6 is known on naive and memory B cells and absent from
+# germinal center B cells and plasma cells
+CCR6_AFTER_LOOKING = ["B-0: CD24+CD27+CD11b+ switched memory", "B-1: CD24++CD27+IgM+ unswitched memory",
+                      "B-2: IgM+IgD+TCL1A+ naive", "B-3: IgM+IgD+CD1c+ MZ-like", "B-5: CD11c+LAMP1+ ABC"]
 
 
 def auc(a, b):
@@ -95,9 +103,9 @@ def plot(out):
     st = pd.read_csv(os.path.join(out, "ccr6_by_state.csv"))
     ex = pd.read_csv(os.path.join(out, "ccr6_expected_states.csv")).set_index("cell_type")
 
-    fig = plt.figure(figsize=(15.5, 11.2), facecolor="white")
+    fig = plt.figure(figsize=(15.5, 12.4), facecolor="white")
     gs = fig.add_gridspec(2, 3, width_ratios=[0.95, 1.15, 1.15], height_ratios=[1, 1.15], left=0.09, right=0.985,
-                          top=0.83, bottom=0.05, wspace=0.62, hspace=0.5)
+                          top=0.85, bottom=0.045, wspace=0.62, hspace=0.66)
     fig.text(0.012, 0.975, "The 12 antibodies the model does not predict, checked for missed signal", fontsize=15,
              fontweight="bold", color=INK, va="top")
     fig.text(0.012, 0.947, "AMP's CITE-seq reference, 314,011 cells. No model is involved: these are properties of "
@@ -174,10 +182,12 @@ def plot(out):
     heading(ax, "B", "Does each left out protein follow its own gene's RNA?",
             "Inside the cell type where it should matter. A low score can also mean RNA too sparse to tell, or a protein\n"
             "that barely varies inside the type; the model reads all 5,009 genes, not just its own. Not checkable\n"
-            "this way, their gene not being on the Xenium panel: " +
-            " and ".join(sorted({short(p) for p in none.antibody})) + ".", dx=-128)
+            "this way: IgM (IGHM isn't on the panel) and IgG-Fc (no single gene; IgG heavy chains come from IGHG1 to "
+            "IGHG4).", dx=-128)
 
-    # C: CCR6 protein by AMP state
+    # C: CCR6 protein by AMP state; the preset test in each type, and for B cells one set after looking
+    ex = ex.reset_index().set_index(["cell_type", "test"])
+    rule = "donors with at least 20 cells in each group"
     for k, t in enumerate(["T cell", "B cell"]):
         ax = fig.add_subplot(gs[1, 1 + k])
         s = st[st.cell_type == t].sort_values("mean_clr").reset_index(drop=True)
@@ -187,23 +197,41 @@ def plot(out):
         for lab, e in zip(ax.get_yticklabels(), s.expected):
             lab.set_color(INK if e else INK2)
             lab.set_fontweight("bold" if e else "normal")
-        ax.set_xlim(0, max(0.85, s.mean_clr.max() * 1.15))
+        ax.set_xlim(0, max(0.85, s.mean_clr.max() * 1.15) if t == "T cell" else 1.12)
+        ax.set_xticks(np.arange(0, 0.81, 0.1))
         ax.set_ylim(-0.7, len(s) - 0.3)
         ax.set_xlabel("CCR6 protein, mean CLR", fontsize=8.5, color=INK2)
         axes_style(ax)
-        r = ex.loc[t]
-        what = "type 17 T cells (T-1)" if t == "T cell" else "memory B cells (B-0, B-1)"
-        others = "the other T states" if t == "T cell" else "the other B states"
-        sub = (f"Expected, set before looking: {what}.\nHigher than {others} in {int(r.donors_expected_higher)} "
-               f"of {int(r.donors)} donors; AUC {r.auc_expected_vs_other:.2f}")
+        r = ex.loc[(t, "preset")]
         if k == 0:
+            share = s.set_index(s.state.str.split(":").str[0]).share_above_0
+            top, bottom = s.state.iloc[-1].split(":")[0], s.state.iloc[0].split(":")[0]
+            sub = textwrap.fill(
+                f"Set before looking: type 17 T cells (T-1). Higher than the other T states in "
+                f"{int(r.donors_expected_higher)} of {int(r.donors)} {rule}; AUC {r.auc_expected_vs_other:.2f}. The "
+                f"median CLR is 0 in every T state, so the means mostly track the share of cells above 0 "
+                f"({share[top]:.0%} in {top}, {share['T-1']:.0%} in T-1, {share[bottom]:.0%} in {bottom})", 64)
             heading(ax, "C", "CCR6 protein by AMP state: T cells", sub, dx=-170)
         else:
+            a = ex.loc[(t, "after_looking")]
+            sub = textwrap.fill(
+                f"Set before looking: memory B cells (B-0, B-1). Higher than the other B states in "
+                f"{int(r.donors_expected_higher)} of {int(r.donors)} donors; AUC {r.auc_expected_vs_other:.2f}. "
+                f"After looking: naive, memory, MZ-like and ABC states (CCR6's known carriers) against GC-like and "
+                f"plasma: higher in {int(a.donors_expected_higher)} of {int(a.donors)} donors; AUC "
+                f"{a.auc_expected_vs_other:.2f}. Both use {rule}", 70)
             heading(ax, "", "B cells", sub, dx=-205)
-        if k == 1:
-            ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=EXPECT, label="expected to carry CCR6"),
+            carriers = s.state.isin(CCR6_AFTER_LOOKING).to_numpy()
+            if carriers[carriers.argmax():].all():                    # the carriers sit above a single divider
+                cut = carriers.argmax() - 0.5
+                ax.axhline(cut, color=INK2, lw=0.9, ls=(0, (3, 2)), zorder=3)
+                xr = ax.get_xlim()[1]
+                ax.text(xr, cut + 0.12, "known carriers\n(after looking)", fontsize=8, color=INK2, ha="right",
+                        va="bottom")
+                ax.text(xr, cut - 0.12, "GC-like and plasma", fontsize=8, color=INK2, ha="right", va="top")
+            ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=EXPECT, label="expected, set before looking"),
                                plt.Rectangle((0, 0), 1, 1, color=OTHER, label="other states")],
-                      loc="lower right", fontsize=8, frameon=False, labelcolor=INK2)
+                      loc="lower right", bbox_to_anchor=(1.0, 0.12), fontsize=8, frameon=False, labelcolor=INK2)
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(out, f"fig_dropped_antibodies.{ext}"), dpi=170 if ext == "png" else None,
                     facecolor="white")
@@ -277,13 +305,11 @@ def main():
 
     # CCR6 on the protein side
     y = clr["CD196/CCR6"].to_numpy(dtype=np.float64)
-    by_state, summ = [], []
-    for t, exp in CCR6_EXPECTED.items():
+
+    def compare(t, exp, test):
+        """Expected states against the type's other states: cells, AUC, and per donor (at least 20 cells in each
+        group) the difference of means."""
         m = ct == t
-        for s in sorted(set(state[m])):
-            k = m & (state == s)
-            by_state.append({"cell_type": t, "state": s, "expected": s in exp, "cells": int(k.sum()),
-                             "mean_clr": float(y[k].mean()), "median_clr": float(np.median(y[k]))})
         e, o = m & np.isin(state, exp), m & ~np.isin(state, exp)
         d = []
         for dn in np.unique(donor[m]):
@@ -291,10 +317,21 @@ def main():
             if de.sum() >= 20 and do.sum() >= 20:
                 d.append(y[de].mean() - y[do].mean())
         d = np.array(d)
-        summ.append({"cell_type": t, "expected_states": "; ".join(exp), "cells_expected": int(e.sum()),
-                     "cells_other": int(o.sum()), "auc_expected_vs_other": float(auc(y[e], y[o])),
-                     "mean_expected": float(y[e].mean()), "mean_other": float(y[o].mean()), "donors": len(d),
-                     "donors_expected_higher": int((d > 0).sum()), "median_donor_mean_difference": float(np.median(d))})
+        return {"cell_type": t, "test": test, "expected_states": "; ".join(exp), "cells_expected": int(e.sum()),
+                "cells_other": int(o.sum()), "auc_expected_vs_other": float(auc(y[e], y[o])),
+                "mean_expected": float(y[e].mean()), "mean_other": float(y[o].mean()), "donors": len(d),
+                "donors_expected_higher": int((d > 0).sum()), "median_donor_mean_difference": float(np.median(d))}
+
+    by_state, summ = [], []
+    for t, exp in CCR6_EXPECTED.items():
+        m = ct == t
+        for s in sorted(set(state[m])):
+            k = m & (state == s)
+            by_state.append({"cell_type": t, "state": s, "expected": s in exp, "cells": int(k.sum()),
+                             "mean_clr": float(y[k].mean()), "median_clr": float(np.median(y[k])),
+                             "share_above_0": float((y[k] > 0).mean())})
+        summ.append(compare(t, exp, "preset"))
+    summ.append(compare("B cell", CCR6_AFTER_LOOKING, "after_looking"))
     pd.DataFrame(by_state).sort_values(["cell_type", "mean_clr"], ascending=[True, False]).to_csv(
         os.path.join(out, "ccr6_by_state.csv"), index=False)
     s = pd.DataFrame(summ)

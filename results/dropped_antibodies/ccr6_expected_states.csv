@@ -1,3 +1,4 @@
-cell_type,expected_states,cells_expected,cells_other,auc_expected_vs_other,mean_expected,mean_other,donors,donors_expected_higher,median_donor_mean_difference
-T cell,T-1: CD4+ CD161+ memory,8520,85526,0.5396195514880081,0.32261891738202564,0.23702510137808394,59,40,0.03637667169816758
-B cell,B-0: CD24+CD27+CD11b+ switched memory; B-1: CD24++CD27+IgM+ unswitched memory,10509,20182,0.5792592668869534,0.6121082305806698,0.44100240927371775,50,35,0.04382653507368574
+cell_type,test,expected_states,cells_expected,cells_other,auc_expected_vs_other,mean_expected,mean_other,donors,donors_expected_higher,median_donor_mean_difference
+T cell,preset,T-1: CD4+ CD161+ memory,8520,85526,0.5396195514880081,0.32261891738202564,0.23702510137808394,59,40,0.03637667169816758
+B cell,preset,B-0: CD24+CD27+CD11b+ switched memory; B-1: CD24++CD27+IgM+ unswitched memory,10509,20182,0.5792592668869534,0.6121082305806698,0.44100240927371775,50,35,0.04382653507368574
+B cell,after_looking,B-0: CD24+CD27+CD11b+ switched memory; B-1: CD24++CD27+IgM+ unswitched memory; B-2: IgM+IgD+TCL1A+ naive; B-3: IgM+IgD+CD1c+ MZ-like; B-5: CD11c+LAMP1+ ABC,21242,9449,0.6929371598901367,0.6381020000103015,0.18820968725956236,44,43,0.3595460318268562
