@@ -17,8 +17,8 @@ synatlas/proteins.py), checked for signal the cut may have missed. No model is i
    B cells (B-0 switched, B-1 unswitched). Per state means and the share of cells above 0, the AUC of expected
    states against the others, and per donor with at least 20 cells in each group the difference of means (medians
    sit at the CLR's floor of 0 in most states). A second B cell comparison, set after seeing the first and labeled
-   after_looking: CCR6 is known on naive and memory B cells and absent from germinal center B cells and plasma
-   cells, so B-0, B-1, B-2, B-3 and B-5 against B-4, B-6, B-7 and B-8.
+   after_looking: CCR6 is known on naive and memory B cells, absent from germinal center B cells and low in plasma
+   cells, so the states outside GC-like and plasma (B-0, B-1, B-2, B-3 and B-5) against B-4, B-6, B-7 and B-8.
 
 Writes results/dropped_antibodies/: antibodies.csv (all 58), own_gene_check.csv, ccr6_by_state.csv,
 ccr6_expected_states.csv, and fig_dropped_antibodies.png and .pdf (--plot-only redraws it from the tables).
@@ -45,8 +45,8 @@ EXPECTED_TYPES = {"CD161": ["T cell", "NK"], "CD196/CCR6": ["T cell", "B cell"],
                   "CD209/DC-SIGN": ["Myeloid"], "CD226/DNAM-1(11A8)": ["T cell", "NK"], "IgG-Fc": ["B cell"]}
 CCR6_EXPECTED = {"T cell": ["T-1: CD4+ CD161+ memory"],
                  "B cell": ["B-0: CD24+CD27+CD11b+ switched memory", "B-1: CD24++CD27+IgM+ unswitched memory"]}
-# set after seeing the preset test (labeled so everywhere): CCR6 is known on naive and memory B cells and absent from
-# germinal center B cells and plasma cells
+# set after seeing the preset test (labeled so everywhere): CCR6 is known on naive and memory B cells, absent from
+# germinal center B cells and low in plasma cells; the states outside GC-like and plasma
 CCR6_AFTER_LOOKING = ["B-0: CD24+CD27+CD11b+ switched memory", "B-1: CD24++CD27+IgM+ unswitched memory",
                       "B-2: IgM+IgD+TCL1A+ naive", "B-3: IgM+IgD+CD1c+ MZ-like", "B-5: CD11c+LAMP1+ ABC"]
 
@@ -217,8 +217,9 @@ def plot(out):
             sub = textwrap.fill(
                 f"Set before looking: memory B cells (B-0, B-1). Higher than the other B states in "
                 f"{int(r.donors_expected_higher)} of {int(r.donors)} donors; AUC {r.auc_expected_vs_other:.2f}. "
-                f"After looking: naive, memory, MZ-like and ABC states (CCR6's known carriers) against GC-like and "
-                f"plasma: higher in {int(a.donors_expected_higher)} of {int(a.donors)} donors; AUC "
+                f"After looking: the states outside GC-like and plasma (CCR6 is known on naive and memory B cells, "
+                f"not germinal center B cells) against GC-like and plasma: higher in "
+                f"{int(a.donors_expected_higher)} of {int(a.donors)} donors; AUC "
                 f"{a.auc_expected_vs_other:.2f}. Both use {rule}", 70)
             heading(ax, "", "B cells", sub, dx=-205)
             carriers = s.state.isin(CCR6_AFTER_LOOKING).to_numpy()
@@ -226,7 +227,7 @@ def plot(out):
                 cut = carriers.argmax() - 0.5
                 ax.axhline(cut, color=INK2, lw=0.9, ls=(0, (3, 2)), zorder=3)
                 xr = ax.get_xlim()[1]
-                ax.text(xr, cut + 0.12, "known carriers\n(after looking)", fontsize=8, color=INK2, ha="right",
+                ax.text(xr, cut + 0.12, "other B states\n(after looking)", fontsize=8, color=INK2, ha="right",
                         va="bottom")
                 ax.text(xr, cut - 0.12, "GC-like and plasma", fontsize=8, color=INK2, ha="right", va="top")
             ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=EXPECT, label="expected, set before looking"),
