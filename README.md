@@ -2,7 +2,7 @@
 
 Imputing single cell surface protein from synovial spatial transcriptomics, using the AMP phase 2 synovial CITE-seq (Zhang et al. 2023) as the reference and validating against the proteins measured on the same Xenium slides.
 
-This repository holds code only. The reference h5ad, the Xenium data and all outputs live outside git.
+This repository holds code only. The reference h5ad, the Xenium data and all outputs live outside git. On the local Mac, the largest of them, the slide output folders (`100153F1S/`, `PSRGEN_051_023PA4/`) and `work/`, live in OneDrive (`OneDrive-TheUniversityofColoradoDenver/synovial_atlas_data/`, moved there on 2026-10-22 to free disk space) and are linked into the repo under the same names, so every path and script works as before; files marked online-only download when a script first reads them. Elsewhere, put the folders, or links to them, at those names.
 
 ## Phase 1: reference benchmark
 

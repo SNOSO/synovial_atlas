@@ -18,6 +18,10 @@ CODE_VERSION
 # local data and outputs: the slide folders, label sets, logs and results (Phase 1's summary results and stage A's results stay tracked)
 /100153F1S/
 /PSRGEN_051_023PA4/
+# the same folders and work/ when they are links to the copies in OneDrive (a trailing slash matches only folders)
+/100153F1S
+/PSRGEN_051_023PA4
+/work
 /labels/
 /logs/
 /results/*
