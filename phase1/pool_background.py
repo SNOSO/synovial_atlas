@@ -30,8 +30,9 @@ per fold are (kept epoch + 1) x ceil(training cells / batch size), from each fol
 
 Writes results/phase1_cvae/pool_background_<run>/: pool_background.csv (per pool and antibody: the floor types and
 cells, the data's median count and mean count per unit depth, the starting, learned and expected backgrounds against
-the held out donors' data, and in those held out floor cells the background's mean and the protein value's median
-and mean), steps_by_fold.csv (per fold: the optimizer steps, the most a background could move and the largest
+the held out donors' data, in those held out floor cells the background's mean and the protein value's median
+and mean, the pool's median depth factor over all its cells and the antibody's share of the variance between samples
+that lies between pools), steps_by_fold.csv (per fold: the optimizer steps, the most a background could move and the largest
 moves), background_by_fold.csv (per fold, pool and antibody: start, learned and change), coverage_by_pool.csv (per
 pool, cell type and antibody, in the held out donors: the share of counts inside the 90% interval and of PITs under
 0.05 and over 0.95, from predictions.h5ad) and fig_pool_background.png and .pdf. Every number it prints comes from the run's trained
@@ -223,7 +224,8 @@ def main():
                       "model_expected_per_depth": model_mean.ravel(), "model_over_data": ratio.ravel(),
                       "held_out_deviation_log2": dev_held.ravel(), "model_deviation_log2": dev_model.ravel(),
                       "held_out_background": bg_held.ravel(), "held_out_x_median": x_median.ravel(),
-                      "held_out_x_mean": x_mean.ravel()})
+                      "held_out_x_mean": x_mean.ravel(), "pool_depth_median": np.repeat(ell_med, len(prots)),
+                      "sample_share_between_pools": np.tile(share, len(pools))})
     t.to_csv(os.path.join(out, "pool_background.csv"), index=False)
     steps.to_csv(os.path.join(out, "steps_by_fold.csv"), index=False)
     cov = []
