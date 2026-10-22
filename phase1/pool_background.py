@@ -1,0 +1,345 @@
+"""Why the model needs each cell's sequencing pool: antibody counts carry a background (free antibody in the droplet,
+counted whether or not the cell has the protein), and that background differs between pools, so the CITE-seq
+likelihood learns one background per pool and antibody (synatlas/cvae.py: mean = depth x (bg[pool] + value)).
+
+    python phase1/pool_background.py --work work/phase1 --run cvae_d16_w256
+
+The background is read in the cells of the types that lack an antibody's protein: the types in which most cells sit
+at AMP's CLR floor for it (median CLR 0, AMP's "not above this antibody's background"); every one of the 46 has at
+least one such type. Per pool and antibody, in those cells: the median raw count and the mean count per unit depth
+(count / l_c, the scale of the model's background). Within each antibody, pools are compared through each pool's
+deviation from the antibody's average over pools (log2), so the comparison is about pools, not about which
+antibodies have high backgrounds. Taking the deviations within each type first and then averaging over types
+(weighted by cells) gives nearly the same deviations (Spearman 0.97 on AMP), so the pools' different cell type
+mixes do not make them. A few cells with very high counts can drive a mean (CD68 in pool 4: one sample's mean 61, its
+median 4); with the top 5% of cells left out the pool deviations stay alike (Spearman 0.76 on AMP).
+
+Samples within a pool differ too. Per antibody, each sample with at least 50 floor cells gets its trimmed mean count
+per unit depth (top 5% of cells left out, log2); the share between pools is the variance over pools of the pools'
+average sample value, against that plus the variance of samples around their pool's average.
+
+The model check uses the held out donors of each fold of --run: for every cell, the model's expected count per unit
+depth is its fold's learned background for the cell's pool plus the protein value it reads from the cell's RNA (the
+median of the prior draws, obsm cvae of predictions.h5ad), averaged over the same cells as the data. The starting
+backgrounds (cvae_bg_init.csv) and the learned ones (softplus(bg_raw), averaged over folds on the log scale) are
+written too.
+
+Writes results/phase1_cvae/pool_background_<run>/: pool_background.csv (per pool and antibody: the floor types and
+cells, the data's median count and mean count per unit depth, the starting, learned and expected backgrounds against
+the held out donors' data) and fig_pool_background.png and .pdf. Every number it prints comes from the run's trained
+models and predictions (Alpine's); it trains and predicts nothing.
+
+    sbatch slurm/pool_background.sbatch --run cvae_d20_w256
+"""
+import argparse
+import glob
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+from scipy.stats import spearmanr
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from synatlas import cvae  # noqa: E402
+
+EXAMPLES = ["CD3", "CD19", "CD14", "CD144"]
+INK, INK2, MUTED, GRID = "#0b0b0b", "#52514e", "#8a8984", "#e4e3df"
+BLUE, ORANGE, RED, MID = "#2a78d6", "#eb6834", "#e34948", "#f0efec"
+WORD = {"T cell": "T cells", "B cell": "B cells", "NK": "NK cells", "Myeloid": "myeloid cells",
+        "Fibroblast": "fibroblasts", "Endothelial": "endothelial cells"}
+
+
+def where(types, every):
+    """The cell types in words: "all but T cells" when only one type is left out, else the list."""
+    out = [t for t in every if t not in types]
+    if len(out) == 1:
+        return f"all but {WORD[out[0]]}"
+    names = [WORD[t].replace(" cells", "") for t in types]
+    return ", ".join(names[:-1]) + f" and {names[-1]} cells"
+
+
+def clusters(x, y, r):
+    """Groups of points within r of a group's first point (both axes), for one label per group."""
+    groups = []
+    for i in np.argsort(-y):
+        for g in groups:
+            if abs(x[g[0]] - x[i]) < r and abs(y[g[0]] - y[i]) < r:
+                g.append(i)
+                break
+        else:
+            groups.append([i])
+    return groups
+
+
+def axes_style(ax, grid="y"):
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(GRID)
+    ax.tick_params(colors=INK2, labelsize=8, length=0)
+    if grid:
+        ax.grid(axis=grid, color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+
+
+def heading(fig, x, letter, title, sub, y=0.905):
+    """A panel's title and subtitle at a fixed height in the figure, so every panel's heading lines up."""
+    fig.text(x, y, f"{letter}  {title}", fontsize=12, fontweight="bold", color=INK, va="top")
+    fig.text(x, y - 0.03, sub, fontsize=9, color=INK2, va="top", linespacing=1.4)
+
+
+def deviation(m):
+    """log2 of each pool's value against the antibody's average over pools (the mean of the log2 values)."""
+    lg = np.log2(m)
+    return lg - lg.mean(0)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--scheme", default="donor_k5")
+    ap.add_argument("--run", default="cvae_d16_w256", help="a train_cvae.py run whose model.pt and predictions to read")
+    ap.add_argument("--out", default="")
+    args = ap.parse_args()
+    import anndata as ad
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import torch
+    from matplotlib import patheffects
+    from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = args.out or os.path.join(repo, "results", "phase1_cvae", f"pool_background_{args.run}")
+    os.makedirs(out, exist_ok=True)
+
+    a = ad.read_h5ad(os.path.join(args.work, "ref_panel.h5ad"))
+    prots = list(a.obsm["protein_counts"].columns)
+    A = a.obsm["protein_counts"][prots].to_numpy(np.float64)
+    clr = a.obsm["protein_clr"][prots].to_numpy(np.float64)
+    ct = a.obs["cell_type"].astype(str).to_numpy()
+    pool = a.obs["sequencing_pool"].astype(str).to_numpy()
+    names = a.obs_names.astype(str)
+    sample = a.obs["sample"].astype(str).to_numpy()
+    ell = pd.read_csv(os.path.join(args.work, "cvae_depth.csv.gz"), index_col=0)["ell"].reindex(names).to_numpy()
+    pools = sorted(set(pool), key=int)
+    pi = np.array([pools.index(k) for k in pool])
+    medians = pd.DataFrame(clr, columns=prots).groupby(ct).median()
+    floor_types = {p: list(medians.index[medians[p] == 0]) for p in prots}
+    assert all(floor_types.values()), "an antibody without a type at the floor"
+    floor = np.column_stack([np.isin(ct, floor_types[p]) for p in prots])
+    y = A / ell[:, None]
+
+    # the model: per fold, the learned background and, for its held out cells, background plus protein value
+    start = pd.read_csv(os.path.join(args.work, "cvae_bg_init.csv"), index_col=0)
+    start.index = start.index.astype(str)
+    start = start.loc[pools, prots].to_numpy()
+    pos = pd.Series(np.arange(len(names)), index=names)
+    expected = np.full(A.shape, np.nan)
+    held = np.zeros(len(names), dtype=bool)
+    logs = []
+    models = sorted(glob.glob(os.path.join(args.work, f"{args.scheme}_{args.run}", "fold*", "model.pt")))
+    for f in models:
+        model, ck = cvae.load(f)
+        assert list(map(str, ck["pools"])) == pools and list(ck["proteins"]) == prots
+        with torch.no_grad():
+            bg = torch.nn.functional.softplus(model.bg_raw).numpy().astype(np.float64)
+        logs.append(np.log(bg))
+        p = ad.read_h5ad(f.replace("model.pt", "predictions.h5ad"))
+        i = pos[p.obs_names.astype(str)].to_numpy()
+        expected[i] = bg[pi[i]] + p.obsm["cvae"][prots].to_numpy(np.float64)
+        held[i] = True
+    learned = np.exp(np.mean(logs, axis=0))
+
+    def table(cells, values):
+        """Per pool and antibody over the floor cells among cells: count, median raw count, mean of values."""
+        n, medc, mean = (np.full((len(pools), len(prots)), np.nan) for _ in range(3))
+        for k in range(len(pools)):
+            for j in range(len(prots)):
+                m = cells & floor[:, j] & (pi == k)
+                n[k, j], medc[k, j], mean[k, j] = m.sum(), np.median(A[m, j]), values[m, j].mean()
+        return n, medc, mean
+
+    n_all, med_all, data = table(np.ones(len(names), dtype=bool), y)
+    data_held = table(held, y)[2]
+    model_mean = table(held, expected)[2]
+    dev_data, dev_held, dev_model = deviation(data), deviation(data_held), deviation(model_mean)
+    ratio = model_mean / data_held
+    rho = spearmanr(dev_held.ravel(), dev_model.ravel()).statistic
+    j44 = prots.index("CD44")
+    keep = np.arange(len(prots)) != j44
+    rho_no44 = spearmanr(dev_held[:, keep].ravel(), dev_model[:, keep].ravel()).statistic
+    within = np.mean(np.abs(np.log2(ratio)) < np.log2(1.5))
+    fold_range = np.exp2(dev_data.max(0) - dev_data.min(0))
+    pool_med = np.exp2(np.median(dev_data, axis=1))
+    ell_med = [np.median(ell[pool == k]) for k in pools]
+    share = []
+    for j in range(len(prots)):
+        d = pd.DataFrame({"pool": pool, "sample": sample, "v": y[:, j]})[floor[:, j]]
+        g = d.groupby(["pool", "sample"]).v
+        v = g.apply(lambda s: np.log2(np.sort(s.to_numpy())[: max(1, int(len(s) * 0.95))].mean()))[g.size() >= 50]
+        by_pool = v.groupby(level=0).mean()
+        around = v - by_pool.reindex(v.index.get_level_values(0)).to_numpy()
+        share.append(by_pool.var() / (by_pool.var() + around.var()))
+    share = np.array(share)
+
+    t = pd.DataFrame({"pool": np.repeat(pools, len(prots)), "antibody": prots * len(pools),
+                      "floor_types": ["; ".join(floor_types[p]) for p in prots] * len(pools),
+                      "cells": n_all.ravel().astype(int), "median_count": med_all.ravel(),
+                      "mean_count_per_depth": data.ravel(), "deviation_log2": dev_data.ravel(),
+                      "start_background": start.ravel(), "learned_background": learned.ravel(),
+                      "held_out_mean_count_per_depth": data_held.ravel(),
+                      "model_expected_per_depth": model_mean.ravel(), "model_over_data": ratio.ravel(),
+                      "held_out_deviation_log2": dev_held.ravel(), "model_deviation_log2": dev_model.ravel()})
+    t.to_csv(os.path.join(out, "pool_background.csv"), index=False)
+    print(f"floor cells: the types with median CLR 0 for each antibody; held out cells with a prediction: {held.sum()}")
+    print(f"highest over lowest pool, mean count per unit depth: median {np.median(fold_range):.2f}x "
+          f"(range {fold_range.min():.2f}x to {fold_range.max():.2f}x); each pool's median over antibodies: "
+          + ", ".join(f"{k} {v:.2f}x" for k, v in zip(pools, pool_med)))
+    print("depth factor, median by pool: " + ", ".join(f"{k} {v:.2f}" for k, v in zip(pools, ell_med)))
+    print(f"share of the variance between samples that lies between pools: median {np.median(share):.2f} over "
+          f"antibodies (IQR {np.quantile(share, 0.25):.2f} to {np.quantile(share, 0.75):.2f})")
+    print(f"{len(models)} folds of {args.run}, held out donors: model over data within 1.5x in {within:.1%} of the "
+          f"{ratio.size} (pool, antibody) pairs, median ratio {np.median(ratio):.2f}; pool deviations, model against "
+          f"data: Spearman {rho:.3f} ({rho_no44:.3f} without CD44)")
+    print("CD44, model over data by pool: " + ", ".join(f"{k} {v:.1f}x" for k, v in zip(pools, ratio[:, j44]))
+          + "; starting background: " + ", ".join(f"{k} {v:.0f}" for k, v in zip(pools, start[:, j44])))
+    print(f"(pool, antibody) pairs whose background started under a tenth of the data's: "
+          f"{int((start < 0.1 * data).sum())}; learned under a tenth: {int((learned < 0.1 * data).sum())}")
+
+    # the figure
+    fig = plt.figure(figsize=(15.5, 11), facecolor="white")
+    top, bottom = 0.785, 0.055
+    gs_a = fig.add_gridspec(2, 2, left=0.045, right=0.475, top=top, bottom=bottom, wspace=0.28, hspace=0.36)
+    gs_b = fig.add_gridspec(1, 1, left=0.565, right=0.705, top=top - 0.018, bottom=bottom)
+    gs_cd = fig.add_gridspec(2, 1, left=0.775, right=0.985, top=top, bottom=bottom, hspace=0.66)
+    label = dict(fontsize=7.5, color=INK2, zorder=6, path_effects=[patheffects.withStroke(linewidth=2.5,
+                                                                                          foreground="white")])
+    fig.text(0.012, 0.98, "Why the model needs each cell's sequencing pool", fontsize=15, fontweight="bold",
+             color=INK, va="top")
+    fig.text(0.012, 0.952, "Antibody counts include background: free antibody counted whether or not the cell has "
+             "the protein. It differs between sequencing pools, so the model learns one background per pool and\n"
+             "antibody, and expects each count to be depth × (pool background + the cell's protein value).",
+             fontsize=10, color=INK2, va="top", linespacing=1.4)
+
+    ticks = np.array([0, 1, 3, 10, 30, 100])
+    for i, p in enumerate(EXAMPLES):
+        ax = fig.add_subplot(gs_a[i // 2, i % 2])
+        j = prots.index(p)
+        vals = [np.log1p(A[floor[:, j] & (pool == k), j]) for k in pools]
+        ax.boxplot(vals, widths=0.55, showfliers=False, patch_artist=True, whis=(10, 90),
+                   boxprops=dict(facecolor="#d7e6f8", edgecolor=BLUE, lw=1.2), medianprops=dict(color=BLUE, lw=2),
+                   whiskerprops=dict(color=BLUE, lw=1), capprops=dict(color=BLUE, lw=1))
+        top = np.expm1(max(np.quantile(v, 0.9) for v in vals))
+        tk = ticks[: np.searchsorted(ticks, top) + 1]
+        ax.set_xticks(range(1, len(pools) + 1), pools)
+        ax.set_yticks(np.log1p(tk), [str(v) for v in tk])
+        ax.set_ylim(0, np.log1p(tk[-1]) * 1.04)
+        ax.set_xlabel("sequencing pool", fontsize=8.5, color=INK2)
+        if i % 2 == 0:
+            ax.set_ylabel("antibody count", fontsize=8.5, color=INK2)
+        axes_style(ax)
+        ax.set_title(f"{p} in {where(floor_types[p], sorted(set(ct)))}", fontsize=9.5, color=INK, loc="left", pad=7)
+    heading(fig, fig.axes[0].get_position().x0 - 0.03, "A", "Cells that lack the protein still give counts",
+            "Raw counts in the cell types where most cells sit at AMP's\nCLR floor for the antibody (median CLR 0). "
+            f"Depth is alike\nacross pools (median {min(ell_med):.2f} to {max(ell_med):.2f}), so the pools differ in "
+            "background.\nBoxes: middle half; line: median; whiskers: 10th to 90th percentile")
+
+    ax = fig.add_subplot(gs_b[0, 0])
+    order = np.argsort(-(dev_data.max(0) - dev_data.min(0)))
+    cmap = LinearSegmentedColormap.from_list("div", [BLUE, MID, RED])
+    lim = 1.5
+    im = ax.imshow(dev_data[:, order].T, aspect="auto", cmap=cmap, norm=TwoSlopeNorm(0, -lim, lim))
+    ax.set_xticks(range(len(pools)), pools)
+    ax.set_yticks(range(len(prots)), [prots[i] for i in order], fontsize=7)
+    ax.tick_params(colors=INK2, length=0, labelsize=8)
+    ax.set_xticks(np.arange(-0.5, len(pools)), minor=True)
+    ax.set_yticks(np.arange(-0.5, len(prots)), minor=True)
+    ax.grid(which="minor", color="white", lw=1.2)
+    ax.tick_params(which="minor", length=0)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.set_xlabel("sequencing pool", fontsize=8.5, color=INK2)
+    cb = fig.colorbar(im, ax=ax, orientation="horizontal", fraction=0.025, pad=0.045, ticks=[-1, 0, 1])
+    cb.ax.set_xticklabels(["½×", "1×", "2×"], fontsize=8, color=INK2)
+    cb.ax.tick_params(length=0)
+    cb.outline.set_visible(False)
+    cb.set_label("against the antibody's average over pools", fontsize=8, color=INK2)
+    heading(fig, ax.get_position().x0 - 0.05, "B", "It differs between pools",
+            f"Mean count per unit depth in the same kind\nof cells, all {len(prots)} antibodies, most variable "
+            f"first.\nThe highest pool is {np.median(fold_range):.1f}× the lowest (median\nover antibodies); "
+            f"pool {pools[int(np.argmax(pool_med))]} runs {pool_med.max():.1f}× the average.\nSamples in a pool "
+            f"also differ; pools explain\n{np.median(share):.0%} of the variance between samples (median)")
+
+    # C: pool differences, model against data; D: the level itself
+    ax = fig.add_subplot(gs_cd[0, 0])
+    lo = min(dev_held.min(), dev_model.min()) - 0.3
+    hi = max(dev_held.max(), dev_model.max()) + 0.3
+    ax.plot([lo, hi], [lo, hi], color=MUTED, lw=1, ls=(0, (3, 2)), zorder=1)
+    ax.axhline(0, color=GRID, lw=1, zorder=0)
+    ax.axvline(0, color=GRID, lw=1, zorder=0)
+    ax.scatter(dev_held[:, keep].ravel(), dev_model[:, keep].ravel(), s=20, c=BLUE, alpha=0.75, edgecolors="white",
+               linewidths=0.7, zorder=3)
+    ax.scatter(dev_held[:, j44], dev_model[:, j44], s=30, c=ORANGE, edgecolors="white", linewidths=0.8, zorder=4)
+    for members in clusters(dev_held[:, j44], dev_model[:, j44], 0.35):
+        k = max(members, key=lambda m: dev_held[m, j44])
+        ax.annotate(", ".join(sorted((pools[m] for m in members), key=int)),
+                    (dev_held[k, j44], dev_model[members, j44].mean()), xytext=(6, -3), textcoords="offset points",
+                    **label)
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.set_aspect("equal", adjustable="box", anchor="NW")
+    tk = [v for v in [-3, -2, -1, 0, 1, 2] if lo <= v <= hi]
+    lab = {-3: "⅛×", -2: "¼×", -1: "½×", 0: "1×", 1: "2×", 2: "4×"}
+    ax.set_xticks(tk, [lab[v] for v in tk])
+    ax.set_yticks(tk, [lab[v] for v in tk])
+    ax.set_xlabel("in the data", fontsize=8.5, color=INK2)
+    ax.set_ylabel("expected by the model", fontsize=8.5, color=INK2)
+    axes_style(ax, grid=None)
+    ax.text(0.97, 0.03, f"Spearman {rho:.2f}\n{rho_no44:.2f} without CD44", transform=ax.transAxes, fontsize=8.5,
+            color=INK2, ha="right", va="bottom", linespacing=1.4)
+    ax.text(hi - 0.15, hi - 0.45, "same", fontsize=8, color=MUTED, ha="right", rotation=45)
+    heading(fig, ax.get_position().x0 - 0.035, "C", "The model follows it",
+            "In held out donors, each pool against the antibody's\naverage, as in B. The model's value: its pool "
+            "background\nplus the protein value it reads from RNA, for the same\ncells "
+            f"({args.run.replace('cvae_', '')}, {len(models)} folds). Orange: CD44, by pool")
+
+    ax = fig.add_subplot(gs_cd[1, 0])
+    lx, ly = np.log10(data_held), np.log10(model_mean)
+    lo, hi = min(lx.min(), ly.min()) - 0.15, max(lx.max(), ly.max()) + 0.15
+    b = np.log10(1.5)
+    ax.fill_between([lo, hi], [lo - b, hi - b], [lo + b, hi + b], color=MID, lw=0, zorder=0)
+    ax.plot([lo, hi], [lo, hi], color=MUTED, lw=1, ls=(0, (3, 2)), zorder=1)
+    ax.scatter(lx[:, keep].ravel(), ly[:, keep].ravel(), s=20, c=BLUE, alpha=0.75, edgecolors="white",
+               linewidths=0.7, zorder=3)
+    ax.scatter(lx[:, j44], ly[:, j44], s=30, c=ORANGE, edgecolors="white", linewidths=0.8, zorder=4)
+    for members in clusters(lx[:, j44], ly[:, j44], 0.2):
+        k = max(members, key=lambda m: lx[m, j44])
+        ax.annotate(", ".join(sorted((pools[m] for m in members), key=int)), (lx[k, j44], ly[members, j44].mean()),
+                    xytext=(6, -3), textcoords="offset points", **label)
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.set_aspect("equal", adjustable="box", anchor="NW")
+    tk = [v for v in [0.3, 1, 3, 10, 30, 100, 300] if lo <= np.log10(v) <= hi]
+    ax.set_xticks(np.log10(tk), [f"{v:g}" for v in tk])
+    ax.set_yticks(np.log10(tk), [f"{v:g}" for v in tk])
+    ax.set_xlabel("in the data", fontsize=8.5, color=INK2)
+    ax.set_ylabel("expected by the model", fontsize=8.5, color=INK2)
+    axes_style(ax, grid=None)
+    ax.text(0.97, 0.03, f"within 1.5× (band): {within:.0%}", transform=ax.transAxes, fontsize=8.5, color=INK2,
+            ha="right", va="bottom")
+    up = ratio[:, j44] > 3
+    ups = sorted((pools[m] for m in np.flatnonzero(up)), key=int)
+    heading(fig, ax.get_position().x0 - 0.035, "D", "Mostly at the right level",
+            f"Mean count per unit depth itself, same cells and model;\neach dot one antibody in one pool "
+            f"({ratio.size}). Orange: CD44,\n{ratio[up, j44].min():.0f} to {ratio[up, j44].max():.0f}× the data in "
+            f"pools {', '.join(ups[:-1])} and {ups[-1]}, where its starting\nbackground was set too high and "
+            "training kept it", y=ax.get_position().y1 + 0.107)
+    for ext in ("png", "pdf"):
+        fig.savefig(os.path.join(out, f"fig_pool_background.{ext}"), dpi=170 if ext == "png" else None,
+                    facecolor="white")
+    print(f"wrote {out}")
+
+
+if __name__ == "__main__":
+    main()

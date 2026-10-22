@@ -12,6 +12,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
+| `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors (`pool_background.csv`), with `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e500 --add-run <run> --out ...` (500 epoch caps) |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
@@ -113,3 +114,20 @@ On Alpine the scripts write into this folder of the code checkout
   tables, which come from 100 epoch runs. The rerun is named `inner_e500`: on Alpine, `inner` already
   held an earlier rerun on the inner split with the 100 epoch cap (its first submission refused to
   overwrite it, 2026-10-21), which stays as it was and is not the comparison's baseline.
+- 2026-10-22, the pool background checked (`pool_background_cvae_d16_w256/`; Alpine's run of d 16 at width
+  256, read on the Mac from its `model.pt` and `predictions.h5ad`, nothing trained or predicted there). In
+  each antibody's floor cells (types with median CLR 0) the mean count per unit depth differs between
+  pools: highest over lowest 2.35× (median over antibodies; 1.49× to 5.31×), pool 6 1.47× the average,
+  pools 2 and 4 0.81×; ℓ_c's median is 0.96 to 1.07 in every pool. Within type deviations agree
+  (Spearman 0.97), as do those with the top 5% of cells left out (0.76). Pools explain 57% of the
+  variance between samples (trimmed means; median over antibodies, IQR 0.44 to 0.62). Against the held
+  out donors the run's expected background is within 1.5× of the data's in 85% of 322 (pool, antibody)
+  pairs and follows the pool deviations with Spearman 0.66 (0.68 without CD44); d 10 at width 256 gives
+  84% and 0.67. The starting background (`cvae_bg_init.csv`) has two flaws, both kept by training: for
+  CD44 in pools 3, 4, 6 and 7 the mixture's lower component is cells that carry CD44 (start 211 to 316
+  against 11 to 16 in the floor cells), so the model expects 11 to 26× the counts of endothelial cells
+  there and covers 5% of their CD44 counts (93% in pools 1, 2 and 5): the cause of the 0.61 above; and
+  30 pairs of low count antibodies started near zero (CD20, CD127, CD21, CD1c, CD278, CD19, CD314),
+  15 pairs still under a tenth of the data after training. In 16 pairs, all in pools 2, 3 and 4, the
+  model expects under half the data's mean; in the five checked, one or two samples' heavy tails drive
+  it. Not changed: a start from the floor cells' means would avoid both flaws, and waits for a decision.
