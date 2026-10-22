@@ -29,6 +29,8 @@ CODE_VERSION
 !/results/phase1_lo_ctap/
 !/results/phase1_convergence/
 !/results/phase1_donor_k5_e300_fold2/
+# the check of the 12 antibodies left out of the model's targets (phase1/dropped_antibodies.py)
+!/results/dropped_antibodies/
 # the imputation model's stage A results (job logs, tables, figures) stay tracked too
 !/results/phase1_cvae/
 !/results/phase1_cvae/**/*.out
