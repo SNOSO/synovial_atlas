@@ -22,17 +22,26 @@ The model check uses the held out donors of each fold of --run: for every cell, 
 depth is its fold's learned background for the cell's pool plus the protein value it reads from the cell's RNA (the
 median of the prior draws, obsm cvae of predictions.h5ad), averaged over the same cells as the data. The starting
 backgrounds (cvae_bg_init.csv) and the learned ones (softplus(bg_raw), averaged over folds on the log scale) are
-written too.
+written too, with the split of the expected value in the held out floor cells into background and protein value.
+
+How far a background can move: Adam moves bg_raw by at most about lr per step, and softplus is linear at large
+values, so a background above about 5 moves at most lr x (optimizer steps up to the kept epoch) in a run. The steps
+per fold are (kept epoch + 1) x ceil(training cells / batch size), from each fold's gap.json and model.pt.
 
 Writes results/phase1_cvae/pool_background_<run>/: pool_background.csv (per pool and antibody: the floor types and
 cells, the data's median count and mean count per unit depth, the starting, learned and expected backgrounds against
-the held out donors' data) and fig_pool_background.png and .pdf. Every number it prints comes from the run's trained
+the held out donors' data, and in those held out floor cells the background's mean and the protein value's median
+and mean), steps_by_fold.csv (per fold: the optimizer steps, the most a background could move and the largest
+moves), background_by_fold.csv (per fold, pool and antibody: start, learned and change) and fig_pool_background.png
+and .pdf. Every number it prints comes from the run's trained
 models and predictions (Alpine's); it trains and predicts nothing.
 
     sbatch slurm/pool_background.sbatch --run cvae_d20_w256
 """
 import argparse
 import glob
+import json
+import math
 import os
 import sys
 
@@ -135,9 +144,9 @@ def main():
     start.index = start.index.astype(str)
     start = start.loc[pools, prots].to_numpy()
     pos = pd.Series(np.arange(len(names)), index=names)
-    expected = np.full(A.shape, np.nan)
+    expected, bg_cell, x_cell = (np.full(A.shape, np.nan) for _ in range(3))
     held = np.zeros(len(names), dtype=bool)
-    logs = []
+    logs, steps, by_fold = [], [], []
     models = sorted(glob.glob(os.path.join(args.work, f"{args.scheme}_{args.run}", "fold*", "model.pt")))
     for f in models:
         model, ck = cvae.load(f)
@@ -147,9 +156,23 @@ def main():
         logs.append(np.log(bg))
         p = ad.read_h5ad(f.replace("model.pt", "predictions.h5ad"))
         i = pos[p.obs_names.astype(str)].to_numpy()
-        expected[i] = bg[pi[i]] + p.obsm["cvae"][prots].to_numpy(np.float64)
+        bg_cell[i], x_cell[i] = bg[pi[i]], p.obsm["cvae"][prots].to_numpy(np.float64)
+        expected[i] = bg_cell[i] + x_cell[i]
         held[i] = True
+        g = json.load(open(os.path.join(os.path.dirname(f), "gap.json")))
+        size, lr = ck["args"]["batch_size"], ck["args"]["lr"]
+        per_epoch = math.ceil(g["train_cells"] / size)
+        change = bg - start
+        steps.append({"fold": g["fold"], "train_cells": g["train_cells"], "batch_size": size, "lr": lr,
+                      "batches_per_epoch": per_epoch, "epochs_run": g["epochs"], "kept_epoch": g["best_epoch"],
+                      "steps_to_kept_state": (g["best_epoch"] + 1) * per_epoch, "steps_run": g["epochs"] * per_epoch,
+                      "largest_fall": -change.min(), "largest_rise": change.max()})
+        steps[-1]["step_limit"] = lr * steps[-1]["steps_to_kept_state"]
+        by_fold.append(pd.DataFrame({"fold": g["fold"], "pool": np.repeat(pools, len(prots)),
+                                     "antibody": prots * len(pools), "start_background": start.ravel(),
+                                     "learned_background": bg.ravel(), "change": change.ravel()}))
     learned = np.exp(np.mean(logs, axis=0))
+    steps, by_fold = pd.DataFrame(steps), pd.concat(by_fold, ignore_index=True)
 
     def table(cells, values):
         """Per pool and antibody over the floor cells among cells: count, median raw count, mean of values."""
@@ -160,9 +183,15 @@ def main():
                 n[k, j], medc[k, j], mean[k, j] = m.sum(), np.median(A[m, j]), values[m, j].mean()
         return n, medc, mean
 
+    def per_pair(values, stat):
+        """stat of values over the held out floor cells, per pool and antibody."""
+        return np.array([[stat(values[held & floor[:, j] & (pi == k), j]) for j in range(len(prots))]
+                         for k in range(len(pools))])
+
     n_all, med_all, data = table(np.ones(len(names), dtype=bool), y)
     data_held = table(held, y)[2]
     model_mean = table(held, expected)[2]
+    bg_held, x_median, x_mean = per_pair(bg_cell, np.mean), per_pair(x_cell, np.median), per_pair(x_cell, np.mean)
     dev_data, dev_held, dev_model = deviation(data), deviation(data_held), deviation(model_mean)
     ratio = model_mean / data_held
     rho = spearmanr(dev_held.ravel(), dev_model.ravel()).statistic
@@ -190,8 +219,12 @@ def main():
                       "start_background": start.ravel(), "learned_background": learned.ravel(),
                       "held_out_mean_count_per_depth": data_held.ravel(),
                       "model_expected_per_depth": model_mean.ravel(), "model_over_data": ratio.ravel(),
-                      "held_out_deviation_log2": dev_held.ravel(), "model_deviation_log2": dev_model.ravel()})
+                      "held_out_deviation_log2": dev_held.ravel(), "model_deviation_log2": dev_model.ravel(),
+                      "held_out_background": bg_held.ravel(), "held_out_x_median": x_median.ravel(),
+                      "held_out_x_mean": x_mean.ravel()})
     t.to_csv(os.path.join(out, "pool_background.csv"), index=False)
+    steps.to_csv(os.path.join(out, "steps_by_fold.csv"), index=False)
+    by_fold.to_csv(os.path.join(out, "background_by_fold.csv"), index=False)
     print(f"floor cells: the types with median CLR 0 for each antibody; held out cells with a prediction: {held.sum()}")
     print(f"highest over lowest pool, mean count per unit depth: median {np.median(fold_range):.2f}x "
           f"(range {fold_range.min():.2f}x to {fold_range.max():.2f}x); each pool's median over antibodies: "
@@ -204,8 +237,28 @@ def main():
           f"data: Spearman {rho:.3f} ({rho_no44:.3f} without CD44)")
     print("CD44, model over data by pool: " + ", ".join(f"{k} {v:.1f}x" for k, v in zip(pools, ratio[:, j44]))
           + "; starting background: " + ", ".join(f"{k} {v:.0f}" for k, v in zip(pools, start[:, j44])))
-    print(f"(pool, antibody) pairs whose background started under a tenth of the data's: "
-          f"{int((start < 0.1 * data).sum())}; learned under a tenth: {int((learned < 0.1 * data).sum())}")
+    zero = start <= 1e-3                                       # the model clamps starts to at least 1e-3
+    low = learned < 0.1 * data
+    print(f"(pool, antibody) pairs that started at or below 1e-3: {int(zero.sum())} ("
+          + ", ".join(sorted({prots[j] for _, j in zip(*np.nonzero(zero))})) + f"); learned under a tenth of the "
+          f"data's: {int(low.sum())}, {int((low & zero).sum())} of them near zero starts, the rest from higher starts: "
+          + ", ".join(f"{prots[j]} pool {pools[k]} ({start[k, j]:.1f} to {learned[k, j]:.1f}, data {data[k, j]:.1f}, "
+                      f"median count {med_all[k, j]:.0f})" for k, j in zip(*np.nonzero(low & ~zero))))
+    far = start > 3 * data
+    for r in steps.itertuples():
+        f = by_fold[by_fold.fold == r.fold].change.to_numpy().reshape(len(pools), len(prots))
+        print(f"fold {r.fold}: {r.steps_to_kept_state} steps to the kept epoch {r.kept_epoch} ({r.batches_per_epoch} "
+              f"per epoch), so a background moves at most {r.step_limit:.1f}; starts over 3x the data ("
+              f"{int(far.sum())}) fell {-f[far].max():.1f} to {-f[far].min():.1f}; largest fall anywhere "
+              f"{r.largest_fall:.1f}")
+    rest = ~zero
+    print(f"near zero starts: model over data {ratio[zero].min():.2f} to {ratio[zero].max():.2f}; learned background "
+          f"{learned[zero].min():.3f} to {learned[zero].max():.2f}; in the held out floor cells the protein value's "
+          f"median is {np.median(x_median[zero] / data_held[zero]):.2f} of the floor mean (median over pairs; "
+          f"{x_median[zero].min():.2f} to {x_median[zero].max():.2f} per unit depth, against floor means "
+          f"{data_held[zero].min():.2f} to {data_held[zero].max():.2f}) and carries "
+          f"{np.median(x_mean[zero] / model_mean[zero]):.0%} of the expected value; in the other pairs "
+          f"{np.median(x_median[rest] / data_held[rest]):.2f} and {np.median(x_mean[rest] / model_mean[rest]):.0%}")
 
     # the figure
     fig = plt.figure(figsize=(15.5, 11), facecolor="white")
@@ -333,8 +386,8 @@ def main():
     heading(fig, ax.get_position().x0 - 0.035, "D", "Mostly at the right level",
             f"Mean count per unit depth itself, same cells and model;\neach dot one antibody in one pool "
             f"({ratio.size}). Orange: CD44,\n{ratio[up, j44].min():.0f} to {ratio[up, j44].max():.0f}× the data in "
-            f"pools {', '.join(ups[:-1])} and {ups[-1]}, where its starting\nbackground was set too high and "
-            "training kept it", y=ax.get_position().y1 + 0.107)
+            f"pools {', '.join(ups[:-1])} and {ups[-1]}: it started too\nhigh there, and training could not "
+            "move it far enough", y=ax.get_position().y1 + 0.107)
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(out, f"fig_pool_background.{ext}"), dpi=170 if ext == "png" else None,
                     facecolor="white")

@@ -127,7 +127,32 @@ On Alpine the scripts write into this folder of the code checkout
   CD44 in pools 3, 4, 6 and 7 the mixture's lower component is cells that carry CD44 (start 211 to 316
   against 11 to 16 in the floor cells), so the model expects 11 to 26× the counts of endothelial cells
   there and covers 5% of their CD44 counts (93% in pools 1, 2 and 5): the cause of the 0.61 above; and
-  30 pairs of low count antibodies started near zero (CD20, CD127, CD21, CD1c, CD278, CD19, CD314),
-  15 pairs still under a tenth of the data after training. In 16 pairs, all in pools 2, 3 and 4, the
-  model expects under half the data's mean; in the five checked, one or two samples' heavy tails drive
-  it. Not changed: a start from the floor cells' means would avoid both flaws, and waits for a decision.
+  30 pairs of low count antibodies started near zero (CD20, CD127, CD21, CD1c, CD278, CD19, CD314);
+  15 pairs are under a tenth of the data after training, 11 of them near zero starts (see the next
+  entry). In 16 pairs, all in pools 2, 3 and 4, the model expects under half the data's mean; in the
+  five checked, one or two samples' heavy tails drive it. Not changed; the proposal is in the next entry.
+- 2026-10-22, the pool background check corrected and extended (nothing trained; `steps_by_fold.csv`,
+  `background_by_fold.csv` and new columns in `pool_background.csv`). The 15 pairs whose learned
+  background is under a tenth of the floor mean are 11 near zero starts and 4 that started away from
+  zero and fell: HLA-DR and CD55 in pools 2 and 4 (HLA-DR in pool 2: 6.5 to 1.9, floor mean 30.2). The
+  floor mean is only an upper bound on background, and these 4 have heavy tails (median raw count 3 to
+  5, means of 7 to 30 per unit depth), so they may reflect the measure, not the model. Why CD44's start
+  stuck: Adam moves bg_raw by at most about 1e-3 per step and softplus is linear at these values, so a
+  background moves at most 1e-3 × the steps to the kept epoch. Per fold (steps, so the limit; CD44's
+  falls in pools 3, 4, 6 and 7): fold 0, 28,396 (28.4; 24.6 to 26.5); fold 1, 28,143 (28.1; 23.8 to
+  26.3); fold 2, 46,400 (46.4; 35.0 to 44.4); fold 3, 15,120 (15.1; 11.2 to 13.6); fold 4, 24,255
+  (24.3; 20.4 to 22.3). No background in any fold fell further than its limit. CD14 in pool 2 fell
+  25.3, 22.8, 32.6, 13.8 and 22.0 (42.9 to 18.6 over the folds, floor mean 12.6); CD24, which needed
+  smaller moves, reached or neared its floor (pool 1: 9.3 to 3.0, floor 3.0; pool 2: 21.7 to 3.8, floor
+  2.8). The 30 near zero starts were not held by the limit (bg_raw rose by a median of 5.6, at most 52%
+  of a fold's limit, and fell in 14 of 150 cases); they fit their floor counts through x (model over
+  data 0.62 to 1.52): in their held out floor cells x's median is 0.52 of the floor mean (0.26 to 0.88
+  per unit depth against floor means of 0.37 to 3.01) and x carries 76% of the expected value, against
+  0.15 and 28% in the other pairs. So for CD127, CD19, CD1c, CD20, CD21, CD278 and CD314 the background
+  free output carries some background in cells that lack the protein; panels C and D compare bg + x and
+  cannot separate the two. CD44's endothelial coverage is 0.610 to 0.618 in all six grid settings, 0.616
+  for the chosen d 20 at width 256, since all share the starting backgrounds. Proposed, not applied:
+  start each pool's background at its floor cells' mean count per unit depth (at most 30.2) and
+  parameterize it on the log scale (bg = exp(log_bg)) so Adam moves it in proportion; if adopted, before
+  anything else trains (the λ sweep, and grid_ext if it has not run), with the grid rerun and recorded
+  as a change made after seeing results.
