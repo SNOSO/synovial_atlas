@@ -25,7 +25,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import patheffects  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
+from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Patch, Polygon, Rectangle  # noqa: E402
+from matplotlib.text import Text  # noqa: E402
+from matplotlib.transforms import Affine2D  # noqa: E402
 
 INK, GREY, FAINT = "#111111", "#555555", "#9aa1ab"
 TRAIN, PRED, BOTH = "#6a3db8", "#2e7a4f", "#555555"   # paths, for arrows and data outlines: training, prediction, both
@@ -155,7 +157,7 @@ def funnel(ax, x, y, w, h, color, title, lines=(), widen=False, dashed=False, in
 
 
 def plane(ax, x, y, w, h, small=False):
-    """The latent space, drawn as a plane: 20 coordinates in the model, 2 drawn."""
+    """The latent space, drawn as a plane: 20 coordinates in the model, 2 of them shown."""
     edge = LAT[0]
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=8", lw=1.6, ec=edge, fc="#fffbf3",
                                 zorder=1.2))
@@ -165,7 +167,7 @@ def plane(ax, x, y, w, h, small=False):
         ax.add_line(Line2D([x + 5, x + w - 5], [y + h * k / 3] * 2, color="#f1e7d3", lw=0.8, zorder=1.3))
     if not small:
         ax.text(x + 10, y + 13, "latent space", fontsize=9, fontweight="bold", color=edge, va="center", zorder=5)
-        ax.text(x + 86, y + 13, "20 coordinates, 2 drawn", fontsize=8.5, color=GREY, va="center", zorder=5)
+        ax.text(x + 86, y + 13, "2 of 20 coordinates shown", fontsize=8.5, color=GREY, va="center", zorder=5)
 
 
 def cloud(ax, cx, cy, w, h, angle, color, dashed=False, z=3):
@@ -248,6 +250,7 @@ def panel(fig, ax, x, y, w, h, name, sub, color):
                                 fc="#f5f6f8", zorder=0))
     e = key(fig, ax, x + 16, y + 17, name, color, bold=True, size=11)
     key(fig, ax, e + 10, y + 17, sub)
+    return e + 10
 
 
 def legend(fig, ax, ly):
@@ -291,9 +294,13 @@ def main():
     legend(fig, ax, 90)
 
     # TRAINING on CITE-seq: one cell's four inputs, the teacher's cloud, a draw, the likelihood, the KL pull
-    panel(fig, ax, 280, 112, 870, 304, "TRAINING", "on CITE-seq: every part learns at once, maximizing the "
-          "likelihood score minus KL (the ELBO)", TRAIN)
+    dy = 16                                                            # room for the header's second line
+    x = panel(fig, ax, 280, 112, 870, 304 + dy, "TRAINING", "on CITE-seq: every part learns at once, maximizing "
+              "the likelihood score minus KL (the ELBO),", TRAIN)
+    ax.text(x, 129 + dy, "with the KL's weight ramping up over the first 20 epochs", fontsize=9.5, color=GREY,
+            va="center")
     ax.text(22, 129, "CITE-SEQ CELL", fontsize=10, fontweight="bold", color=GREY, va="center")
+    above = set(ax.get_children())                                     # all drawn after this moves down dy
     data_shape(ax, 22, 146, 230, 50, TRAIN, "RNA", ["5,009 genes, ~1,250 counts"])
     data_shape(ax, 22, 262, 230, 50, TRAIN, "Protein", ["46 antibody counts"])
     data_shape(ax, 22, 320, 230, 40, TRAIN, "Antibody depth", ["1 number per cell"])
@@ -301,7 +308,8 @@ def main():
     funnel(ax, 336, 140, 128, 70, ENC, "Student", ["RNA encoder"])
     funnel(ax, 336, 238, 128, 70, ENC, "Teacher", ["helper encoder"], dashed=True)
     plane(ax, 520, 142, 250, 168)
-    sx, sy, sw, sh, sa = 640, 196, 196, 62, -6                         # the student's cloud
+    sx, sy, sw, sh, sa = 640, 196, 196, 62, 0                          # the student's cloud (diagonal Gaussians:
+                                                                       # axes along the coordinates)
     tx, ty = 676, 266                                                  # the teacher's cloud
     cloud(ax, sx, sy, sw, sh, sa, ENC[0])
     cloud(ax, tx, ty, 70, 26, sa, TRAIN, dashed=True)
@@ -312,8 +320,9 @@ def main():
     ax.text(1008, 230, "46 values", fontsize=8.5, color=DEC[0], ha="center", va="center", zorder=5)
     ax.add_patch(FancyBboxPatch((880, 324), 250, 80, boxstyle="round,pad=0,rounding_size=8", lw=2, ec=LIK[0],
                                 fc=LIK[1], ls=(0, (4, 3)), zorder=2))
-    label_lines(ax, 892, 341, [("Likelihood", 11, LIK[0], True), ("depth × (pool", 9, INK, False),
-                               ("background + value)", 9, INK, False)], 886, 1040, ha="left")
+    label_lines(ax, 892, 337, [("Likelihood", 11, LIK[0], True), ("depth × (pool", 9, INK, False),
+                               ("background + value)", 9, INK, False), ("negative binomial around it", 9, INK, False)],
+                886, 1040, ha="left")
     bars(ax, 1048, 344, 70, 44, [.15, .45, .8, 1, .9, .7, .5, .33, .2, .12], LIK[0], mark=6, mark_color=TRAIN)
     ax.text(1083, 336, "measured", fontsize=8, color=TRAIN, ha="center", va="center", zorder=5)
     badge(ax, 446, 152, 2, ENC[0])                                     # on the parts the upgrades would change
@@ -333,9 +342,9 @@ def main():
 
     # how the student learns: two cells with the same RNA and different protein
     plane(ax, 800, 140, 132, 74, small=True)
-    cloud(ax, 866, 177, 118, 44, -14, ENC[0])
-    for cx, cy, n in ((834, 168, "1"), (898, 186, "2")):
-        cloud(ax, cx, cy, 34, 14, -14, TRAIN, dashed=True)
+    cloud(ax, 866, 177, 120, 30, 0, ENC[0])
+    for cx, cy, n in ((836, 177, "1"), (896, 177, "2")):
+        cloud(ax, cx, cy, 34, 14, 0, TRAIN, dashed=True)
         ax.text(cx, cy - 13, n, fontsize=8, fontweight="bold", color=TRAIN, ha="center", va="center", zorder=6)
     for i, t in enumerate(["Two cells, same RNA,", "different protein: the", "student's cloud widens",
                            "to cover both"]):
@@ -409,7 +418,11 @@ def main():
                "  PSRGEN, or one protein left out",
                "• Sohn's hybrid objective (coded, off), if", "  predictions from RNA alone lag the fit"])
 
-    height = y5 + h5 + 24                                             # cut the canvas to the content
+    down = Affine2D().translate(0, dy) + ax.transData
+    for a in ax.get_children():
+        if a not in above and isinstance(a, (Patch, Line2D, Text)):
+            a.set_transform(down)
+    height = y5 + h5 + 24 + dy                                        # cut the canvas to the content
     assert height <= H, "the content runs past the canvas"
     fig.set_size_inches(W / 72, height / 72)
     ax.set_ylim(height, 0)
