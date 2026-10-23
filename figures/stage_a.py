@@ -5,15 +5,19 @@ purple training donors, orange inner validation donors, green held out donors; d
 built, or a check rather than a pass criterion. The facts are the README's (section "Imputation model, stage A"),
 as of 2026-10-22.
 
-    python figures/stage_a.py
+    python figures/stage_a.py --work work/phase1
 
-Writes figures/stage_a.pdf, .png and .svg.
+The donor rows come from the inner validation split (<work>/splits_donor_k5_inner.csv): one square per donor, the RA
+donors ordered by the fold that holds them out and the OA donors last, each colored by its role in each fold. Writes
+figures/stage_a.pdf, .png and .svg.
 """
+import argparse
 import os
 import sys
 
 import matplotlib
 import numpy as np
+import pandas as pd
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -50,17 +54,23 @@ def chip(fig, ax, x, y, title, sub, color, dashed=False, w=None, h=44):
     return x + width
 
 
-def folds(ax, x0, y0):
-    """Five folds, one row each: 79 donors as squares, 14 held out (green), 7 inner validation (orange), the rest
-    training (purple). The 70 RA donors are each held out once; the 9 OA donors (right) never are."""
-    rng = np.random.default_rng(3)
+def folds(ax, x0, y0, split):
+    """One row per fold, one square per donor, from the inner validation split: held out (green), inner validation
+    (orange), training (purple). The RA donors are ordered by the fold that holds them out, so each fold's held
+    out donors form a block; the 9 OA donors (right) are never held out here."""
+    d = split.drop_duplicates(["fold", "donor"])
+    test_fold = d[d.role == "test"].set_index("donor").fold
+    donors = d.drop_duplicates("donor")[["donor", "stratum"]].assign(oa=lambda t: t.stratum == "OA")
+    donors["held_in"] = donors.donor.map(test_fold).fillna(99)
+    order = donors.sort_values(["oa", "held_in", "stratum", "donor"]).donor.tolist()
+    roles = d.pivot(index="donor", columns="fold", values="role")
     pitch, w, h, step = 5.6, 4.4, 13, 21
-    for k in range(5):
-        held = set(range(14 * k, 14 * k + 14))
-        inner = set(rng.choice([i for i in range(79) if i not in held], 7, replace=False).tolist())
+    assert len(order) == 79 and (donors.oa.sum(), len(roles.columns)) == (9, 5)
+    for k, fold in enumerate(sorted(roles.columns)):
         y = y0 + k * step
-        for i in range(79):
-            c = PRED if i in held else INNER if i in inner else TRAIN
+        for i, donor in enumerate(order):
+            role = roles.loc[donor, fold]
+            c = PRED if role == "test" else INNER if role == "inner_val" else TRAIN
             ax.add_patch(Rectangle((x0 + i * pitch, y), w, h, fc=c, ec="none", alpha=0.9, zorder=3))
         note(ax, x0 - 8, y + h / 2, f"fold {k + 1}", size=8.5, ha="right")
     xa, xb, yb = x0 + 70 * pitch, x0 + 79 * pitch - (pitch - w), y0 + 5 * step + 2
@@ -92,6 +102,10 @@ def numline(ax, x0, x1, y, lo, hi, ticks, interval, margin=None, margin_label=""
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--work", default="work/phase1")
+    args = ap.parse_args()
+    split = pd.read_csv(os.path.join(args.work, "splits_donor_k5_inner.csv"))
     fig = plt.figure(figsize=(W / 72, H / 72))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W)
@@ -106,7 +120,7 @@ def main():
 
     # the project's path
     heading(ax, 22, 96, "THE PROJECT", GREY, 10)
-    data_shape(ax, 22, 112, 300, 56, BOTH, "CITE-seq reference", ["AMP synovium: RNA and 46 measured proteins"])
+    data_shape(ax, 22, 112, 300, 56, BOTH, "CITE-seq reference", ["AMP synovium: RNA and 58 antibodies, 46 used"])
     arrow(ax, [(326, 140), (352, 140)], BOTH)
     box(ax, 356, 108, 330, 64, (TRAIN, "#efe9f8"), "Stage A", "train and test on the reference", tag="now",
         head=56)
@@ -122,7 +136,7 @@ def main():
 
     # donors
     heading(ax, 44, top + 46, "Donors in each fold")
-    yb = folds(ax, 96, top + 64)
+    yb = folds(ax, 96, top + 64, split)
     for i, (c, n, what) in enumerate([(TRAIN, "58 training", "fit the model"),
                                       (INNER, "7 inner validation", "choose settings, decide when to stop"),
                                       (PRED, "14 held out", "scored")]):
@@ -130,32 +144,33 @@ def main():
         ax.add_patch(Rectangle((44, y - 6), 12, 12, fc=c, ec="none", zorder=3))
         e = key(fig, ax, 64, y, n, c, bold=True)
         key(fig, ax, e + 8, y, what)
-    note(ax, 44, yb + 92, "Each RA donor is held out once, scored by a model", size=9.5, color=INK)
-    note(ax, 44, yb + 110, "that never saw it; the OA donors are never held out.", size=9.5, color=INK)
+    for i, t in enumerate(["Each RA donor is held out once, scored by a model that", "never saw it; the OA donors "
+                           "are never held out here;", "they're scored in a scheme of their own."]):
+        note(ax, 44, yb + 92 + 18 * i, t, size=9.5, color=INK)
 
     # settings
     sx = 590
     heading(ax, sx, top + 46, "Chosen on inner validation donors", INNER)
     y = top + 66
     for title, sub_ in [("Latent size d", "the grid, running now"), ("Network width", "the grid, running now"),
-                        ("Own gene penalty λ", "the λ sweep, next")]:
+                        ("Own gene penalty λ", "the λ sweep, after d 24 and d 32")]:
         chip(fig, ax, sx, y, title, sub_, (INNER, LAT[1]), w=300)
         y += 54
     heading(ax, sx, y + 20, "Changed after seeing results", GREY)
     note(ax, sx, y + 40, "labeled so in the README", size=9)
     y += 56
     for title, sub_ in [("Fixed background", "per fold, from floor cells; depth centers too"),
-                        ("The x check's threshold", "set after the learned model reached 72%")]:
+                        ("The x check's threshold", "set after the learned model reached 71%")]:
         chip(fig, ax, sx, y, title, sub_, HELD, w=300)
         y += 54
 
     # pass criteria
     cx, cw = 940, 518
-    heading(ax, cx, top + 46, "Pass criteria, written before any run", CHECK[0])
+    heading(ax, cx, top + 46, "Pass criteria and checks", CHECK[0])
     by = top + 62
     box(ax, cx, by, cw, 158, CHECK, "Accuracy: no worse than totalVI",
-        "against phase 1's totalVI and its rerun on the same split", head=52)
-    numline(ax, cx + 24, cx + 250, by + 118, -0.06, 0.04, [(-0.04, "−0.04"), (-0.03, ""), (0, "0"), (0.02, "0.02")],
+        "against phase 1's totalVI and its rerun on the same split", tag="written before any run", head=52)
+    numline(ax, cx + 24, cx + 250, by + 118, -0.06, 0.04, [(-0.03, ""), (0, "0"), (0.02, "0.02")],
             (-0.012, 0.004, 0.019), margin=-0.03, margin_label="margin −0.03")
     note(ax, cx + 137, by + 146, "model − totalVI", size=8.5, ha="center")
     for i, t in enumerate(["Per cell type, the difference in median", "within type Spearman; the median over",
@@ -163,7 +178,8 @@ def main():
         FITS.append((note(ax, cx + 270, by + 72 + 19 * i, t, color=INK, size=9.5), cx, cx + cw - 8))
 
     by += 172
-    box(ax, cx, by, cw, 130, CHECK, "Calibration", "held out counts inside their own 90% intervals", head=52)
+    box(ax, cx, by, cw, 130, CHECK, "Calibration", "held out counts inside their own 90% intervals",
+        tag="written before any run", head=52)
     f = lambda v: cx + 24 + (v - 50) / 50 * 226                        # 50% to 100%
     ax.add_patch(Rectangle((f(85), by + 74), f(95) - f(85), 22, fc=CHECK[1], ec=CHECK[0], lw=1.2, zorder=3))
     ax.add_line(Line2D([f(50), f(100)], [by + 96, by + 96], color=GREY, lw=1.2, zorder=3))
