@@ -247,3 +247,10 @@ On Alpine the scripts write into this folder of the code checkout
   mixing, no false detections), unlike the planned training simulator, whose mixing and false detections
   are planned, not built. Goal 5's pass line has no numbers yet; a proposal (depth and mixing bins, each
   with stage A's margin against totalVI on the same degraded RNA) awaits the project lead.
+- 2026-10-22, goal 5's proposal revised before approval, nothing run: each tested bin is guarded by
+  the point difference (model minus totalVI, stage A's statistic) at or above −0.04, as stage A guards
+  each cell type, with each bin's 90% donor interval reported (an interval clearing −0.03 in every bin
+  would be far stricter than the pooled test, and a tied model could fail a small bin by chance). The
+  fall between neighboring depth bins is described beside totalVI's, not a rule. The mixing collapse rule
+  (the highest mixing bin at least half the unmixed value) and the bin rules (2,000 cells, 10 donors)
+  stay.
