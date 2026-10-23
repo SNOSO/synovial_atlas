@@ -231,3 +231,8 @@ On Alpine the scripts write into this folder of the code checkout
   watch (4.8 to 18.7 across folds, 3.5 to 8.1 with fixed floor types; fold 2 keeps one of its four
   samples). (e) replaces (b) only if its median Spearman is higher and it beats (b) in at least 60% of
   the 399 pairs; otherwise (b) and the current per fold inputs stand.
+- 2026-10-22, (e)'s results and the choice: median Spearman 0.463 against (b)'s 0.466, beating (a) in
+  90% of pairs, (b) in 47% and (c) in 58%; 4 rounds in every group, the 99th percentile of the change in
+  log depth stopping at 0.023 to 0.032 (median change 0.001 to 0.003, a few cells still swinging, up to
+  0.87). By the rule, (b) stands, and the per fold inputs stand as built. The test's results and the
+  floor rule checks are in `depth_test/`. Nothing submitted.

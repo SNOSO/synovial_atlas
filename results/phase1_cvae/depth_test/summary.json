@@ -1,0 +1,136 @@
+{
+ "pairs": 399,
+ "antibodies_scored": 57,
+ "antibodies_skipped": [
+  "IgM"
+ ],
+ "pairs_with_a_missing_spearman": 0,
+ "median": {
+  "a_mixture": 0.4397,
+  "b_floor_median": 0.4664,
+  "c_floor_60": 0.465,
+  "d_total": 0.2925,
+  "e_floor_adjusted": 0.4634
+ },
+ "quartiles": {
+  "a_mixture": [
+   0.3475,
+   0.5605
+  ],
+  "b_floor_median": [
+   0.3648,
+   0.5799
+  ],
+  "c_floor_60": [
+   0.3632,
+   0.5782
+  ],
+  "d_total": [
+   0.2148,
+   0.3747
+  ],
+  "e_floor_adjusted": [
+   0.3636,
+   0.5809
+  ]
+ },
+ "share_b_beats_a": 0.8947,
+ "share_c_beats_a": 0.8622,
+ "share_c_beats_b": 0.2957,
+ "share_a_beats_d": 0.8772,
+ "held_out_groups": {
+  "0": [
+   "CD119/IFN-gamma-R-alpha-chain",
+   "CD11c",
+   "CD14",
+   "CD144/VE-Cadherin",
+   "CD195/CCR5",
+   "CD27(LG.3A10)",
+   "CD278/ICOS",
+   "CD3",
+   "CD55",
+   "CD90/THY1",
+   "HLA-DR",
+   "IgG-Fc"
+  ],
+  "1": [
+   "CD112/Nectin-2",
+   "CD11b",
+   "CD155/PVR",
+   "CD19",
+   "CD196/CCR6",
+   "CD206/MMR",
+   "CD21",
+   "CD226/DNAM-1(11A8)",
+   "CD274/B7-H1/PD-L1",
+   "CD31",
+   "CD4",
+   "CD86"
+  ],
+  "2": [
+   "CD107a/LAMP1",
+   "CD140a/PDGFR-alpha",
+   "CD1c",
+   "CD20",
+   "CD209/DC-SIGN",
+   "CD273/B7-DC/PD-L2",
+   "CD34",
+   "CD38(HIT2)",
+   "CD56/NCAM",
+   "CD69",
+   "FR-beta",
+   "IgM"
+  ],
+  "3": [
+   "CD141/Thrombomodulin",
+   "CD146",
+   "CD161",
+   "CD163",
+   "CD24",
+   "CD309/VEGFR2",
+   "CD44",
+   "CD45RA",
+   "CD68",
+   "CX3CR1",
+   "EGFR"
+  ],
+  "4": [
+   "CD127/IL-7R-alpha",
+   "CD16",
+   "CD192/CCR2",
+   "CD279/PD-1",
+   "CD304/Neuropilin-1",
+   "CD314/NKG2D",
+   "CD45(2D1)",
+   "CD45RO",
+   "CD64",
+   "CD8a",
+   "Podoplanin"
+  ]
+ },
+ "share_e_beats_a": 0.8997,
+ "share_e_beats_b": 0.4687,
+ "share_e_beats_c": 0.584,
+ "e_rounds": {
+  "0": {
+   "rounds": 4,
+   "last_q99_change": 0.0232
+  },
+  "1": {
+   "rounds": 4,
+   "last_q99_change": 0.0322
+  },
+  "2": {
+   "rounds": 4,
+   "last_q99_change": 0.0289
+  },
+  "3": {
+   "rounds": 4,
+   "last_q99_change": 0.032
+  },
+  "4": {
+   "rounds": 4,
+   "last_q99_change": 0.0319
+  }
+ }
+}

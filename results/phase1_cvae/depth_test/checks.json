@@ -1,0 +1,285 @@
+{
+ "rule_60": {
+  "antibodies_changing_between_folds_60": [
+   "CD146",
+   "CD155/PVR",
+   "CD192/CCR2",
+   "CD279/PD-1",
+   "CD314/NKG2D",
+   "CD31",
+   "CD38(HIT2)",
+   "CD55",
+   "CD56/NCAM",
+   "CD8a",
+   "CD90/THY1",
+   "CX3CR1",
+   "EGFR",
+   "IgG-Fc"
+  ],
+  "antibodies_changing_between_folds_median": [
+   "CD107a/LAMP1",
+   "CD146",
+   "CD163",
+   "CD196/CCR6",
+   "CD45RA",
+   "CD4",
+   "CD68",
+   "CD69",
+   "CX3CR1",
+   "IgG-Fc",
+   "IgM"
+  ],
+  "of_the_model_46_changing_60": [
+   "CD146",
+   "CD155/PVR",
+   "CD192/CCR2",
+   "CD279/PD-1",
+   "CD314/NKG2D",
+   "CD31",
+   "CD38(HIT2)",
+   "CD55",
+   "CD56/NCAM",
+   "CD8a",
+   "CD90/THY1",
+   "EGFR"
+  ],
+  "types_within_5_points_of_60_all_cells": [
+   "CD14: B cell 0.642",
+   "CD192/CCR2: B cell 0.637",
+   "CD1c: B cell 0.563",
+   "CD279/PD-1: B cell 0.637",
+   "CD314/NKG2D: B cell 0.579",
+   "CD31: B cell 0.619",
+   "CD56/NCAM: B cell 0.635",
+   "CD8a: B cell 0.627",
+   "CX3CR1: B cell 0.638",
+   "EGFR: B cell 0.610",
+   "IgG-Fc: Endothelial 0.641",
+   "CD112/Nectin-2: Fibroblast 0.619",
+   "CD279/PD-1: Fibroblast 0.645",
+   "CD304/Neuropilin-1: Fibroblast 0.568",
+   "CD38(HIT2): Fibroblast 0.578",
+   "CD56/NCAM: Fibroblast 0.566",
+   "CD68: Fibroblast 0.553",
+   "CD8a: Fibroblast 0.601",
+   "IgG-Fc: Fibroblast 0.596",
+   "CD140a/PDGFR-alpha: Myeloid 0.645",
+   "CD155/PVR: Myeloid 0.581",
+   "CD192/CCR2: Myeloid 0.601",
+   "CD90/THY1: Myeloid 0.601",
+   "IgG-Fc: Myeloid 0.575",
+   "CD144/VE-Cadherin: NK 0.640",
+   "CD146: NK 0.581",
+   "CD279/PD-1: NK 0.552",
+   "CD55: NK 0.625",
+   "CD144/VE-Cadherin: T cell 0.639",
+   "CD146: T cell 0.568",
+   "CD14: T cell 0.563",
+   "CD161: T cell 0.627",
+   "CD38(HIT2): T cell 0.627",
+   "CD45RA: T cell 0.557",
+   "CD55: T cell 0.621",
+   "CD56/NCAM: T cell 0.597",
+   "CX3CR1: T cell 0.606",
+   "EGFR: T cell 0.583"
+  ],
+  "types_within_5_points_of_60_in_some_fold": 58,
+  "antibodies_without_a_type_60": {
+   "CD55": {
+    "folds": [
+     3
+    ],
+    "in_model": true
+   },
+   "IgM": {
+    "folds": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "in_model": false
+   }
+  },
+  "fallback_proposed": {
+   "CD55": {
+    "type": "NK",
+    "share_at_0_all_cells": 0.625
+   },
+   "IgM": {
+    "type": "Myeloid",
+    "share_at_0_all_cells": 0.494
+   }
+  },
+  "cd44_endothelial_share_at_0": {
+   "all_cells": 0.733,
+   "fold0": 0.765,
+   "fold1": 0.734,
+   "fold2": 0.718,
+   "fold3": 0.705,
+   "fold4": 0.746
+  },
+  "cd44_floor_types_60": {
+   "0": [
+    "Endothelial"
+   ],
+   "1": [
+    "Endothelial"
+   ],
+   "2": [
+    "Endothelial"
+   ],
+   "3": [
+    "Endothelial"
+   ],
+   "4": [
+    "Endothelial"
+   ]
+  }
+ },
+ "per_cell_step": {
+  "training_cells_in_two_or_more_folds": 314011,
+  "share_switching_between_one_and_two_modes": 0.0548,
+  "spread_all": {
+   "median": 0.0652,
+   "q95": 0.2824
+  },
+  "spread_switching": {
+   "median": 0.1921,
+   "q95": 0.5679
+  },
+  "spread_not_switching": {
+   "median": 0.0629,
+   "q95": 0.2358
+  },
+  "spread_by_pool_q95": {
+   "1": 0.1775,
+   "2": 0.1953,
+   "3": 0.294,
+   "4": 0.2405,
+   "5": 0.2762,
+   "6": 0.4805,
+   "7": 0.2259
+  },
+  "spread_after_removing_pool_median_per_fold": {
+   "median": 0.0808,
+   "q95": 0.3056
+  },
+  "floor_center_range_across_folds_log1p": {
+   "median": 0.1582,
+   "q95": 0.5205,
+   "by_pool_median": {
+    "1": 0.0625,
+    "2": 0.1712,
+    "3": 0.1872,
+    "4": 0.1299,
+    "5": 0.1212,
+    "6": 0.4015,
+    "7": 0.1994
+   },
+   "largest": {
+    "CD68 pool 6": 1.423,
+    "IgM pool 6": 1.401,
+    "CD55 pool 6": 1.069,
+    "CD90/THY1 pool 6": 1.005,
+    "Podoplanin pool 6": 0.978,
+    "CD141/Thrombomodulin pool 6": 0.932
+   }
+  },
+  "sample_of_20000_cells": {
+   "two_modes_in_every_fold": 0.8408,
+   "lower_component_share_change": {
+    "median": 0.0266,
+    "q90": 0.1545
+   },
+   "spread_q95_all": 0.3272,
+   "spread_q95_share_change_at_most_005": 0.1908,
+   "spread_q95_share_change_over_010": 0.3897,
+   "cells_share_change_over_010": 3037
+  }
+ },
+ "backgrounds": {
+  "pairs_stable": 273,
+  "pairs_changing": 49,
+  "range_stable": {
+   "median": 1.2466,
+   "q95": 1.8226
+  },
+  "range_changing": {
+   "median": 1.2969,
+   "q95": 2.0928
+  },
+  "range_changing_with_fixed_types": {
+   "median": 1.1968,
+   "q95": 1.9036
+  },
+  "pool6_range_stable": {
+   "median": 1.6327
+  },
+  "other_pools_range_stable": {
+   "median": 1.2239
+  }
+ },
+ "cd68_pool6": {
+  "common_floor_types": [
+   "B cell",
+   "Endothelial",
+   "NK",
+   "T cell"
+  ],
+  "per_fold": [
+   {
+    "fold": 0,
+    "floor_types": "B cell; Endothelial; Fibroblast; Myeloid; NK; T cell",
+    "background_actual": 5.756,
+    "background_fixed_types": 3.545,
+    "floor_cells": 14024,
+    "training_samples_in_pool6": "BRI-456; BRI-544; BRI-566",
+    "myeloid_share_of_floor_cells": 0.038
+   },
+   {
+    "fold": 1,
+    "floor_types": "B cell; Endothelial; Fibroblast; NK; T cell",
+    "background_actual": 10.448,
+    "background_fixed_types": 5.588,
+    "floor_cells": 7956,
+    "training_samples_in_pool6": "BRI-456; BRI-542; BRI-544",
+    "myeloid_share_of_floor_cells": 0.0
+   },
+   {
+    "fold": 2,
+    "floor_types": "B cell; Endothelial; Fibroblast; Myeloid; NK; T cell",
+    "background_actual": 18.744,
+    "background_fixed_types": 8.1,
+    "floor_cells": 4068,
+    "training_samples_in_pool6": "BRI-456",
+    "myeloid_share_of_floor_cells": 0.051
+   },
+   {
+    "fold": 3,
+    "floor_types": "B cell; Endothelial; NK; T cell",
+    "background_actual": 4.777,
+    "background_fixed_types": 4.777,
+    "floor_cells": 417,
+    "training_samples_in_pool6": "BRI-456; BRI-544",
+    "myeloid_share_of_floor_cells": 0.0
+   },
+   {
+    "fold": 4,
+    "floor_types": "B cell; Endothelial; Fibroblast; Myeloid; NK; T cell",
+    "background_actual": 5.861,
+    "background_fixed_types": 4.186,
+    "floor_cells": 19004,
+    "training_samples_in_pool6": "BRI-456; BRI-542; BRI-544; BRI-566",
+    "myeloid_share_of_floor_cells": 0.09
+   }
+  ],
+  "per_sample_trimmed_mean_common_types_fold0_depth": {
+   "BRI-456": 5.96,
+   "BRI-542": 4.14,
+   "BRI-544": 3.03,
+   "BRI-566": 3.53
+  }
+ }
+}

@@ -1,0 +1,291 @@
+fold,antibody,floor_types_60,floor_types_median
+0,CD107a/LAMP1,NK; T cell,B cell; NK; T cell
+0,CD112/Nectin-2,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+0,CD119/IFN-gamma-R-alpha-chain,B cell; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD11b,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+0,CD11c,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+0,CD127/IL-7R-alpha,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+0,CD140a/PDGFR-alpha,Myeloid,Myeloid
+0,CD141/Thrombomodulin,B cell; NK; T cell,B cell; NK; T cell
+0,CD144/VE-Cadherin,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+0,CD146,B cell; Myeloid,B cell; Fibroblast; Myeloid; NK; T cell
+0,CD14,B cell,B cell; Endothelial; T cell
+0,CD155/PVR,B cell; Fibroblast; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+0,CD161,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+0,CD163,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+0,CD16,B cell; Endothelial; Fibroblast; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+0,CD192/CCR2,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD195/CCR5,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD196/CCR6,Endothelial; Myeloid; NK; T cell,Endothelial; Myeloid; NK; T cell
+0,CD19,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD1c,Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD206/MMR,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+0,CD209/DC-SIGN,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD20,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD21,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD226/DNAM-1(11A8),B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD24,Myeloid,Myeloid
+0,CD273/B7-DC/PD-L2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD274/B7-H1/PD-L1,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD278/ICOS,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+0,CD279/PD-1,B cell; Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+0,CD27(LG.3A10),Myeloid,Endothelial; Myeloid
+0,CD304/Neuropilin-1,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+0,CD309/VEGFR2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD314/NKG2D,B cell; Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid
+0,CD31,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; NK; T cell
+0,CD34,B cell; Myeloid; NK; T cell,B cell; Myeloid; NK; T cell
+0,CD38(HIT2),Endothelial; T cell,Endothelial; Fibroblast; T cell
+0,CD3,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+0,CD44,Endothelial,Endothelial
+0,CD45(2D1),Endothelial; Fibroblast,Endothelial; Fibroblast
+0,CD45RA,Endothelial; Myeloid,Endothelial; Myeloid; T cell
+0,CD45RO,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; NK
+0,CD4,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+0,CD55,NK; T cell,NK; T cell
+0,CD56/NCAM,Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; T cell
+0,CD64,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+0,CD68,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+0,CD69,Endothelial; Fibroblast; Myeloid,Endothelial; Fibroblast; Myeloid
+0,CD86,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+0,CD8a,B cell; Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+0,CD90/THY1,B cell; NK; T cell,B cell; Myeloid; NK; T cell
+0,CX3CR1,B cell; Endothelial; Myeloid,B cell; Endothelial; Myeloid; NK; T cell
+0,EGFR,B cell; Myeloid,B cell; Myeloid; NK; T cell
+0,FR-beta,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+0,HLA-DR,Fibroblast; NK; T cell,Fibroblast; NK; T cell
+0,IgG-Fc,Endothelial; Fibroblast,B cell; Endothelial; Fibroblast; Myeloid; T cell
+0,IgM,,Myeloid
+0,Podoplanin,B cell; Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Myeloid; NK; T cell
+1,CD107a/LAMP1,NK; T cell,B cell; NK; T cell
+1,CD112/Nectin-2,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+1,CD119/IFN-gamma-R-alpha-chain,B cell; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD11b,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+1,CD11c,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+1,CD127/IL-7R-alpha,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+1,CD140a/PDGFR-alpha,Myeloid,Myeloid
+1,CD141/Thrombomodulin,B cell; NK; T cell,B cell; NK; T cell
+1,CD144/VE-Cadherin,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+1,CD146,B cell; Myeloid; NK,B cell; Fibroblast; Myeloid; NK; T cell
+1,CD14,B cell,B cell; Endothelial; T cell
+1,CD155/PVR,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+1,CD161,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+1,CD163,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+1,CD16,B cell; Endothelial; Fibroblast; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+1,CD192/CCR2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD195/CCR5,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD196/CCR6,Endothelial; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD19,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD1c,Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD206/MMR,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+1,CD209/DC-SIGN,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD20,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD21,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD226/DNAM-1(11A8),B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD24,Myeloid,Myeloid
+1,CD273/B7-DC/PD-L2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD274/B7-H1/PD-L1,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD278/ICOS,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+1,CD279/PD-1,B cell; Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+1,CD27(LG.3A10),Myeloid,Endothelial; Myeloid
+1,CD304/Neuropilin-1,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+1,CD309/VEGFR2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+1,CD314/NKG2D,Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid
+1,CD31,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; NK; T cell
+1,CD34,B cell; Myeloid; NK; T cell,B cell; Myeloid; NK; T cell
+1,CD38(HIT2),Endothelial; Fibroblast; T cell,Endothelial; Fibroblast; T cell
+1,CD3,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+1,CD44,Endothelial,Endothelial
+1,CD45(2D1),Endothelial; Fibroblast,Endothelial; Fibroblast
+1,CD45RA,Endothelial; Myeloid,Endothelial; Myeloid; T cell
+1,CD45RO,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; NK
+1,CD4,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+1,CD55,NK; T cell,NK; T cell
+1,CD56/NCAM,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+1,CD64,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+1,CD68,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+1,CD69,Endothelial; Fibroblast; Myeloid,Endothelial; Fibroblast; Myeloid
+1,CD86,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+1,CD8a,B cell; Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+1,CD90/THY1,B cell; NK; T cell,B cell; Myeloid; NK; T cell
+1,CX3CR1,B cell; Endothelial; Myeloid,B cell; Endothelial; Myeloid; NK; T cell
+1,EGFR,B cell; Myeloid,B cell; Myeloid; NK; T cell
+1,FR-beta,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+1,HLA-DR,Fibroblast; NK; T cell,Fibroblast; NK; T cell
+1,IgG-Fc,Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; T cell
+1,IgM,,Myeloid
+1,Podoplanin,B cell; Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Myeloid; NK; T cell
+2,CD107a/LAMP1,NK; T cell,B cell; NK; T cell
+2,CD112/Nectin-2,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+2,CD119/IFN-gamma-R-alpha-chain,B cell; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD11b,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+2,CD11c,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+2,CD127/IL-7R-alpha,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+2,CD140a/PDGFR-alpha,Myeloid,Myeloid
+2,CD141/Thrombomodulin,B cell; NK; T cell,B cell; NK; T cell
+2,CD144/VE-Cadherin,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+2,CD146,B cell; Myeloid,B cell; Fibroblast; Myeloid; NK; T cell
+2,CD14,B cell,B cell; Endothelial; T cell
+2,CD155/PVR,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+2,CD161,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+2,CD163,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+2,CD16,B cell; Endothelial; Fibroblast; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+2,CD192/CCR2,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD195/CCR5,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD196/CCR6,Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD19,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD1c,Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD206/MMR,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+2,CD209/DC-SIGN,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD20,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD21,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD226/DNAM-1(11A8),B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD24,Myeloid,Myeloid
+2,CD273/B7-DC/PD-L2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD274/B7-H1/PD-L1,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD278/ICOS,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+2,CD279/PD-1,B cell; Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+2,CD27(LG.3A10),Myeloid,Endothelial; Myeloid
+2,CD304/Neuropilin-1,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+2,CD309/VEGFR2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD314/NKG2D,B cell; Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid
+2,CD31,Fibroblast; NK; T cell,B cell; Fibroblast; NK; T cell
+2,CD34,B cell; Myeloid; NK; T cell,B cell; Myeloid; NK; T cell
+2,CD38(HIT2),Endothelial; T cell,Endothelial; Fibroblast; T cell
+2,CD3,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+2,CD44,Endothelial,Endothelial
+2,CD45(2D1),Endothelial; Fibroblast,Endothelial; Fibroblast
+2,CD45RA,Endothelial; Myeloid,Endothelial; Fibroblast; Myeloid; T cell
+2,CD45RO,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; NK
+2,CD4,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+2,CD55,NK; T cell,NK; T cell
+2,CD56/NCAM,B cell; Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; T cell
+2,CD64,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+2,CD68,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,CD69,Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid
+2,CD86,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+2,CD8a,B cell; Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+2,CD90/THY1,B cell; Myeloid; NK; T cell,B cell; Myeloid; NK; T cell
+2,CX3CR1,B cell; Endothelial; Myeloid,B cell; Endothelial; Myeloid; NK; T cell
+2,EGFR,Myeloid,B cell; Myeloid; NK; T cell
+2,FR-beta,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+2,HLA-DR,Fibroblast; NK; T cell,Fibroblast; NK; T cell
+2,IgG-Fc,Endothelial; Fibroblast,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+2,IgM,,
+2,Podoplanin,B cell; Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Myeloid; NK; T cell
+3,CD107a/LAMP1,NK; T cell,B cell; NK; T cell
+3,CD112/Nectin-2,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+3,CD119/IFN-gamma-R-alpha-chain,B cell; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD11b,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+3,CD11c,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+3,CD127/IL-7R-alpha,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+3,CD140a/PDGFR-alpha,Myeloid,Myeloid
+3,CD141/Thrombomodulin,B cell; NK; T cell,B cell; NK; T cell
+3,CD144/VE-Cadherin,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+3,CD146,B cell; Myeloid,B cell; Fibroblast; Myeloid; NK; T cell
+3,CD14,B cell,B cell; Endothelial; T cell
+3,CD155/PVR,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+3,CD161,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+3,CD163,B cell; Endothelial; NK; T cell,B cell; Endothelial; NK; T cell
+3,CD16,B cell; Endothelial; Fibroblast; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+3,CD192/CCR2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD195/CCR5,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD196/CCR6,Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Myeloid; NK; T cell
+3,CD19,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD1c,Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD206/MMR,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+3,CD209/DC-SIGN,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD20,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD21,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD226/DNAM-1(11A8),B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD24,Myeloid,Myeloid
+3,CD273/B7-DC/PD-L2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD274/B7-H1/PD-L1,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD278/ICOS,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+3,CD279/PD-1,B cell; Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+3,CD27(LG.3A10),Myeloid,Endothelial; Myeloid
+3,CD304/Neuropilin-1,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+3,CD309/VEGFR2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,CD314/NKG2D,Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid
+3,CD31,Fibroblast; NK; T cell,B cell; Fibroblast; NK; T cell
+3,CD34,B cell; Myeloid; NK; T cell,B cell; Myeloid; NK; T cell
+3,CD38(HIT2),Endothelial; T cell,Endothelial; Fibroblast; T cell
+3,CD3,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+3,CD44,Endothelial,Endothelial
+3,CD45(2D1),Endothelial; Fibroblast,Endothelial; Fibroblast
+3,CD45RA,Endothelial; Myeloid,Endothelial; Myeloid; T cell
+3,CD45RO,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; NK
+3,CD4,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+3,CD55,,NK; T cell
+3,CD56/NCAM,B cell; Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; T cell
+3,CD64,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+3,CD68,B cell; Endothelial; NK; T cell,B cell; Endothelial; NK; T cell
+3,CD69,Endothelial; Fibroblast; Myeloid,Endothelial; Fibroblast; Myeloid
+3,CD86,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+3,CD8a,B cell; Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+3,CD90/THY1,B cell; NK; T cell,B cell; Myeloid; NK; T cell
+3,CX3CR1,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Myeloid; NK; T cell
+3,EGFR,B cell; Myeloid,B cell; Myeloid; NK; T cell
+3,FR-beta,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+3,HLA-DR,Fibroblast; NK; T cell,Fibroblast; NK; T cell
+3,IgG-Fc,Endothelial; Fibroblast,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+3,IgM,,Myeloid
+3,Podoplanin,B cell; Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Myeloid; NK; T cell
+4,CD107a/LAMP1,NK; T cell,NK; T cell
+4,CD112/Nectin-2,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+4,CD119/IFN-gamma-R-alpha-chain,B cell; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD11b,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+4,CD11c,B cell; Endothelial; Fibroblast; T cell,B cell; Endothelial; Fibroblast; T cell
+4,CD127/IL-7R-alpha,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+4,CD140a/PDGFR-alpha,Myeloid,Myeloid
+4,CD141/Thrombomodulin,B cell; NK; T cell,B cell; NK; T cell
+4,CD144/VE-Cadherin,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+4,CD146,B cell; Myeloid,B cell; Myeloid; NK; T cell
+4,CD14,B cell,B cell; Endothelial; T cell
+4,CD155/PVR,B cell; Fibroblast; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+4,CD161,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+4,CD163,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+4,CD16,B cell; Endothelial; Fibroblast; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; T cell
+4,CD192/CCR2,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD195/CCR5,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD196/CCR6,Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD19,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD1c,Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD206/MMR,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+4,CD209/DC-SIGN,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD20,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD21,Endothelial; Fibroblast; Myeloid; NK; T cell,Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD226/DNAM-1(11A8),B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD24,Myeloid,Myeloid
+4,CD273/B7-DC/PD-L2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD274/B7-H1/PD-L1,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD278/ICOS,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+4,CD279/PD-1,Endothelial; Fibroblast; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+4,CD27(LG.3A10),Myeloid,Endothelial; Myeloid
+4,CD304/Neuropilin-1,B cell; Myeloid; NK; T cell,B cell; Fibroblast; Myeloid; NK; T cell
+4,CD309/VEGFR2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD314/NKG2D,Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid
+4,CD31,B cell; Fibroblast; NK; T cell,B cell; Fibroblast; NK; T cell
+4,CD34,B cell; Myeloid; NK; T cell,B cell; Myeloid; NK; T cell
+4,CD38(HIT2),Endothelial; Fibroblast; T cell,Endothelial; Fibroblast; T cell
+4,CD3,B cell; Endothelial; Fibroblast; Myeloid; NK,B cell; Endothelial; Fibroblast; Myeloid; NK
+4,CD44,Endothelial,Endothelial
+4,CD45(2D1),Endothelial; Fibroblast,Endothelial; Fibroblast
+4,CD45RA,Endothelial; Myeloid,Endothelial; Myeloid; T cell
+4,CD45RO,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; NK
+4,CD4,B cell; Endothelial; Fibroblast; NK,B cell; Endothelial; Fibroblast; NK
+4,CD55,T cell,NK; T cell
+4,CD56/NCAM,B cell; Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; T cell
+4,CD64,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+4,CD68,B cell; Endothelial; NK; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,CD69,Endothelial; Fibroblast; Myeloid,Endothelial; Fibroblast; Myeloid
+4,CD86,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+4,CD8a,B cell; Endothelial; Myeloid,B cell; Endothelial; Fibroblast; Myeloid; NK
+4,CD90/THY1,B cell; NK; T cell,B cell; Myeloid; NK; T cell
+4,CX3CR1,B cell; Endothelial; Myeloid; T cell,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell
+4,EGFR,B cell; Myeloid,B cell; Myeloid; NK; T cell
+4,FR-beta,B cell; Endothelial; Fibroblast; NK; T cell,B cell; Endothelial; Fibroblast; NK; T cell
+4,HLA-DR,Fibroblast; NK; T cell,Fibroblast; NK; T cell
+4,IgG-Fc,Endothelial; Fibroblast,B cell; Endothelial; Fibroblast; Myeloid; T cell
+4,IgM,,
+4,Podoplanin,B cell; Endothelial; Myeloid; NK; T cell,B cell; Endothelial; Myeloid; NK; T cell

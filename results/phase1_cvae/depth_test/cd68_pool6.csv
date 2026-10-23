@@ -1,0 +1,6 @@
+fold,floor_types,background_actual,background_fixed_types,floor_cells,training_samples_in_pool6,myeloid_share_of_floor_cells
+0,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,5.755570903167895,3.545235950735607,14024,BRI-456; BRI-544; BRI-566,0.038
+1,B cell; Endothelial; Fibroblast; NK; T cell,10.44838297267799,5.588108105588101,7956,BRI-456; BRI-542; BRI-544,0.0
+2,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,18.744217258778637,8.100247534869434,4068,BRI-456,0.051
+3,B cell; Endothelial; NK; T cell,4.776553776872191,4.776553776872191,417,BRI-456; BRI-544,0.0
+4,B cell; Endothelial; Fibroblast; Myeloid; NK; T cell,5.86098017423027,4.186099705601892,19004,BRI-456; BRI-542; BRI-544; BRI-566,0.09
