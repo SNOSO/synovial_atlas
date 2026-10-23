@@ -1,5 +1,5 @@
 """Stage A explained for someone new to the project: the problem, where stage A fits, what the model does for one
-cell, how donors are used as a fair exam, how the exam is graded, and where it stands (as of 2026-10-22).
+cell, how donors are split for the experiment, the evaluation metrics, and where it stands (as of 2026-10-22).
 Plots are illustrations of what each test asks, not results. Colors follow figures/imputation_model.py; the facts
 are the README's (section "Imputation model, stage A"), and the example genes are on the 5,009 gene panel.
 
@@ -114,9 +114,9 @@ T(22, 56, "Stage A uses only a reference in which protein was measured in every 
           "checked. The small plots illustrate what each test asks; they are not results. As of 2026-10-22.",
   10.5, GREY)
 
-T(22, 76, "Terms: study donors = training; practice donors = inner validation; exam donors = held out; ranked high "
-            "= Spearman correlation within a cell type; honest ranges = calibration of 90% intervals; extra check = "
-            "the x check.", 8.5, GREY)
+T(22, 76, "Terms: validation donors = the README's inner validation donors; test donors = held out donors; ranked high "
+          "= Spearman correlation within a cell type; honest ranges = calibration of 90% intervals; extra check = "
+          "the x check.", 8.5, GREY)
 
 # ----------------------------------------------------------------------------------------------- 1 the problem
 px, py, pw, ph = 22, 88, 885, 282
@@ -180,7 +180,7 @@ for name, lines, (ec, fc), dashed, hh in steps:
 
 # ----------------------------------------------------------------------------------------------- 3 one cell
 cx0, cy0, cw, chh = 22, 392, 690, 392
-panel(cx0, cy0, cw, chh, 3, "What the model does with one cell", "a T cell from an exam donor, as an example")
+panel(cx0, cy0, cw, chh, 3, "What the model does with one cell", "a T cell from a test donor, as an example")
 cell(80, 570, 40, rna=5, abs_=[])
 T(80, 630, "one cell", 10, GREY, ha="center")
 arrow(126, 570, 150, 570, GREY, 1.8, ms=12)
@@ -202,7 +202,7 @@ arrow(342, 570, 372, 570, GREY, 1.8, ms=12)
 rbox(376, 525, 110, 90, ec=ENC[0], fc=ENC[1], lw=1.8, r=10, z=3)
 T(431, 557, "the model", 11, ENC[0], True, ha="center")
 T(431, 577, "learned from", 9, INK, ha="center")
-T(431, 592, "study donors", 9, INK, ha="center")
+T(431, 592, "training donors", 9, INK, ha="center")
 arrow(490, 570, 520, 570, GREY, 1.8, ms=12)
 
 prots = ["CD3", "CD4", "CD8a", "CD20", "CD14"]
@@ -232,11 +232,12 @@ ax.plot([340], [ly], "x", color=INK, ms=6, mew=1.6)
 T(350, ly, "measured protein (known only in the reference)", 9.5, INK)
 T(46, 746, "In: one cell's RNA. Out: for each of 46 proteins, a best guess and a range. The model never sees the", 9.5,
   GREY)
-T(46, 764, "measured protein when it predicts, so in the reference every guess can be graded against it.", 9.5, GREY)
+T(46, 764, "measured protein when it predicts, so in the reference every prediction can be scored against it.", 9.5, GREY)
 
-# ----------------------------------------------------------------------------------------------- 4 fair exam
+# ----------------------------------------------------------------------------------------------- 4 the experiment
 ex, ey, ew, eh = 730, 392, 748, 392
-panel(ex, ey, ew, eh, 4, "A fair exam, repeated five times", "79 donors in each round (70 with RA, 9 with OA)")
+panel(ex, ey, ew, eh, 4, "The experiment: five folds of train, validate, test",
+      "79 donors in each fold (70 with RA, 9 with OA)")
 
 
 def cluster(x0, y0, n, cols, color, n_light, s=17, gap=22):
@@ -250,43 +251,43 @@ def cluster(x0, y0, n, cols, color, n_light, s=17, gap=22):
             k += 1
 
 
-T(752, 478, "Study: 58 donors", 11, TRAIN, True)
+T(752, 478, "Training: 58 donors", 11, TRAIN, True)
 cluster(764, 512, 58, 10, TRAIN, 8)
 T(752, 662, "the model learns from them", 9.5, INK)
 
-T(1012, 478, "Practice: 7", 11, LAT[0], True)
+T(1012, 478, "Validation: 7", 11, LAT[0], True)
 cluster(1024, 512, 7, 3, LAT[0], 1)
 T(1012, 662, "choose the model's size", 9.5, INK)
 T(1012, 679, "and when to stop training", 9.5, INK)
 
-T(1222, 478, "Exam: 14", 11, PRED, True)
+T(1222, 478, "Test: 14", 11, PRED, True)
 cluster(1234, 512, 14, 5, PRED, 0)
 T(1222, 662, "never seen in training;", 9.5, INK)
 T(1222, 679, "scored once, at the end", 9.5, INK)
 person(1388, 512, 14, GREY, alpha=0.38)
 T(1402, 514, "pale: OA", 9, GREY)
 
-# the five rounds, schematic: RA donors ordered by the round that examines them, OA last; practice is 6 RA + 1 OA
-T(752, 703, "The five rounds (schematic)", 9.5, GREY, True)
+# the five folds, schematic: RA donors ordered by the fold that tests them, OA last; validation is 6 RA + 1 OA
+T(752, 703, "The five folds (schematic)", 9.5, GREY, True)
 sx0, sy0, pitch, sw, sh, step = 752, 713, 5.6, 4.4, 7, 10.5
 srng = np.random.default_rng(4)
 for k in range(5):
-    exam = set(range(14 * k, 14 * k + 14))
-    ra_pool = [i for i in range(70) if i not in exam]
-    practice = set(srng.choice(ra_pool, 6, replace=False).tolist()) | {70 + (2 * k + 1) % 9}
+    test = set(range(14 * k, 14 * k + 14))
+    ra_pool = [i for i in range(70) if i not in test]
+    validation = set(srng.choice(ra_pool, 6, replace=False).tolist()) | {70 + (2 * k + 1) % 9}
     for i in range(79):
-        col = PRED if i in exam else LAT[0] if i in practice else TRAIN
+        col = PRED if i in test else LAT[0] if i in validation else TRAIN
         ax.add_patch(Rectangle((sx0 + i * pitch, sy0 + k * step), sw, sh, fc=col, ec="none",
                                alpha=0.4 if (i >= 70 and col != LAT[0]) else (0.55 if i >= 70 else 0.95), zorder=4))
     T(sx0 - 6, sy0 + k * step + sh / 2, str(k + 1), 7.5, GREY, ha="right")
 T(sx0 + 35 * pitch, sy0 + 5 * step + 8, "70 RA donors", 8.5, GREY, ha="center")
 T(sx0 + 74.5 * pitch, sy0 + 5 * step + 8, "9 OA", 8.5, GREY, ha="center")
-T(1215, 720, "Each round, a different 14 RA donors", 9.5, INK)
-T(1215, 737, "take the exam, so after five rounds", 9.5, INK)
-T(1215, 754, "every RA donor has been examined once.", 9.5, INK)
+T(1215, 720, "Each fold tests a different 14 RA", 9.5, INK)
+T(1215, 737, "donors, so after five folds every", 9.5, INK)
+T(1215, 754, "RA donor has been tested once.", 9.5, INK)
 
 # ----------------------------------------------------------------------------------------------- 5 grading
-T(22, 812, "5  How the exam is graded", 14, INK, True)
+T(22, 812, "5  Evaluation metrics: how the experiment is scored", 14, INK, True)
 gy, gh = 828, 330
 # (a) accuracy
 panel(22, gy, 470, gh, "a", "Accurate", "does the model rank cells the way the measurement does?", color=CHECK[0])
@@ -298,7 +299,7 @@ a.set_xlabel("measured CD4", fontsize=8.5, color=GREY)
 a.set_ylabel("predicted CD4", fontsize=8.5, color=GREY)
 a.set_xticks([])
 a.set_yticks([])
-T(60, 896, "T cells from exam donors", 9, GREY)
+T(60, 896, "T cells from test donors", 9, GREY)
 c = inset(272, 955, 190, 50)
 c.spines["left"].set_visible(False)
 c.set_yticks([])
@@ -338,7 +339,7 @@ def ranges(x, y, label, color, n_in, narrow):
     a.set_ylim(-0.8, 9.8)
     a.set_yticks([])
     a.set_xticks([])
-    a.set_xlabel("ten exam cells", fontsize=8.5, color=GREY)
+    a.set_xlabel("ten test cells", fontsize=8.5, color=GREY)
     T(x, y - 12, label, 10, color, True)
 
 
@@ -377,11 +378,11 @@ cards = [("First try: set aside", (HELD[0], HELD[1]), False,
            "of each antibody's background (CD44 in blood vessel", "cells: 62% inside their 90% ranges); the rerun will",
            "show how much of the rest remains."]),
          ("Running now: the corrected model", (ENC[0], ENC[1]), False,
-          ["6 model sizes, each through all 5 exam rounds,", "plus repeats of 2 sizes from new random starts;",
-           "totalVI is rerun on the same rounds, so the", "comparison is like for like."]),
+          ["6 model sizes, each through all 5 folds,", "plus repeats of 2 sizes from new random starts;",
+           "totalVI is rerun on the same folds, so the", "comparison is like for like."]),
          ("Next", (CHECK[0], "white"), True,
-          ["Two larger sizes and one optional training rule,", "all chosen on practice donors. Then the exam is",
-           "graded: is the model accurate, and are its", "ranges honest? That is stage A's verdict."])]
+          ["Two larger sizes and one optional training rule,", "all chosen on validation donors. Then the metrics",
+           "decide: is the model accurate, and are its", "ranges honest? That is stage A's verdict."])]
 x, cw3, gap = 22, 460, 38
 for i, (title, (ec, fc), dashed, lines) in enumerate(cards):
     rbox(x, by, cw3, bh, ec=ec, fc=fc, lw=1.8, dashed=dashed, r=10, z=2)
