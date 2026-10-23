@@ -242,3 +242,8 @@ On Alpine the scripts write into this folder of the code checkout
   the seeds' comparison 34790194 (`seeds_fixbg/`). Canceled, superseded by this rerun: the learned
   background's grid extension, d 24 (34740796, folds 2 to 4), d 32 (34740797) and its choice (34740798).
   totalVI's `inner_e500` (34743672) continues.
+- 2026-10-22, stage B notes, nothing run: stage B's thinned RNA test stays as written and is the depth
+  test; it thins with `synatlas/thin.py` (depth ranked across all cells, one slide's profile, no neighbor
+  mixing, no false detections), unlike the planned training simulator, whose mixing and false detections
+  are planned, not built. Goal 5's pass line has no numbers yet; a proposal (depth and mixing bins, each
+  with stage A's margin against totalVI on the same degraded RNA) awaits the project lead.
