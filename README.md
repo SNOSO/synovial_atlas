@@ -197,6 +197,8 @@ s1=""; for d in 16 20; do s1="$s1:$(sbatch --parsable --dependency=afterok:$jp -
 sbatch --dependency=afterok$ids slurm/evaluate_cvae.sbatch --out results/phase1_cvae/grid_fixbg --runs cvae_fixbg_d10_w256 cvae_fixbg_d10_w512 cvae_fixbg_d16_w256 cvae_fixbg_d16_w512 cvae_fixbg_d20_w256 cvae_fixbg_d20_w512
 sbatch --dependency=afterok$ids$s1 slurm/evaluate_cvae.sbatch --out results/phase1_cvae/seeds_fixbg --runs cvae_fixbg_d16_w256 cvae_fixbg_d16_w256_s1 cvae_fixbg_d20_w256 cvae_fixbg_d20_w256_s1
 ```
+Submitted on 2026-10-22 from commit 8edc136, after the project lead's confirmation: the per fold inputs (job 34790179), the six grid settings (arrays 34790184 to 34790189, in the loop's order d 10, 16, 20 at widths 256 and 512), the second seeds (34790190 for d 16, 34790191 for d 20), the choice (34790192, `grid_fixbg/`) and the seeds' comparison (34790194, `seeds_fixbg/`). The same day the learned background's grid extension was canceled, superseded by this rerun: d 24 (34740796, folds 2 to 4 still pending), d 32 (34740797, `cvae_d32_w256`) and their choice (34740798); d 24's folds 0 and 1 had already left the queue, and whatever they wrote stays on Alpine as a record of the learned design. totalVI's `inner_e500` (34743672) runs on, since it does not depend on the background.
+
 `seeds_fixbg/selection.csv` makes no choice (two runs per setting) but lists each run's 5 fold mean inner score, so the difference between the seeds sits beside the 0.15 tolerance. After `grid_fixbg/selection.csv`, the extension in d, with the choice over all 8 settings:
 ```bash
 j24=$(sbatch --parsable --array=0-4 slurm/train_cvae.sbatch --run-name cvae_fixbg_d24_w256 --d 24 --width 256 --background fixed)

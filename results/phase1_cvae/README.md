@@ -236,3 +236,9 @@ On Alpine the scripts write into this folder of the code checkout
   log depth stopping at 0.023 to 0.032 (median change 0.001 to 0.003, a few cells still swinging, up to
   0.87). By the rule, (b) stands, and the per fold inputs stand as built. The test's results and the
   floor rule checks are in `depth_test/`. Nothing submitted.
+- 2026-10-22, submitted from commit 8edc136 after the project lead's confirmation: per fold inputs
+  34790179; grid arrays 34790184 to 34790189 (d 10, 16, 20 at widths 256 and 512, in that order);
+  seed 1 for d 16 and d 20 at width 256, 34790190 and 34790191; the choice 34790192 (`grid_fixbg/`) and
+  the seeds' comparison 34790194 (`seeds_fixbg/`). Canceled, superseded by this rerun: the learned
+  background's grid extension, d 24 (34740796, folds 2 to 4), d 32 (34740797) and its choice (34740798).
+  totalVI's `inner_e500` (34743672) continues.
