@@ -16,6 +16,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `depth_test/` | the direct test of the depth factor: per held out antibody and pool, the Spearman between four depth factors built without it and its count in its floor cells (`heldout_scores.csv`, `summary.json`); the 60% floor rule across folds and the sources of the depth factor's variation across folds | `phase1/depth_heldout_test.py`, `phase1/floor_rule_checks.py` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
+| `goal3_<run>/` | goal 3 on the held out donors as written: 90% count coverage per pair and overall, split by expressed and unexpressed pairs, PIT flatness within each type, and coverage by randomized PIT beside it as information (`calibration_heldout.csv`, `pit_flatness_by_type.csv`, `summary.json`) | `phase1/goal3_report.py --run <run>` |
 | `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e500 --add-run <run> --out ...` (500 epoch caps) |
@@ -282,3 +283,15 @@ On Alpine the scripts write into this folder of the code checkout
   starts). The model's expected background is within 1.5× of the data's in 87.6% of pairs (85.4% before)
   and follows the pools' deviations with Spearman 0.72 (0.66 before). CD44 is now 0.46 to 1.09× the data in
   every pool (11 to 26× in four pools before), with 90% coverage of 0.85 to 0.88 in every cell type.
+- 2026-10-25, goal 3 on the held out donors for the chosen fixed run, as written (`goal3_cvae_fixbg_d20_w256/`;
+  Alpine's predictions read on the Mac). Overall coverage 0.929 (0.927 to 0.933 per fold); by interval 127 of
+  276 pairs inside 85% to 95%, 130 above and 19 below, so "most pairs" is not met. Expressed pairs (83): 61
+  inside, 4 above, 18 below; unexpressed (193): 66 inside, 126 above, 1 below. The PIT is close to flat in
+  each type (distance from flat 0.03 to 0.05; outer bins 18% to 21%). As information only, by randomized PIT:
+  255 inside, none above, 21 below (20 expressed). The below pairs are the same lineage markers by either
+  reading, with both PIT tails over 5% (intervals too narrow; CD144 in endothelial cells leans low, 16% of
+  PITs under 0.05). The criterion is unchanged; reading it by randomized PIT would be a change made after
+  seeing results. λ = 0's inner share is 8.5%, over 5%, so the λ sweep decides on L_own. The inner checks of
+  the chosen setting (`sbatch slurm/inner_checks.sbatch --run cvae_fixbg_d20_w256`) run on Alpine beside the
+  d 24 and d 32 extension. The untracked copy of Alpine's results in the repo root (`phase1_cvae/`, 184 files,
+  all md5 identical to this folder after the merge) moved to `work/_superseded/phase1_cvae_copy_20261025`.
