@@ -254,3 +254,21 @@ On Alpine the scripts write into this folder of the code checkout
   fall between neighboring depth bins is described beside totalVI's, not a rule. The mixing collapse rule
   (the highest mixing bin at least half the unmixed value) and the bin rules (2,000 cells, 10 donors)
   stay.
+- 2026-10-25, the fixed background grid (commit 8edc136; per fold inputs 34790179, which reproduced the
+  Mac's numbers exactly; arrays 34790184 to 34790191; the choice 34790192 into `grid_fixbg/`, the seeds
+  34790194 into `seeds_fixbg/`). By the rule, d 20 at width 256 again: 5 fold mean −135.968; d 20 at
+  width 512 is 0.073 behind (within the tolerance but wider), d 16 at width 256 0.205 behind, d 10 1.35
+  to 1.52 behind; kept epochs 26 to 47, none near the cap. A second seed moves the 5 fold mean by 0.006
+  (d 20) and 0.004 (d 16), far inside the 0.15 tolerance. Every setting's inner score is higher than
+  with the learned background, by 0.18 (d 20 at width 256) to 1.04 (d 10 at width 512), on the same
+  inner validation donors. Held out calibration for d 20 at width 256: overall coverage 0.927 to 0.932
+  per fold; 127 of 276 pairs inside 85% to 95% (134 before), 130 above (126 of them proteins not
+  expressed in the type, the discrete count effect), 19 below (18 expressed, against 34 of 83 before;
+  19 pairs moved into range and 2 fell out); CD44 in endothelial cells 0.88 (0.62 before). The under
+  coverage left is in highly expressed lineage markers: CD144 in endothelial cells (0.73), the CD45
+  antibodies across immune types (0.80 to 0.83), myeloid markers (CD11b, CD14, CD163, CD206, CD11c,
+  0.82 to 0.84) and endothelial ones (CD141, CD146, CD31, 0.82 to 0.85). λ = 0's inner share of
+  negative own gene slopes is 8.5%, over 5%, so the λ sweep runs. Also copied: the learned design's
+  inner checks for d 20 at width 256 (`inner_cvae_d20_w256/`, job 34740422: inner share 12.1%; 127 of
+  276 pairs inside by interval, 236 by PIT), superseded. Next, per the README: d 24 and d 32 at width
+  256 with the choice over all 8 (`grid_fixbg_ext/`), then the λ sweep.
