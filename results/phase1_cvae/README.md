@@ -300,3 +300,14 @@ On Alpine the scripts write into this folder of the code checkout
   after both), and the inner checks of the chosen setting (34904646, into `inner_cvae_fixbg_d20_w256/`). A
   second, identical submission of the extension and its choice (34904649, 34904655, 34904657) was canceled
   before any of it started.
+- 2026-10-26, the four jobs above were canceled before any had started (each fold asked for 8 hours and 64 GB,
+  set before Alpine's measurements) and resubmitted from commit f2ab4d2 with requests sized from those
+  measurements (README, "Faster stage A jobs"): d 24 (array 34924055) and d 32 (34924056) at width 256, their
+  choice into `grid_fixbg_ext/` (34924057, after both), and the inner checks of the chosen setting (34923995,
+  into `inner_cvae_fixbg_d20_w256/`), all with `--data-path host`, the loader the six grid settings were trained
+  with, so they compute what the canceled jobs would have. Beside them, the check run of the new loader: the
+  chosen setting retrained as `cvae_fixbg_d20_w256_check`, its five folds at once on one GPU (34923998), to be
+  compared with `cvae_fixbg_d20_w256`. A first resubmission of the extension as five-fold jobs (34923981 for
+  d 24, 34923983 for d 32, the choice 34923984) was canceled before starting: whether several processes can
+  share one of Alpine's GPUs is not known yet (a GPU in exclusive process mode takes one), and the check run
+  shows it.
