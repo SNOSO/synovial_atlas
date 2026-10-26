@@ -21,7 +21,8 @@ and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>/fold<k>/:
     model.pt          the chosen epoch's weights and settings
     gap.json          held out donors' three estimates (importance weighted, the reference; prior
                       draws; ELBO), coverage, the epoch kept, the share of negative own gene slopes on
-                      held out and inner validation donors (the latter chooses lambda), sizes, runtime
+                      held out and inner validation donors (the latter chooses lambda), sizes, runtime,
+                      where batches were built (data_path; data_check_differences, the start check)
     own_slopes.csv    per protein with its own gene on the panel: the share of held out cells whose
                       prediction from RNA alone falls as the gene rises (before and after L_own)
 With --model-from RUN the model of work/<scheme>_<RUN>/fold<k>/ is loaded instead of trained, and
@@ -169,6 +170,10 @@ def main():
                     help="fixed: per fold depth and background from the training cells, held fixed (default); "
                          "learned: the earlier design, kept to repeat earlier runs")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (Mac runs are for debugging)")
+    ap.add_argument("--data-path", choices=["device", "host"], default="device",
+                    help="device: the reference copied to the device once and each batch built there (the default "
+                         "since 2026-10-26); host: each batch built on the CPU, as every run before. Both give the "
+                         "same bits, which each run checks at the start (cvae.Data)")
     ap.add_argument("--inner-split", default="", help="default: <work>/splits_<scheme>_inner.csv")
     ap.add_argument("--model-from", default="", help="load work/<scheme>_<this>/fold<k>/model.pt, no training")
     ap.add_argument("--thin-profile", default="", help="Xenium profile .npz: thin the held out RNA first")
@@ -221,11 +226,12 @@ def main():
         from synatlas.thin import load_profile, thin_to_profile
         prof = load_profile(args.thin_profile)
         Xt, thin_report = thin_to_profile(X[te_idx], genes, prof, np.random.default_rng(args.seed + 1000 * args.fold))
-        data = cvae.Data(Xt, A[te_idx], ell[te_idx], pool[te_idx], dev)
+        data = cvae.Data(Xt, A[te_idx], ell[te_idx], pool[te_idx], dev, on_device=args.data_path == "device")
         log(f"thinned held out RNA to {prof['name']}: median counts {thin_report['median_counts_before']:.0f} -> "
             f"{thin_report['median_counts_after']:.0f} (target {thin_report['target_median_counts']:.0f})")
     else:
-        data = cvae.Data(X, A, ell, pool, dev)
+        data = cvae.Data(X, A, ell, pool, dev, on_device=args.data_path == "device")
+    log(f"batches: {data.path()}")
     rows = np.arange(len(te_idx)) if args.thin_profile else te_idx      # held out cells' rows in data
     pairs = own_pairs(proteins, genes, dict(a.uns["encoding_gene"]))
     log(f"{len(pairs)} proteins with their own gene on the panel (L_own)")
@@ -300,7 +306,8 @@ def main():
                           if hist else None), "stop_on": args.stop_on,
            "train_seconds": round(train_seconds, 1), "predict_seconds": round(time.time() - t1, 1),
            "share_negative_own_slope": float((slopes < 0).mean()), "inner_share_negative_own_slope": inner_share,
-           "device": str(dev), "background": args.background,
+           "device": str(dev), "background": args.background, "data_path": "device" if data.on_device else "host",
+           "data_check_differences": data.check_differences,
            "coverage90": float(np.mean(p["in90"])), "mean_crps": float(np.mean(p["crps"]))}
     with open(os.path.join(out_dir, "gap.json"), "w") as f:
         json.dump(gap, f, indent=1)

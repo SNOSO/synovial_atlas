@@ -387,6 +387,54 @@ def test_own_slope_share_draws_its_own_cells():
     assert one == pytest.approx(float((m.own_slopes(data.get(sub)[0], pairs).detach().numpy() < 0).mean()))
 
 
+def test_device_path_gives_the_host_paths_bits():
+    """cvae.Data's device path matches the host path bit for bit: batches of any rows (unsorted, repeated, an
+    empty row, none, all), a CSR with duplicate entries, a new ell, and a whole fit and prediction."""
+    import scipy.sparse as sp
+    rng = np.random.default_rng(3)
+    n, g, p = 600, 40, 5
+    X = sp.random(n, g, density=0.2, format="csr", random_state=4,
+                  data_rvs=lambda k: rng.poisson(4, k) + 1.0).astype(np.float32)
+    X = (sp.diags((np.arange(n) % 97 != 5).astype(np.float32)) @ X).tocsr()        # rows 5, 102, ... are empty
+    X.eliminate_zeros()
+    coo = X.tocoo()
+    half = np.floor(coo.data / 2)
+    dup = sp.csr_matrix((np.r_[half, coo.data - half][::-1], (np.r_[coo.row, coo.row][::-1],
+                                                               np.r_[coo.col, coo.col][::-1])), shape=X.shape)
+    dup.has_sorted_indices = False
+    assert not dup.has_canonical_format
+    A, ell, pool = rng.poisson(6, (n, p)), np.exp(rng.normal(0, 0.3, n)), rng.integers(0, 2, n)
+    bits = lambda v: v.view(torch.int32) if v.dtype == torch.float32 else v
+    cpu = torch.device("cpu")
+    for M in (X, dup):
+        dev, host = cvae.Data(M, A, ell, pool, cpu), cvae.Data(M, A, ell, pool, cpu, on_device=False)
+        assert dev.on_device and dev.check_differences == 0 and not host.on_device
+        assert dev.path().startswith("device") and host.path() == "host"
+        for idx in [rng.permutation(n)[:128], np.array([5, 5, 0, n - 1, 102]), np.array([], dtype=int), np.arange(n)]:
+            for x, y in zip(dev.get(idx), host.get(idx)):
+                assert x.shape == y.shape and torch.equal(bits(x), bits(y))
+    dev.ell = ell * 3
+    assert torch.equal(dev.get(np.array([4, 2]))[2], torch.tensor(ell[[4, 2]] * 3, dtype=torch.float32))
+
+    runs = []
+    for on_device in (True, False):
+        data = cvae.Data(X, A, ell, pool, cpu, on_device=on_device)
+        unit = cvae.protein_unit(A[:400], ell[:400], np.ones((1, p))[pool[:400] * 0])
+        torch.manual_seed(0)
+        model = cvae.CVAE(g, p, 2, d=3, width=16, dec_width=8, dropout=0.1, bg_init=np.ones((2, p)), x_scale=unit,
+                          fixed_bg=True)
+        state, hist = cvae.fit(model, data, np.arange(400), np.arange(400, 500), batch_size=64, max_epochs=4,
+                               warmup=2, patience=5, s_stop=4, n_iw=4, lambda_own=0.5, own_pairs=[(0, 1), (2, 3)],
+                               own_k=1, log=lambda *_: None)
+        model.load_state_dict(state)
+        runs.append((state, [{k: v for k, v in r.items() if k != "seconds"} for r in hist],
+                     cvae.predict(model, data, np.arange(500, n), S=10, seed=0, n_iw=4)))
+    (s1, h1, p1), (s2, h2, p2) = runs
+    assert h1 == h2
+    assert all(torch.equal(s1[k], s2[k]) for k in s1)
+    assert all(np.array_equal(p1[k], p2[k]) for k in p1)
+
+
 def test_pit_clustering_tells_the_three_causes_apart():
     sys.path.insert(0, os.path.join(ROOT, "phase1"))
     import inner_checks as I

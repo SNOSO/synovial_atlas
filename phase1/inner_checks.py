@@ -132,6 +132,8 @@ def main():
     ap.add_argument("--n-iw", type=int, default=32)
     ap.add_argument("--n-perm", type=int, default=20, help="shuffles for the clustering null")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (Mac runs are for debugging)")
+    ap.add_argument("--data-path", choices=["device", "host"], default="device",
+                    help="where batches are built, as train_cvae.py --data-path (the same bits either way)")
     ap.add_argument("--max-cells", type=int, default=0, help="debugging: at most this many inner cells per fold")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
@@ -155,9 +157,9 @@ def main():
                                                                     "fixed" if fixed else "learned")
     X = a.X.tocsr().astype(np.float32)
     A = a.obsm["protein_counts"][proteins].to_numpy(dtype=np.float32)
-    data = cvae.Data(X, A, ell, pool, dev)
+    data = cvae.Data(X, A, ell, pool, dev, on_device=args.data_path == "device")
     pairs = T.own_pairs(proteins, genes, dict(a.uns["encoding_gene"]))
-    T.log(f"{args.run}: {len(args.folds)} folds, device {dev}, split {split or 'default'}")
+    T.log(f"{args.run}: {len(args.folds)} folds, device {dev}, split {split or 'default'}; batches: {data.path()}")
 
     parts, summary = [], []
     for k in args.folds:
@@ -185,7 +187,8 @@ def main():
                 "pit_inside": float(np.mean((p["pit"] >= LO) & (p["pit"] <= HI))),
                 "pred_ll": float(np.mean(p["pred_ll"])), "elbo": float(np.mean(p["elbo"])),
                 "iw_ll": float(np.mean(p["iw_ll"])), "best_epoch": ck.get("best_epoch"), "s_pred": args.s_pred,
-                "max_cells": args.max_cells, "seconds": round(time.time() - t0, 1)}
+                "max_cells": args.max_cells, "seconds": round(time.time() - t0, 1),
+                "data_path": "device" if data.on_device else "host", "data_check_differences": data.check_differences}
         with open(os.path.join(run_dir, f"fold{k}", "inner.json"), "w") as f:
             json.dump(info, f, indent=1)
         summary.append(info)

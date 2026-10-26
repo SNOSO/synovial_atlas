@@ -198,18 +198,99 @@ def batches(idx, size, rng=None):
 
 
 class Data:
-    """The reference on the device side: RNA counts (CSR), protein counts, depth factors, pools."""
+    """The reference on the device side: RNA counts (CSR), protein counts, depth factors, pools.
 
-    def __init__(self, X, A, ell, pool, device):
+    get(idx) gives the rows idx, in their order: u = log1p(RNA counts) as a dense float32 matrix, the protein
+    counts, depth factors and pools. With on_device (the default since 2026-10-26), all of it is copied to the
+    device once, the counts as a CSR whose values already went through log1p (numpy, float32, as the host path
+    does; log1p(0) = 0, so the zeros need nothing), and each batch is written there into a matrix of zeros. The
+    host path (on_device=False, every run before) builds each batch on the CPU, log1p(X[idx].toarray()) in
+    float32, and copies it over; on Alpine that kept the GPU waiting most of the time. The two give the same bits:
+    at construction the device path is compared with the host path on `check` batches of random rows, and if any
+    value differs the device copy is dropped for the host path (check_differences counts the differing values)."""
+
+    def __init__(self, X, A, ell, pool, device, on_device=True, check=3):
         self.X, self.A = X.tocsr(), np.asarray(A, dtype=np.float32)
-        self.ell, self.pool = np.asarray(ell, dtype=np.float32), np.asarray(pool, dtype=np.int64)
-        self.device = device
+        self.pool, self.device, self._dev = np.asarray(pool, dtype=np.int64), device, None
+        self.ell = ell
+        self.check_batches, self.check_differences = check, None
+        if on_device:
+            self._dev = self._copy_to_device()
+            if check:
+                self.check_differences = self.differences(check)
+                if self.check_differences:
+                    self._dev = None
 
-    def get(self, idx):
+    @property
+    def on_device(self):
+        return self._dev is not None
+
+    @property
+    def ell(self):
+        return self._ell
+
+    @ell.setter
+    def ell(self, v):
+        self._ell = np.asarray(v, dtype=np.float32)
+        if self._dev is not None:
+            self._dev["ell"] = torch.from_numpy(self._ell).to(self.device)
+
+    def _copy_to_device(self, chunk=1 << 24):
+        X = self.X
+        if not X.has_canonical_format:              # duplicates summed and columns sorted, as toarray() sums them
+            X = X.copy()
+            X.sum_duplicates()
+        t = lambda v: torch.from_numpy(np.ascontiguousarray(v)).to(self.device)
+        values = torch.empty(X.nnz, dtype=torch.float32, device=self.device)
+        for s in range(0, X.nnz, chunk):
+            values[s:s + chunk] = t(np.log1p(X.data[s:s + chunk].astype(np.float32)))
+        self._indptr = X.indptr.astype(np.int64)    # on the host too, for each batch's size without waiting
+        return {"values": values, "indices": t(X.indices.astype(np.int32)), "indptr": t(self._indptr),
+                "A": t(self.A), "ell": t(self._ell), "pool": t(self.pool)}
+
+    def _host_get(self, idx):
         u = torch.from_numpy(np.log1p(self.X[idx].toarray().astype(np.float32)))
         t = lambda v: torch.from_numpy(v[idx])
         return (u.to(self.device), t(self.A).to(self.device), t(self.ell).to(self.device),
                 t(self.pool).to(self.device))
+
+    def get(self, idx):
+        if self._dev is None:
+            return self._host_get(idx)
+        d, dev = self._dev, self.device
+        idx = np.asarray(idx, dtype=np.int64)
+        total = int((self._indptr[idx + 1] - self._indptr[idx]).sum())
+        rows = torch.from_numpy(idx).to(dev)
+        start = d["indptr"][rows]
+        n = d["indptr"][rows + 1] - start
+        # entry j of row b sits at start_b + j, which is its place in the batch's entries plus start_b - first_b
+        where = torch.repeat_interleave(torch.arange(len(idx), device=dev), n, output_size=total)
+        k = torch.arange(total, device=dev) + torch.repeat_interleave(start - (torch.cumsum(n, 0) - n), n,
+                                                                      output_size=total)
+        u = torch.zeros((len(idx), self.X.shape[1]), dtype=torch.float32, device=dev)
+        u[where, d["indices"][k].long()] = d["values"][k]
+        return u, d["A"][rows], d["ell"][rows], d["pool"][rows]
+
+    def differences(self, n=3, sizes=(512, 1024, 2048), seed=20261026):
+        """Values that differ, bit for bit, between get() and the host path on n batches of random rows, of the
+        sizes in turn that training, validation and prediction use (a generator of its own, so no draw of
+        training or prediction changes)."""
+        rng = np.random.default_rng(seed)
+        bits = lambda v: v.cpu().view(torch.int32) if v.dtype == torch.float32 else v.cpu()
+        out = 0
+        for b in range(n):
+            idx = rng.choice(self.X.shape[0], min(sizes[b % len(sizes)], self.X.shape[0]), replace=False)
+            out += sum(int((bits(x) != bits(y)).sum()) for x, y in zip(self._host_get(idx), self.get(idx)))
+        return out
+
+    def path(self):
+        """Where batches are built, for logs: "device", or "host" with the reason."""
+        if self.on_device:
+            return "device" + (f" (the same bits as the host path on {self.check_batches} batches of random rows)"
+                               if self.check_differences == 0 else " (not checked against the host path)")
+        if self.check_differences:
+            return f"host (the device path differed from it in {self.check_differences} values and was dropped)"
+        return "host"
 
 
 def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=200, warmup=20,

@@ -119,3 +119,21 @@ import scvi, torch
 print(f"scvi {scvi.__version__}  torch {torch.__version__}  cuda available {torch.cuda.is_available()}")
 PY
 }
+
+# GPU jobs: sample the GPU every 5 s into the CSV given (beside the job's log) and, when the job ends, print the mean
+# use and the most memory used, so requests can be sized from measurements. The job's exit status is unchanged.
+gpu_usage() {
+    _GPU_CSV=$1
+    echo "timestamp, utilization.gpu [%], utilization.memory [%], memory.used [MiB]" > "$_GPU_CSV"
+    nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used \
+        --format=csv,noheader,nounits -l 5 >> "$_GPU_CSV" 2>/dev/null &
+    _GPU_SAMPLER=$!
+    disown "$_GPU_SAMPLER" 2>/dev/null || true     # no notice in the log when it is stopped
+    trap _gpu_usage_end EXIT
+}
+_gpu_usage_end() {
+    kill "$_GPU_SAMPLER" 2>/dev/null || true
+    awk -F', *' 'NR > 1 && $2 != "" {u += $2; n++; if ($4 + 0 > m) m = $4 + 0}
+        END {if (n) printf "GPU use: mean %.0f%% over %d samples 5 s apart; most memory used %d MiB (%s)\n", u / n, n, m, FILENAME}' \
+        "$_GPU_CSV" 2>/dev/null || true
+}
