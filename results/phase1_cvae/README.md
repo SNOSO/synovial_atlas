@@ -295,3 +295,8 @@ On Alpine the scripts write into this folder of the code checkout
   the chosen setting (`sbatch slurm/inner_checks.sbatch --run cvae_fixbg_d20_w256`) run on Alpine beside the
   d 24 and d 32 extension. The untracked copy of Alpine's results in the repo root (`phase1_cvae/`, 184 files,
   all md5 identical to this folder after the merge) moved to `work/_superseded/phase1_cvae_copy_20261025`.
+- 2026-10-25, submitted from commit 8edc136: d 24 at width 256 (array 34904388) and d 32 at width 256
+  (34904391) with the fixed background, the choice over all 8 settings into `grid_fixbg_ext/` (34904392,
+  after both), and the inner checks of the chosen setting (34904646, into `inner_cvae_fixbg_d20_w256/`). A
+  second, identical submission of the extension and its choice (34904649, 34904655, 34904657) was canceled
+  before any of it started.
