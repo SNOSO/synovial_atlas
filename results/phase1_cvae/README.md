@@ -272,3 +272,13 @@ On Alpine the scripts write into this folder of the code checkout
   inner checks for d 20 at width 256 (`inner_cvae_d20_w256/`, job 34740422: inner share 12.1%; 127 of
   276 pairs inside by interval, 236 by PIT), superseded. Next, per the README: d 24 and d 32 at width
   256 with the choice over all 8 (`grid_fixbg_ext/`), then the λ sweep.
+- 2026-10-25, the pool background and x checks on the chosen fixed run (`pool_background_cvae_fixbg_d20_w256/`;
+  Alpine's `model.pt` and `predictions.h5ad`, read on the Mac, nothing trained). The x check passes: in held
+  out floor cells, x's median over c_i is at most 5% in 97.8% of the 322 pairs (98.1% with fold 0's c_i;
+  the learned d 16 at width 256 reached 71%), median 0.5%, 90th percentile 2.4%, highest for CD56 (5%) and
+  CD195, CD21 and CD24 (3%). As a description, x's median is at most 10% of the background in 78.6% of
+  pairs (18% before; median ratio 0.06, 0.29 before), and x carries 14% of the expected value in the floor
+  cells (in the learned d 16 run, 28% where the background started away from zero and 76% at the near zero
+  starts). The model's expected background is within 1.5× of the data's in 87.6% of pairs (85.4% before)
+  and follows the pools' deviations with Spearman 0.72 (0.66 before). CD44 is now 0.46 to 1.09× the data in
+  every pool (11 to 26× in four pools before), with 90% coverage of 0.85 to 0.88 in every cell type.

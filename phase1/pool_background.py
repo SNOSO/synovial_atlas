@@ -308,16 +308,21 @@ def main():
           f"data: Spearman {rho:.3f} ({rho_no44:.3f} without CD44)")
     print("CD44, model over data by pool: " + ", ".join(f"{k} {v:.1f}x" for k, v in zip(pools, ratio[:, j44]))
           + "; starting background: " + ", ".join(f"{k} {v:.0f}" for k, v in zip(pools, start[:, j44])))
-    c44 = cov[cov.antibody == "CD44"].assign(bad=lambda d: d.pool.isin(np.array(pools)[ratio[:, j44] > 3]))
-    c44 = c44.groupby(["cell_type", "bad"]).apply(lambda d: pd.Series({
-        "coverage90": np.average(d.coverage90, weights=d.cells), "pit_under_005": np.average(d.pit_under_005,
-                                                                                              weights=d.cells)}))
-    parts = []
-    for c in sorted(set(ct)):
-        hi, rest = c44.loc[(c, True)], c44.loc[(c, False)]
-        parts.append(f"{c} {hi.coverage90:.2f} ({hi.pit_under_005:.2f}) against {rest.coverage90:.2f}")
-    print("CD44 in the held out donors, pools where the model expects over 3x the data against the others: coverage "
-          "(PIT under 0.05) " + "; ".join(parts))
+    weighted = lambda d: pd.Series({"coverage90": np.average(d.coverage90, weights=d.cells),
+                                    "pit_under_005": np.average(d.pit_under_005, weights=d.cells)})
+    c44 = cov[cov.antibody == "CD44"]
+    bad = np.array(pools)[ratio[:, j44] > 3]
+    if len(bad):
+        c44 = c44.assign(bad=c44.pool.isin(bad)).groupby(["cell_type", "bad"])[["coverage90", "pit_under_005",
+                                                                                 "cells"]].apply(weighted)
+        parts = [f"{c} {c44.loc[(c, True)].coverage90:.2f} ({c44.loc[(c, True)].pit_under_005:.2f}) against "
+                 f"{c44.loc[(c, False)].coverage90:.2f}" for c in sorted(set(ct))]
+        print("CD44 in the held out donors, pools where the model expects over 3x the data against the others: "
+              "coverage (PIT under 0.05) " + "; ".join(parts))
+    else:
+        c44 = c44.groupby("cell_type")[["coverage90", "pit_under_005", "cells"]].apply(weighted)
+        print("CD44 in the held out donors, no pool over 3x the data; coverage (PIT under 0.05) by type: "
+              + "; ".join(f"{c} {r.coverage90:.2f} ({r.pit_under_005:.2f})" for c, r in c44.iterrows()))
     per = dec.groupby("protein", sort=False)
     above = (per.x_median.min().reindex(prots).to_numpy() > data.max(0)).sum()
     print(f"untrained decoder ({dec.seed.nunique()} seeds, 2,048 fold 0 training cells x 8 prior draws): x / c_i "
@@ -346,20 +351,25 @@ def main():
           + ", ".join(f"{prots[j]} pool {pools[k]} ({start[k, j]:.1f} to {learned[k, j]:.1f}, data {data[k, j]:.1f}, "
                       f"median count {med_all[k, j]:.0f})" for k, j in zip(*np.nonzero(low & ~zero))))
     far = start > 3 * data
-    for r in steps.itertuples():
+    for r in ([] if model.fixed_bg else steps.itertuples()):        # a fixed background does not move
         f = by_fold[by_fold.fold == r.fold].change.to_numpy().reshape(len(pools), len(prots))
+        fell = (f"starts over 3x the data ({int(far.sum())}) fell {-f[far].max():.1f} to {-f[far].min():.1f}; "
+                if far.any() else "no start over 3x the data; ")
         print(f"fold {r.fold}: {r.steps_to_kept_state} steps to the kept epoch {r.kept_epoch} ({r.batches_per_epoch} "
-              f"per epoch), so a background moves at most {r.step_limit:.1f}; starts over 3x the data ("
-              f"{int(far.sum())}) fell {-f[far].max():.1f} to {-f[far].min():.1f}; largest fall anywhere "
+              f"per epoch), so a background moves at most {r.step_limit:.1f}; {fell}largest fall anywhere "
               f"{r.largest_fall:.1f}")
     rest = ~zero
-    print(f"near zero starts: model over data {ratio[zero].min():.2f} to {ratio[zero].max():.2f}; learned background "
-          f"{learned[zero].min():.3f} to {learned[zero].max():.2f}; in the held out floor cells the protein value's "
-          f"median is {np.median(x_median[zero] / data_held[zero]):.2f} of the floor mean (median over pairs; "
-          f"{x_median[zero].min():.2f} to {x_median[zero].max():.2f} per unit depth, against floor means "
-          f"{data_held[zero].min():.2f} to {data_held[zero].max():.2f}) and carries "
-          f"{np.median(x_mean[zero] / model_mean[zero]):.0%} of the expected value; in the other pairs "
-          f"{np.median(x_median[rest] / data_held[rest]):.2f} and {np.median(x_mean[rest] / model_mean[rest]):.0%}")
+    if zero.any():
+        print(f"near zero starts: model over data {ratio[zero].min():.2f} to {ratio[zero].max():.2f}; learned background "
+              f"{learned[zero].min():.3f} to {learned[zero].max():.2f}; in the held out floor cells the protein "
+              f"value's median is {np.median(x_median[zero] / data_held[zero]):.2f} of the floor mean (median over "
+              f"pairs; {x_median[zero].min():.2f} to {x_median[zero].max():.2f} per unit depth, against floor means "
+              f"{data_held[zero].min():.2f} to {data_held[zero].max():.2f}) and carries "
+              f"{np.median(x_mean[zero] / model_mean[zero]):.0%} of the expected value; in the other pairs "
+              f"{np.median(x_median[rest] / data_held[rest]):.2f} and {np.median(x_mean[rest] / model_mean[rest]):.0%}")
+    print(f"all pairs: in the held out floor cells the protein value's median is "
+          f"{np.median(x_median / data_held):.2f} of the floor mean (median over pairs) and carries "
+          f"{np.median(x_mean / model_mean):.0%} of the expected value")
 
     # the figure
     fig = plt.figure(figsize=(15.5, 11), facecolor="white")
@@ -484,11 +494,13 @@ def main():
             ha="right", va="bottom")
     up = ratio[:, j44] > 3
     ups = sorted((pools[m] for m in np.flatnonzero(up)), key=int)
+    names = "" if not ups else ups[0] if len(ups) == 1 else ", ".join(ups[:-1]) + f" and {ups[-1]}"
+    cd44 = (f"{ratio[up, j44].min():.0f} to {ratio[up, j44].max():.0f}× the data in pool{'s' if len(ups) > 1 else ''} "
+            f"{names}: it started too\nhigh there, and training could not move it far enough" if up.any() else
+            f"{ratio[:, j44].min():.2f} to {ratio[:, j44].max():.2f}× the data across the pools")
     heading(fig, ax.get_position().x0 - 0.035, "D", "Mostly at the right level",
             f"Mean count per unit depth itself, same cells and model;\neach dot one antibody in one pool "
-            f"({ratio.size}). Orange: CD44,\n{ratio[up, j44].min():.0f} to {ratio[up, j44].max():.0f}× the data in "
-            f"pools {', '.join(ups[:-1])} and {ups[-1]}: it started too\nhigh there, and training could not "
-            "move it far enough", y=ax.get_position().y1 + 0.107)
+            f"({ratio.size}). Orange: CD44,\n{cd44}", y=ax.get_position().y1 + 0.107)
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(out, f"fig_pool_background.{ext}"), dpi=170 if ext == "png" else None,
                     facecolor="white")
