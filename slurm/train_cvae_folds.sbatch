@@ -14,8 +14,9 @@
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 #SBATCH --export=ALL
 # All five folds of one setting at once on one GPU: each fold is its own process running exactly what one array
-# task of slurm/train_cvae.sbatch runs, so a fold's results do not depend on which of the two ran it; one GPU
-# request instead of five. Each fold logs to results/phase1_cvae/logs/synatlas_p1_cvae5_<job>_fold<k>.out and .err.
+# task of slurm/train_cvae.sbatch runs (threads left as the cluster sets them, as there), so a fold's results do
+# not depend on which of the two ran it; one GPU request instead of five. Each fold logs to
+# results/phase1_cvae/logs/synatlas_p1_cvae5_<job>_fold<k>.out and .err.
 # Settings go after the script name, as for train_cvae.sbatch, e.g.
 #   sbatch slurm/train_cvae_folds.sbatch --run-name cvae_fixbg_d20_w256_own0.1 --d 20 --width 256 --lambda-own 0.1 --background fixed
 # The job fails if any fold fails, so a job queued behind it with afterok does not start; a fold that failed is
@@ -29,7 +30,6 @@ activate_env
 if [ $# -eq 0 ]; then echo "arguments: (none; defaults)"; else echo "arguments: $*"; fi
 nvidia-smi --query-gpu=name,memory.total --format=csv
 gpu_usage "results/phase1_cvae/logs/synatlas_p1_cvae5_${SLURM_JOB_ID}_gpu.csv"
-export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 logs="results/phase1_cvae/logs/synatlas_p1_cvae5_${SLURM_JOB_ID}"
 pids=()
 for k in 0 1 2 3 4; do
