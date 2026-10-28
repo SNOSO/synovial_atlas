@@ -311,3 +311,21 @@ On Alpine the scripts write into this folder of the code checkout
   d 24, 34923983 for d 32, the choice 34923984) was canceled before starting: whether several processes can
   share one of Alpine's GPUs is not known yet (a GPU in exclusive process mode takes one), and the check run
   shows it.
+- 2026-10-27, the check run of the new loader (34923998, `cvae_fixbg_d20_w256_check`, its five folds at once on one
+  GPU), compared on the Mac with `cvae_fixbg_d20_w256`: identical in all five folds (history apart from timings,
+  the 29 weight tensors, the 7 prediction arrays, own gene slopes, `gap.json` apart from timings), and no value
+  differing at the start check. The folds shared the GPU, with epochs of 5.1 to 5.3 seconds (8.9 to 11.8 for one
+  fold alone on the old loader) and training of 230 to 314 seconds per fold (383 to 713). Its run folder and the
+  d 24 and d 32 runs came back to the repo root and were moved into `work/phase1/`.
+- 2026-10-27, the inner checks of d 20 at width 256 (34923995, old loader; `inner_cvae_fixbg_d20_w256/`, which came
+  back as `results/inner_cvae_fixbg_d20_w256/` and was moved here). 90% count coverage 0.921 to 0.934 per fold; by
+  interval 117 of 276 pairs inside 85% to 95% (expressed: 46 inside, 30 below, 2 above; unexpressed: 71 inside,
+  127 above), by PIT 244. The 5 fold mean share of negative own gene slopes is 8.5%, as in `gap.json`. Extreme PITs
+  fall on the same side within a cell more often than the null in every type (ratio 1.30 to 1.88 over all
+  proteins, 1.84 to 2.76 for proteins expressed in the type) and on opposite sides less often (0.71 to 0.93 and
+  0.29 to 0.71), which by the README's first diagnostic points to the depth factor ℓ rather than the prior over z.
+  `spearman_high_minus_low_vs_log_ell` (per cell, high extremes minus low ones, against log ℓ) is −0.04 to 0.18
+  over all proteins (positive in five of six types) and −0.08 to −0.28 for expressed proteins, negative in every
+  type: in expressed proteins, cells of low ℓ carry more high extremes and cells of high ℓ more low ones. A lead for
+  the calibration fix, with two readings to test on the inner donors: noise in ℓ, or protein signal that scales
+  less than fully with ℓ.
