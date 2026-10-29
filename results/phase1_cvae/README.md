@@ -400,3 +400,8 @@ On Alpine the scripts write into this folder of the code checkout
   the draws are the whole
   difference; a few cells per fold move by tens to hundreds of log likelihood units between draw sets (in fold 2, 10
   of its 17,524 cells account for 0.077 of its 0.079).
+- 2026-10-29, λ = 0.1 confirmed. Submitted from commit f2ab4d2 with the final setting (`cvae_fixbg_d24_w256_own0.1`):
+  the inner checks of λ = 0.1 (35061035), from which the calibration fix is chosen, and of λ = 10 (35061036), reported
+  beside the choice, and λ = 0.1's pool background and x check (35061037). Held: the two seeds, until the calibration
+  fix is chosen (a fix that retrains the model would redo seeds run before it), and the stress test and the scores
+  against totalVI, until it is settled which totalVI models the stress test thins.
