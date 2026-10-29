@@ -331,7 +331,7 @@ On Alpine the scripts write into this folder of the code checkout
   less than fully with ℓ.
 - 2026-10-27, the extension in d with the fixed background: d 24 (array 34924055) and d 32 (34924056) at width 256, on
   the old loader, whose run folders came back to the repo root and were moved into `work/phase1/`, and their choice
-  over all 8 settings (34924057, `grid_fixbg_ext/`). By the rule, d 24 at width 256: 5 fold means d 32 −135.783 (the
+  over all 8 settings (34924057, `grid_fixbg_ext/`). By the rule, d 24 at width 256: 5 fold means d 32 −135.782 (the
   best), d 24 −135.913 (0.131 behind, within 0.15), d 20 −135.968 (0.185 behind). Alpine's `selection.csv` (read on
   2026-10-29; the folder came back to the repo root and was moved here) makes this choice, with d 24's and d 32's
   means equal to the recompute on the Mac from each fold's `history.csv` and the six earlier settings exactly as in
@@ -363,8 +363,11 @@ On Alpine the scripts write into this folder of the code checkout
   result, not a change to the choice: every λ raised the inner score. λ = 10's gain on the 5 fold mean, 0.308, is more
   than the 0.15 tolerance, but its smallest fold gain, 0.140, is not (per fold +0.14 to +0.40), and λ = 10 is the
   sweep's top value; per fold, λ = 0.1 gained −0.16 to +0.18 and λ = 1 −0.09 to +0.30. A second seed moves a fold's
-  inner score by −0.15 to +0.12 and the 5 fold mean by 0.004 (d 16) and 0.006 (d 20) (`seeds_fixbg/`). Held out
-  numbers played no part. Training: 37 to 66 epochs (kept 21 to 50), every fold on the new loader with no value
+  inner score by −0.15 to +0.12 and the 5 fold mean by 0.004 (d 16) and 0.006 (d 20) (`seeds_fixbg/`). On the Mac,
+  for debugging (`phase1/iw_draws.py`), d 24's 5 fold mean at λ = 0 runs from −135.902 to −135.879 across 8 fresh draw
+  sets, and training's −135.913 sits below all eight, so the gains over λ = 0 may read about 0.01 to 0.03 high from λ =
+  0's draws alone; none of this changes the choice. Held out numbers played no part. Training: 37 to 66 epochs (kept
+  21 to 50), every fold on the new loader with no value
   differing at the start check; with L_own an epoch took about 37 to 40 seconds with five folds per GPU, against 5.1
   to 5.3 for the λ = 0 check run at d 20, so folds trained in 24 to 41 minutes. At that pace the five-fold job's 2
   hours cover about 180 epochs, under the 200 epoch cap, so the final setting's seeds ask for 3 hours. `own_slopes.csv`
@@ -393,6 +396,7 @@ On Alpine the scripts write into this folder of the code checkout
   calibration fix will be chosen from λ = 0.1's inner checks. The inner checks' score, a 5 fold mean of −135.886, is
   the same importance weighted estimate as training's −135.913 (32 helper draws, the same cells and weights) on other
   random draws: training keeps one set for the whole run, the inner checks draw their own. Recomputed on the Mac for
-  debugging, each fold gives both of Alpine's values to within 0.0005 on the matching draws, so the draws are the whole
+  debugging (`phase1/iw_draws.py`), each fold gives both of Alpine's values to within 0.0005 on the matching draws, so
+  the draws are the whole
   difference; a few cells per fold move by tens to hundreds of log likelihood units between draw sets (in fold 2, 10
   of its 17,524 cells account for 0.077 of its 0.079).
