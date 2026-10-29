@@ -329,3 +329,70 @@ On Alpine the scripts write into this folder of the code checkout
   type: in expressed proteins, cells of low ℓ carry more high extremes and cells of high ℓ more low ones. A lead for
   the calibration fix, with two readings to test on the inner donors: noise in ℓ, or protein signal that scales
   less than fully with ℓ.
+- 2026-10-27, the extension in d with the fixed background: d 24 (array 34924055) and d 32 (34924056) at width 256, on
+  the old loader, whose run folders came back to the repo root and were moved into `work/phase1/`, and their choice
+  over all 8 settings (34924057, `grid_fixbg_ext/`). By the rule, d 24 at width 256: 5 fold means d 32 −135.783 (the
+  best), d 24 −135.913 (0.131 behind, within 0.15), d 20 −135.968 (0.185 behind). Alpine's `selection.csv` (read on
+  2026-10-29; the folder came back to the repo root and was moved here) makes this choice, with d 24's and d 32's
+  means equal to the recompute on the Mac from each fold's `history.csv` and the six earlier settings exactly as in
+  `grid_fixbg/`; its `fig_pit_cvae_fixbg_d10_w256.png` is the first run's PIT, since the job named no `--reference`.
+  The gain per added dimension at width 256 is about 0.015 from d 20 to d 24 and from d 24 to d 32 (0.19 from d 10 to
+  d 16, 0.05 from d 16 to d 20): flat since d 20, not still falling. d 24 at width 256 stands, with no second
+  extension. Width 512 was not extended, under the rule recorded on 2026-10-21, whose reason came from the learned
+  background grid; under the fixed background it trails width 256 by 0.07 to 0.17, and the rule's preference for the
+  smaller setting keeps width 256. Goal 3 on the held out donors for d 24 at width 256, as written
+  (`goal3_cvae_fixbg_d24_w256/`; run on the Mac from Alpine's predictions, as for d 20): overall coverage 0.930 (0.928
+  to 0.933 per fold); by interval 126 of 276 pairs inside 85% to 95%, 132 above and 18 below (expressed: 60 inside, 5
+  above, 18 below; unexpressed: 66 inside, 127 above), so "most pairs" is not met; the PIT's distance from flat 0.03
+  to 0.05 per type, outer bins 18% to 21%; by randomized PIT, as information only, 254 inside and 22 below. λ = 0's
+  inner share of negative own gene slopes is 8.6% (`gap.json`), over 5%, so the λ sweep decides on L_own.
+- 2026-10-27, submitted from commit f2ab4d2 with d 24 at width 256 (main README, the λ sweep as submitted): the λ sweep
+  as five-fold jobs on the new loader (34982335 for λ = 0.1, 34982336 for 1, 34982337 for 10), its choice into
+  `lambda_fixbg/` (34982338, after the three), d 24's inner checks (34982339) and its pool background and x check
+  (34982340). On 2026-10-28 the GPU jobs waited on QOSGrpGRES (the QOS's limit on GPUs in use). Completed by then:
+  34982340 in 5 minutes (4.9 GB at most) and totalVI's `inner_e500` (34743672), 2:06 to 2:40 per fold (5.9 to 6.6 GB
+  at most); its scores wait for the final setting.
+- 2026-10-29, the λ choice (34982338, `lambda_fixbg/`, which came back to the repo root with the three λ runs and was
+  moved here; the runs were moved into `work/phase1/`). By the rule, λ = 0.1 (`cvae_fixbg_d24_w256_own0.1`). 5 fold
+  means on the inner validation donors, share of negative own gene slopes and score: λ = 0, 8.60% and −135.913; λ =
+  0.1, 2.38% and −135.859; λ = 1, 0.72% and −135.795; λ = 10, 0.22% and −135.605. λ = 0's share is over 5%; each λ
+  above 0 is under 5% (λ = 0.1 in every fold, 1.7% to 2.6%) and within the tolerance of λ = 0, so the smallest, 0.1,
+  is chosen. `evaluate_cvae.py` reads "within 0.15 of λ = 0's" as at most 0.15 below it; read as 0.15 either way,
+  λ = 0.1 is still the choice. Recomputed on the Mac from each run's `gap.json` and `history.csv` (the row of the epoch
+  in `gap.json`; λ = 0's from `work/phase1/donor_k5_cvae_fixbg_d24_w256/`), the table is the same. As a sensitivity
+  result, not a change to the choice: every λ raised the inner score. λ = 10's gain on the 5 fold mean, 0.308, is more
+  than the 0.15 tolerance, but its smallest fold gain, 0.140, is not (per fold +0.14 to +0.40), and λ = 10 is the
+  sweep's top value; per fold, λ = 0.1 gained −0.16 to +0.18 and λ = 1 −0.09 to +0.30. A second seed moves a fold's
+  inner score by −0.15 to +0.12 and the 5 fold mean by 0.004 (d 16) and 0.006 (d 20) (`seeds_fixbg/`). Held out
+  numbers played no part. Training: 37 to 66 epochs (kept 21 to 50), every fold on the new loader with no value
+  differing at the start check; with L_own an epoch took about 37 to 40 seconds with five folds per GPU, against 5.1
+  to 5.3 for the λ = 0 check run at d 20, so folds trained in 24 to 41 minutes. At that pace the five-fold job's 2
+  hours cover about 180 epochs, under the 200 epoch cap, so the final setting's seeds ask for 3 hours. `own_slopes.csv`
+  (held out donors, reporting only): 8.5% negative at λ = 0, 2.3% at λ = 0.1 (four proteins over 5%: CD112 17%, CD155
+  9%, CD107a 8%, CD195 7%), 0.7% at λ = 1 and 0.2% at λ = 10. `selection.csv` here makes no choice (the four runs share
+  one setting). Goal 3 on the held out donors, as written, reported beside the choice and playing no part in it
+  (Alpine's predictions read on the Mac; `goal3_cvae_fixbg_d24_w256_own0.1/`, `goal3_cvae_fixbg_d24_w256_own10/`):
+  λ = 0.1, overall coverage 0.931 (0.927 to 0.935 per fold), 125 of 276 pairs inside 85% to 95%, 135 above and 16
+  below (expressed: 62 inside, 5 above, 16 below; unexpressed: 63 inside, 130 above), the PIT's distance from flat
+  0.04 to 0.05 per type, outer bins 17% to 21%, by randomized PIT 259 inside and 17 below; λ = 10, 0.932 (0.927 to
+  0.939), 130 inside, 132 above and 14 below (expressed: 64, 5 and 14; unexpressed: 66 and 127), distance from flat
+  0.04 to 0.05, outer bins 18% to 20%, by randomized PIT 262 inside and 14 below. "Most pairs" is not met at either.
+  The final setting's commands (two seeds, the inner checks of λ = 0.1 and λ = 10, the x check, the stress test on both
+  profiles, the scores against totalVI) are in the main README, held until the λ decision is confirmed.
+- 2026-10-29, the inner checks of d 24 at width 256 (34982339, `inner_cvae_fixbg_d24_w256/`, at λ = 0, which came back
+  to the repo root and was moved here; the new loader, no value differing at the start check). 90% count coverage
+  0.916 to 0.939 per fold; by interval 118 of 276 pairs inside 85% to 95% (expressed: 45 inside, 29 below, 4 above;
+  unexpressed: 73 inside, 125 above), by PIT 247. The 5 fold mean share of negative own gene slopes is 8.6%, as in
+  `gap.json`. As for d 20, extreme PITs fall on the same side within a cell more often than the null in every type
+  (ratio 1.29 to 1.88 over all proteins, 1.86 to 2.83 for proteins expressed in the type) and on opposite sides less
+  often (0.72 to 0.95 and 0.30 to 0.75), which points to ℓ; `spearman_high_minus_low_vs_log_ell` is −0.05 to 0.18
+  over all proteins (positive in five of six types) and −0.09 to −0.29 for expressed proteins, negative in every type.
+  Observation, inner donors at λ = 0, with no interpretation yet: the expressed pairs under 85% miss mostly high, with
+  more PITs over 0.95 than under 0.05 in 27 of 29 (median 11% against 6%; d 20: 27 of 30). On the held out donors
+  (reporting only) the two tails are close (d 24: the high one larger in 12 of 18, median 9% against 8%). The
+  calibration fix will be chosen from λ = 0.1's inner checks. The inner checks' score, a 5 fold mean of −135.886, is
+  the same importance weighted estimate as training's −135.913 (32 helper draws, the same cells and weights) on other
+  random draws: training keeps one set for the whole run, the inner checks draw their own. Recomputed on the Mac for
+  debugging, each fold gives both of Alpine's values to within 0.0005 on the matching draws, so the draws are the whole
+  difference; a few cells per fold move by tens to hundreds of log likelihood units between draw sets (in fold 2, 10
+  of its 17,524 cells account for 0.077 of its 0.079).

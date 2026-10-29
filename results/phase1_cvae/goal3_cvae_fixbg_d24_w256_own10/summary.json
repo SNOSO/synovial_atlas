@@ -1,0 +1,75 @@
+{
+ "run": "cvae_fixbg_d24_w256_own10",
+ "folds": 5,
+ "held_out_cells": 270422,
+ "pairs": 276,
+ "overall_coverage90": 0.932,
+ "coverage90_by_fold": [
+  0.9321,
+  0.9308,
+  0.9392,
+  0.9268,
+  0.9307
+ ],
+ "by_interval": {
+  "all": {
+   "inside": 130,
+   "above": 132,
+   "below": 14
+  },
+  "expressed": {
+   "inside": 64,
+   "above": 5,
+   "below": 14
+  },
+  "not_expressed": {
+   "inside": 66,
+   "above": 127,
+   "below": 0
+  }
+ },
+ "by_pit_information_only": {
+  "all": {
+   "inside": 262,
+   "above": 0,
+   "below": 14
+  },
+  "expressed": {
+   "inside": 69,
+   "above": 0,
+   "below": 14
+  },
+  "not_expressed": {
+   "inside": 193,
+   "above": 0,
+   "below": 0
+  }
+ },
+ "pairs_expressed": 83,
+ "pit_flatness_all_proteins": {
+  "B cell": {
+   "tv_from_flat": 0.0445,
+   "outer_share": 0.1783
+  },
+  "Endothelial": {
+   "tv_from_flat": 0.0402,
+   "outer_share": 0.1872
+  },
+  "Fibroblast": {
+   "tv_from_flat": 0.0468,
+   "outer_share": 0.1751
+  },
+  "Myeloid": {
+   "tv_from_flat": 0.0376,
+   "outer_share": 0.2045
+  },
+  "NK": {
+   "tv_from_flat": 0.0437,
+   "outer_share": 0.1784
+  },
+  "T cell": {
+   "tv_from_flat": 0.0376,
+   "outer_share": 0.1807
+  }
+ }
+}

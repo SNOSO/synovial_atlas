@@ -1,0 +1,5 @@
+run,lambda_own,lambda0_run,folds,inner_share_negative_own_slope,best_val_iw_ll,distance_from_lambda0,qualifies,chosen
+cvae_fixbg_d24_w256,0.0,cvae_fixbg_d24_w256,5,0.08600433581049877,-135.91338195800782,0.0,False,False
+cvae_fixbg_d24_w256_own0.1,0.1,cvae_fixbg_d24_w256,5,0.023823829639776313,-135.8589294433594,-0.054452514648431816,True,True
+cvae_fixbg_d24_w256_own1,1.0,cvae_fixbg_d24_w256,5,0.00717446965905495,-135.79517517089843,-0.11820678710938637,True,False
+cvae_fixbg_d24_w256_own10,10.0,cvae_fixbg_d24_w256,5,0.0021724321320986946,-135.60523071289063,-0.3081512451171875,True,False
