@@ -35,3 +35,5 @@ CODE_VERSION
 !/results/phase1_cvae/
 !/results/phase1_cvae/**/*.out
 !/results/phase1_cvae/**/*.err
+# the z check's figures (Mac debugging; phase1/z_donor_check.py remakes them from the run's model.pt)
+/figures/z_check_cvae_fixbg_d24_w256_own0.1/

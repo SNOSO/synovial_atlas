@@ -488,3 +488,11 @@ On Alpine the scripts write into this folder of the code checkout
   `slurm/depth_reliability.sbatch`) and the Mac debugging scripts the record cites (`phase1/calibration_probe.py`,
   `phase1/depth_draw_check.py`, `phase1/scale_repeat.py`, `phase1/z_donor_check.py`) are committed with it; nothing is
   submitted until the γ integration is reviewed.
+- 2026-10-30, after the review of the γ integration (approved): item 5 is judged on the run's `best_val_iw_ll`, the 5
+  fold mean of training's stopping score at each fold's kept epoch, the same quantity as the −135.859 reference and the d
+  choice, with the inner checks' re-estimate on their own draws beside it (for λ = 0.1 now, −135.845). The scores
+  integrate γ rather than sample it: on the Mac (`phase1/gamma_integral_check.py`, debugging, not reported), on 3,000 of
+  fold 0's inner cells with λ = 0.1's weights and the term added untrained at βᵢ = 1, and τ set by hand to 0.1 to 0.3,
+  sampling γ put the inner score 0.20 to 0.41 nats per cell below integrating it. The z check's 23 figures (Mac
+  debugging, `phase1/z_donor_check.py` from λ = 0.1's `model.pt`) are kept out of git in
+  `figures/z_check_cvae_fixbg_d24_w256_own0.1/`.
