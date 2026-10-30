@@ -1,0 +1,77 @@
+host c3gpu-c2-u15  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 34978189 task 2
+code /projects/sreynoso@xsede.org/synovial_atlas  commit f2ab4d2 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available True
+arguments: --run-name cvae_fixbg_d24_w256 --d 24 --width 256 --background fixed --data-path host
+name, memory.total [MiB]
+NVIDIA A100-PCIE-40GB, 40960 MiB
+[      1s] torch 2.4.0+cu121, device cuda; writing /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/donor_k5_cvae_fixbg_d24_w256/fold2
+[      3s] background fixed (per fold inputs: /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/cvae_folds_donor_k5)
+[      3s] fold 2: train 237,118 cells / 58 donors; inner validation 17,524 / 7; held out 59,369 / 14; 5009 genes, 46 proteins, 7 pools
+[      4s] batches: host
+[      4s] 39 proteins with their own gene on the panel (L_own)
+[      4s] protein units (95th percentile of background corrected counts): median 36.1, range 4.2 to 972.8
+[     17s] epoch   0 beta 0.00 train loss 197.27 kl 103.21 | inner val iw -289.71 prior draws -247.44 elbo -295.59 | 13s
+[     27s] epoch   1 beta 0.05 train loss 157.80 kl 36.22 | inner val iw -184.45 prior draws -179.22 elbo -191.74 | 9s
+[     36s] epoch   2 beta 0.10 train loss 144.67 kl 22.06 | inner val iw -166.25 prior draws -170.99 elbo -173.99 | 9s
+[     46s] epoch   3 beta 0.15 train loss 139.41 kl 17.53 | inner val iw -157.21 prior draws -166.62 elbo -163.75 | 10s
+[     55s] epoch   4 beta 0.20 train loss 137.00 kl 14.99 | inner val iw -152.28 prior draws -163.58 elbo -158.28 | 9s
+[     65s] epoch   5 beta 0.25 train loss 135.90 kl 13.10 | inner val iw -148.86 prior draws -163.08 elbo -154.39 | 9s
+[     74s] epoch   6 beta 0.30 train loss 135.36 kl 11.62 | inner val iw -146.69 prior draws -161.35 elbo -152.01 | 9s
+[     83s] epoch   7 beta 0.35 train loss 135.10 kl 10.36 | inner val iw -145.61 prior draws -160.89 elbo -150.53 | 9s
+[     93s] epoch   8 beta 0.40 train loss 134.95 kl 9.30 | inner val iw -144.75 prior draws -159.02 elbo -149.56 | 9s
+[    102s] epoch   9 beta 0.45 train loss 134.87 kl 8.44 | inner val iw -144.00 prior draws -159.21 elbo -148.41 | 9s
+[    111s] epoch  10 beta 0.50 train loss 134.82 kl 7.71 | inner val iw -143.95 prior draws -158.40 elbo -148.43 | 9s
+[    121s] epoch  11 beta 0.55 train loss 134.88 kl 7.10 | inner val iw -144.44 prior draws -158.35 elbo -149.39 | 9s
+[    130s] epoch  12 beta 0.60 train loss 134.97 kl 6.57 | inner val iw -143.26 prior draws -157.19 elbo -147.66 | 9s
+[    139s] epoch  13 beta 0.65 train loss 135.11 kl 6.11 | inner val iw -143.07 prior draws -157.12 elbo -148.04 | 9s
+[    148s] epoch  14 beta 0.70 train loss 135.07 kl 5.68 | inner val iw -142.63 prior draws -157.98 elbo -146.69 | 9s
+[    157s] epoch  15 beta 0.75 train loss 135.17 kl 5.35 | inner val iw -142.29 prior draws -157.24 elbo -146.20 | 9s
+[    167s] epoch  16 beta 0.80 train loss 135.21 kl 5.02 | inner val iw -144.17 prior draws -157.47 elbo -150.24 | 9s
+[    176s] epoch  17 beta 0.85 train loss 135.73 kl 4.78 | inner val iw -142.19 prior draws -157.65 elbo -146.12 | 9s
+[    185s] epoch  18 beta 0.90 train loss 135.47 kl 4.46 | inner val iw -142.19 prior draws -157.35 elbo -146.16 | 9s
+[    194s] epoch  19 beta 0.95 train loss 135.54 kl 4.24 | inner val iw -142.11 prior draws -156.95 elbo -145.95 | 9s
+[    203s] epoch  20 beta 1.00 train loss 135.72 kl 4.06 | inner val iw -142.11 prior draws -157.42 elbo -146.32 | 9s
+[    212s] epoch  21 beta 1.00 train loss 135.58 kl 3.97 | inner val iw -142.18 prior draws -157.92 elbo -146.18 | 9s
+[    222s] epoch  22 beta 1.00 train loss 135.38 kl 3.93 | inner val iw -142.08 prior draws -157.88 elbo -146.01 | 9s
+[    231s] epoch  23 beta 1.00 train loss 135.35 kl 3.95 | inner val iw -142.63 prior draws -157.59 elbo -147.44 | 9s
+[    240s] epoch  24 beta 1.00 train loss 135.81 kl 3.94 | inner val iw -142.20 prior draws -158.11 elbo -146.21 | 9s
+[    249s] epoch  25 beta 1.00 train loss 135.08 kl 3.85 | inner val iw -142.16 prior draws -158.16 elbo -146.09 | 9s
+[    258s] epoch  26 beta 1.00 train loss 135.10 kl 3.88 | inner val iw -141.87 prior draws -158.73 elbo -145.55 | 9s
+[    267s] epoch  27 beta 1.00 train loss 135.04 kl 3.89 | inner val iw -142.04 prior draws -158.57 elbo -146.07 | 9s
+[    276s] epoch  28 beta 1.00 train loss 134.97 kl 3.86 | inner val iw -141.90 prior draws -158.73 elbo -145.68 | 9s
+[    285s] epoch  29 beta 1.00 train loss 134.79 kl 3.86 | inner val iw -141.98 prior draws -159.46 elbo -145.75 | 9s
+[    295s] epoch  30 beta 1.00 train loss 134.78 kl 3.87 | inner val iw -142.15 prior draws -159.16 elbo -146.01 | 9s
+[    304s] epoch  31 beta 1.00 train loss 134.82 kl 3.90 | inner val iw -142.01 prior draws -159.32 elbo -145.79 | 9s
+[    313s] epoch  32 beta 1.00 train loss 134.60 kl 3.85 | inner val iw -141.96 prior draws -159.64 elbo -145.81 | 9s
+[    322s] epoch  33 beta 1.00 train loss 134.64 kl 3.88 | inner val iw -141.81 prior draws -158.90 elbo -145.68 | 9s
+[    331s] epoch  34 beta 1.00 train loss 134.49 kl 3.84 | inner val iw -142.40 prior draws -159.33 elbo -146.73 | 9s
+[    340s] epoch  35 beta 1.00 train loss 134.94 kl 3.95 | inner val iw -142.16 prior draws -159.56 elbo -146.15 | 9s
+[    349s] epoch  36 beta 1.00 train loss 134.50 kl 3.82 | inner val iw -142.13 prior draws -159.52 elbo -146.32 | 9s
+[    358s] epoch  37 beta 1.00 train loss 134.32 kl 3.84 | inner val iw -141.91 prior draws -159.04 elbo -145.88 | 9s
+[    367s] epoch  38 beta 1.00 train loss 134.33 kl 3.86 | inner val iw -141.97 prior draws -159.45 elbo -146.02 | 9s
+[    377s] epoch  39 beta 1.00 train loss 134.30 kl 3.87 | inner val iw -142.07 prior draws -159.97 elbo -145.97 | 9s
+[    386s] epoch  40 beta 1.00 train loss 134.61 kl 3.92 | inner val iw -141.84 prior draws -159.35 elbo -145.65 | 9s
+[    395s] epoch  41 beta 1.00 train loss 134.16 kl 3.82 | inner val iw -142.04 prior draws -160.16 elbo -145.91 | 9s
+[    404s] epoch  42 beta 1.00 train loss 134.12 kl 3.85 | inner val iw -142.03 prior draws -160.56 elbo -145.99 | 9s
+[    413s] epoch  43 beta 1.00 train loss 134.06 kl 3.85 | inner val iw -141.89 prior draws -160.69 elbo -145.89 | 9s
+[    422s] epoch  44 beta 1.00 train loss 134.24 kl 3.87 | inner val iw -141.78 prior draws -160.13 elbo -145.66 | 9s
+[    431s] epoch  45 beta 1.00 train loss 134.01 kl 3.84 | inner val iw -142.06 prior draws -160.97 elbo -145.85 | 9s
+[    440s] epoch  46 beta 1.00 train loss 133.94 kl 3.85 | inner val iw -141.93 prior draws -160.47 elbo -145.86 | 9s
+[    449s] epoch  47 beta 1.00 train loss 133.90 kl 3.86 | inner val iw -142.17 prior draws -160.76 elbo -146.54 | 9s
+[    459s] epoch  48 beta 1.00 train loss 133.98 kl 3.89 | inner val iw -142.19 prior draws -160.24 elbo -146.44 | 9s
+[    468s] epoch  49 beta 1.00 train loss 134.04 kl 3.89 | inner val iw -142.03 prior draws -161.04 elbo -145.90 | 9s
+[    477s] epoch  50 beta 1.00 train loss 133.92 kl 3.87 | inner val iw -142.24 prior draws -161.14 elbo -146.29 | 9s
+[    486s] epoch  51 beta 1.00 train loss 133.80 kl 3.84 | inner val iw -142.05 prior draws -161.34 elbo -146.14 | 9s
+[    495s] epoch  52 beta 1.00 train loss 133.78 kl 3.87 | inner val iw -142.05 prior draws -160.92 elbo -146.07 | 9s
+[    504s] epoch  53 beta 1.00 train loss 133.73 kl 3.87 | inner val iw -142.15 prior draws -161.59 elbo -146.02 | 9s
+[    513s] epoch  54 beta 1.00 train loss 133.66 kl 3.85 | inner val iw -142.09 prior draws -161.41 elbo -146.01 | 9s
+[    522s] epoch  55 beta 1.00 train loss 133.79 kl 3.90 | inner val iw -142.10 prior draws -161.08 elbo -146.02 | 9s
+[    531s] epoch  56 beta 1.00 train loss 133.66 kl 3.85 | inner val iw -142.40 prior draws -161.39 elbo -146.73 | 9s
+[    541s] epoch  57 beta 1.00 train loss 133.68 kl 3.89 | inner val iw -142.27 prior draws -162.18 elbo -146.24 | 10s
+[    550s] epoch  58 beta 1.00 train loss 133.53 kl 3.86 | inner val iw -142.12 prior draws -162.22 elbo -146.00 | 9s
+[    560s] epoch  59 beta 1.00 train loss 133.58 kl 3.89 | inner val iw -142.13 prior draws -162.17 elbo -145.92 | 9s
+[    609s] predicted 59,369 held out cells in 49s
+[    618s] held out: prior predictive log likelihood -145.91, ELBO -132.87, importance weighted -132.13; 90% count coverage 0.928; negative own gene slopes 0.102 (inner validation 0.094)
+[    618s] wrote /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/donor_k5_cvae_fixbg_d24_w256/fold2
+GPU use: mean 13% over 125 samples 5 s apart; most memory used 2415 MiB (results/phase1_cvae/logs/synatlas_p1_cvae_34924055_2_gpu.csv)

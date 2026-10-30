@@ -405,3 +405,43 @@ On Alpine the scripts write into this folder of the code checkout
   beside the choice, and λ = 0.1's pool background and x check (35061037). Held: the two seeds, until the calibration
   fix is chosen (a fix that retrains the model would redo seeds run before it), and the stress test and the scores
   against totalVI, until it is settled which totalVI models the stress test thins.
+- 2026-10-29, λ = 0.1's x check (35061037, commit f2ab4d2; 6 minutes 55 seconds, 4.9 GB at most;
+  `pool_background_cvae_fixbg_d24_w256_own0.1/`, which came back to the repo root and was moved here). It passes: in
+  held out floor cells, x's median over c_i is at most 5% in 99.1% of the 322 pairs (99.1% with fold 0's c_i for every
+  fold), median 0.4%, 90th percentile 2.3%; the three pairs over 5% are CD195 in pool 6 (6.9%), CD56 in pool 6 (5.9%)
+  and CD56 in pool 2 (5.1%). Beside it, in the order d 20 at λ = 0 (2026-10-25), d 24 at λ = 0 (34982340, from its
+  log; its folder is still on Alpine) and d 24 at λ = 0.1: the x check 97.8%, 99.1% and 99.1% of pairs (98.1%, 99.4%
+  and 99.1% with fold 0's c_i), median 0.5%, 0.4% and 0.4%, 90th percentile 2.4%, 2.3% and 2.3%; as descriptions, x's
+  median at most 10% of the background in 78.6%, 80.4% and 78.6% of pairs (median ratio 0.06 in all three), x carrying
+  14% of the expected value in all three, the model's expected background within 1.5 times the data's in 87.6%, 87.0%
+  and 87.0% of pairs and following the pools' deviations with Spearman 0.724, 0.726 and 0.724, and CD44 at 0.5 to 1.1,
+  0.4 to 1.0 and 0.4 to 1.1 times the data by pool, with 90% coverage of 0.85 to 0.88, 0.84 to 0.88 and 0.85 to 0.88
+  by cell type. So the x check's gain over d 20 came with d 24 at λ = 0 (97.8% to 99.1%), and λ = 0.1 left it at 99.1%
+  (with fold 0's c_i, 99.4% to 99.1%, one pair). CD195 and CD56 in pool 6 are the two highest pairs in both d 20 (7.5%
+  and 7.2%) and λ = 0.1 (6.9% and 5.9%), which share the same fixed backgrounds and held out cells.
+- 2026-10-29, the inner checks of λ = 0.1 (35061035) and λ = 10 (35061036) (commit f2ab4d2;
+  `inner_cvae_fixbg_d24_w256_own0.1/` and `inner_cvae_fixbg_d24_w256_own10/`, which came back to the repo root and
+  were moved here). Both waited on QOSGrpGRES, gpu-normal's 40 GB A100s being at their limit (18 of 18 in use), and
+  were moved while pending to its 80 GB A100s (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100_80gb:1`),
+  keeping their job numbers; their logs name an NVIDIA A100 80GB PCIe, the chip of the A100-PCIE-40GB the other jobs
+  ran on. In the order d 24 at λ = 0 (34982339, above), λ = 0.1 and λ = 10, on the inner validation donors (shares as
+  in each run's `gap.json`, fold by fold; the new loader, no value differing at the start check): negative own gene
+  slopes 8.60%, 2.38% and 0.22%; 90% count coverage 0.916 to 0.939, 0.924 to 0.941 and 0.928 to 0.937 per fold; by
+  interval 118, 114 and 124 of 276 pairs inside 85% to 95% (expressed: 45, 46 and 51 inside, 29, 30 and 24 below, 4, 2
+  and 3 above; unexpressed: 73, 68 and 73 inside, 125, 130 and 125 above), by PIT 247, 248 and 250. At λ = 0.1 and λ =
+  10 as at λ = 0, extreme PITs fall on the same side within a cell more often than the null in every type (λ = 0.1:
+  ratio 1.29 to 1.91 over all proteins, 1.85 to 2.91 for proteins expressed in the type; λ = 10: 1.31 to 1.90 and 1.85
+  to 2.92) and on opposite sides less often (0.71 to 0.94 and 0.30 to 0.73; 0.72 to 0.94 and 0.30 to 0.73), which
+  points to ℓ; `spearman_high_minus_low_vs_log_ell` is −0.04 to 0.20 over all proteins (positive in five of six types)
+  and −0.28 to −0.08 for expressed proteins, negative in every type (λ = 10: −0.04 to 0.18 and −0.29 to −0.10).
+  Observation, inner donors, with no interpretation yet: the expressed pairs under 85% still miss mostly high, with
+  more PITs over 0.95 than under 0.05 in 26 of 30 at λ = 0.1 (median 11% against 6%) and 22 of 24 at λ = 10 (12%
+  against 6%). The calibration fix is chosen from λ = 0.1's inner checks; λ = 10's are reported beside the choice.
+- 2026-10-29, the logs of every stage A job since 2026-10-25, 102 files in `logs/`: the check run (34923998), the
+  extension (34924055, 34924056) and its choice (34924057), the inner checks of d 20 (34923995) and d 24 (34982339),
+  the λ sweep (34982335 to 34982337) and its choice (34982338), the pool backgrounds of d 24 (34982340) and λ = 0.1
+  (35061037), and the inner checks above (the copy brought 156 more, identical to files already here, which stayed in
+  the repo root's `logs/`, ignored by git). All ran from commit f2ab4d2, and none shows an error. GPU use, sampled
+  every 5 seconds: the five-fold jobs on the new loader kept their A100 at a mean 73% (the check run) and 81% to 93%
+  (the λ sweep), using at most 14.5 GB of its memory, against 10% to 18% and 2.4 GB for the extension's single folds
+  on the old loader; the inner checks used theirs at 0% to 2% (at most 4.0 GB) for 3 to 4 minutes.

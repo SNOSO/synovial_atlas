@@ -1,0 +1,52 @@
+host c3cpu-e2-u4  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 34982338 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  commit f2ab4d2 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available False
+arguments: --out results/phase1_cvae/lambda_fixbg --reference cvae_fixbg_d24_w256 --runs cvae_fixbg_d24_w256 cvae_fixbg_d24_w256_own0.1 cvae_fixbg_d24_w256_own1 cvae_fixbg_d24_w256_own10
+cvae_fixbg_d24_w256: 270,422 held out cells, 5 folds
+cvae_fixbg_d24_w256_own0.1: 270,422 held out cells, 5 folds
+cvae_fixbg_d24_w256_own1: 270,422 held out cells, 5 folds
+cvae_fixbg_d24_w256_own10: 270,422 held out cells, 5 folds
+                             d  width  seed  lambda_own background  best_val_iw_ll  val_pred_ll_at_best  val_elbo_at_best  folds  median_best_epoch  inner_share_negative_own_slope  distance_from_best  within_tolerance  chosen
+run                                                                                                                                                                                                                              
+cvae_fixbg_d24_w256_own10   24    256     0        10.0      fixed        -135.605             -144.877          -138.555      5               43.0                           0.002               0.000              True   False
+cvae_fixbg_d24_w256_own1    24    256     0         1.0      fixed        -135.795             -144.807          -138.877      5               31.0                           0.007               0.190             False   False
+cvae_fixbg_d24_w256_own0.1  24    256     0         0.1      fixed        -135.859             -145.109          -138.938      5               26.0                           0.024               0.254             False   False
+cvae_fixbg_d24_w256         24    256     0         0.0      fixed        -135.913             -145.452          -138.984      5               35.0                           0.086               0.308             False   False
+no choice: the runs are not one run per (d, width) setting
+                            lambda_own          lambda0_run  folds  inner_share_negative_own_slope  best_val_iw_ll  distance_from_lambda0  qualifies  chosen
+run                                                                                                                                                         
+cvae_fixbg_d24_w256                0.0  cvae_fixbg_d24_w256      5                           0.086        -135.913                  0.000      False   False
+cvae_fixbg_d24_w256_own0.1         0.1  cvae_fixbg_d24_w256      5                           0.024        -135.859                 -0.054       True    True
+cvae_fixbg_d24_w256_own1           1.0  cvae_fixbg_d24_w256      5                           0.007        -135.795                 -0.118       True   False
+cvae_fixbg_d24_w256_own10         10.0  cvae_fixbg_d24_w256      5                           0.002        -135.605                 -0.308       True   False
+L_own: lambda 0.1 (cvae_fixbg_d24_w256_own0.1)
+                run   cell_type  median_spearman_expressed  mean_coverage90  share_proteins_passing
+cvae_fixbg_d24_w256      B cell                      0.608            0.937                   0.522
+cvae_fixbg_d24_w256 Endothelial                      0.383            0.930                   0.326
+cvae_fixbg_d24_w256  Fibroblast                      0.496            0.941                   0.391
+cvae_fixbg_d24_w256     Myeloid                      0.529            0.910                   0.630
+cvae_fixbg_d24_w256          NK                      0.476            0.941                   0.348
+cvae_fixbg_d24_w256      T cell                      0.535            0.934                   0.522
+                       run  fold  held_out_pred_ll  held_out_elbo  held_out_iw_ll  epochs  train_seconds
+       cvae_fixbg_d24_w256     0           -148.74        -138.22         -137.37      46          474.1
+       cvae_fixbg_d24_w256     1           -151.76        -141.51         -140.83      63          626.9
+       cvae_fixbg_d24_w256     2           -145.91        -132.87         -132.13      60          556.2
+       cvae_fixbg_d24_w256     3           -153.86        -140.51         -139.05      50          489.3
+       cvae_fixbg_d24_w256     4           -137.68        -133.66         -133.31      51          575.6
+cvae_fixbg_d24_w256_own0.1     0           -151.20        -137.77         -137.07      66         2440.9
+cvae_fixbg_d24_w256_own0.1     1           -152.18        -141.36         -140.77      63         2423.3
+cvae_fixbg_d24_w256_own0.1     2           -143.79        -132.89         -132.20      42         1652.8
+cvae_fixbg_d24_w256_own0.1     3           -152.36        -140.58         -139.06      41         1526.9
+cvae_fixbg_d24_w256_own0.1     4           -137.34        -133.44         -133.25      42         1587.7
+  cvae_fixbg_d24_w256_own1     0           -150.64        -137.60         -136.94      66         2398.6
+  cvae_fixbg_d24_w256_own1     1           -150.06        -141.51         -140.74      47         1844.8
+  cvae_fixbg_d24_w256_own1     2           -142.51        -132.70         -132.04      37         1461.3
+  cvae_fixbg_d24_w256_own1     3           -153.63        -140.41         -138.89      48         1758.5
+  cvae_fixbg_d24_w256_own1     4           -137.68        -133.50         -133.21      46         1706.3
+ cvae_fixbg_d24_w256_own10     0           -149.65        -137.33         -136.84      58         2207.7
+ cvae_fixbg_d24_w256_own10     1           -150.60        -140.95         -140.52      63         2424.0
+ cvae_fixbg_d24_w256_own10     2           -141.84        -132.28         -131.82      42         1653.8
+ cvae_fixbg_d24_w256_own10     3           -153.78        -139.62         -138.31      63         2269.6
+ cvae_fixbg_d24_w256_own10     4           -137.73        -133.21         -133.02      59         2180.2
+wrote results/phase1_cvae/lambda_fixbg
