@@ -6,9 +6,12 @@ so that calibration fixes and the choice of lambda never use the held out donors
 For each fold of work/<scheme>_<run>/, rebuilds the fold's inner validation donors (the run's own inner split)
 and predicts them from RNA alone exactly as train_cvae.py predicts held out donors (S prior draws, decoded;
 the count checks against each cell's measured ADT), and computes the share of negative own gene slopes over
-up to 20,000 of them (cvae.own_slope_share, the same draw train_cvae.py makes). Writes, per fold,
-inner_predictions.h5ad (train_fold.py's layout) and inner.json (the share, coverage, sizes), and across folds
-results/phase1_cvae/inner_<run>/ (or --out):
+up to 20,000 of them (cvae.own_slope_share, the same draw train_cvae.py makes). It also draws the model's own
+counts for the same cells (cvae.simulate: one prior draw per cell and, with the per sample term, one log gamma
+per sample, shared by all its cells) and their randomized PITs against the same predictive counts, the null of
+the donor checks (on generators of their own, so no other output changes). Writes, per fold,
+inner_predictions.h5ad (train_fold.py's layout, with cvae_pit_null) and inner.json (the share, coverage, sizes),
+and across folds results/phase1_cvae/inner_<run>/ (or --out):
     calibration_inner.csv  per cell type and protein: 90% interval coverage, the share of randomized PIT
                            inside 0.05 to 0.95 (coverage without the discreteness of counts), the PIT's
                            tails, median width and CRPS, cells, whether the protein is expressed in the type
@@ -19,8 +22,21 @@ results/phase1_cvae/inner_<run>/ (or --out):
                            against a null that shuffles each protein's PIT across the cells of its type (so
                            each protein keeps its rate of extremes), and the Spearman correlation of each
                            cell's extremes (high minus low) with its log depth factor
-    inner_summary.json     per fold and overall: the share of negative own gene slopes, coverage, sizes
-Reading pit_clustering.csv: extremes on the same side in excess (opposite sides near the null) point to the
+    x_check_inner.csv      the x check on the inner donors' floor cells, per pool and antibody: the floor
+                           cells (a cell inner in two folds counts once per fold), the unique donors among them,
+                           the median of x / c_i (x the median of the prior draws, each cell with its fold's c_i)
+                           and whether it is at most 5%; it passes when at least 90% of the pairs are. The floor
+                           types are each fold's training cells' (prepare_cvae_folds.py's fold<k>_floor.csv, the
+                           fixed background's), so the check uses no held out donor
+    donors_inner.csv       the donor checks, per inner donor over its cell types with at least 20 inner cells (a
+                           donor inner in two folds pools both folds' cells): its expressed pairs (cell type and
+                           protein), how many have their median PIT above 0.5 and a two sided sign test of that
+                           count against half, the mean shift (median PIT minus 0.5) of its expressed and of its
+                           unexpressed pairs; the same on the model's own counts (suffix _null)
+    inner_summary.json     per fold and overall: the share of negative own gene slopes, coverage, sizes, the x
+                           check's share of pairs, the donor checks' counts and spreads
+With --x-check-only, only x_check_inner.csv, from the inner_predictions.h5ad files a run's inner checks already
+wrote (nothing predicted). Reading pit_clustering.csv: extremes on the same side in excess (opposite sides near the null) point to the
 depth factor l_c, which moves all of a cell's counts one way; opposite sides in excess point to the prior over
 z, where a misplaced cell state pushes some proteins up and others down; neither in excess points to the per
 protein dispersion. A cell held out by several folds' inner splits appears once per fold.
@@ -43,6 +59,7 @@ import train_cvae as T  # noqa: E402
 
 BINS = np.linspace(0, 1, 11)
 LO, HI = 0.05, 0.95
+X_LIMIT, X_SHARE = 0.05, 0.90                         # the x check, recorded on 2026-10-22
 
 
 def expressed_in_type(truth, cell_type, prots):
@@ -122,6 +139,75 @@ def pit_clustering(pit, cell_type, log_ell, use=None, n_perm=20, seed=0):
     return pd.DataFrame(rows)
 
 
+def x_check(xu, floor, pool, donor, pools, prots):
+    """The x check's table: per pool and antibody, over the floor cells (floor: cells by antibodies), their count,
+    the unique donors among them, the median of x / c_i (xu) and whether it is at most X_LIMIT. The check passes
+    when at least X_SHARE of the pairs are; a pair without floor cells counts as not at most."""
+    rows = []
+    for k in pools:
+        in_pool = pool == k
+        for j, p in enumerate(prots):
+            m = in_pool & floor[:, j]
+            rows.append({"pool": k, "antibody": p, "floor_cells": int(m.sum()), "donors": len(set(donor[m])),
+                         "median_x_over_unit": float(np.median(xu[m, j])) if m.any() else np.nan})
+    t = pd.DataFrame(rows)
+    t["at_most_5pct"] = t.median_x_over_unit <= X_LIMIT
+    return t
+
+
+def report_x_check(parts, pools, prots, out):
+    """x_check on the folds' parts (x / c_i, floor, pool, donor per cell), written and printed; returns the share."""
+    xu, floor, pool, donor = (np.concatenate(v) for v in zip(*parts))
+    t = x_check(xu, floor, pool, donor, pools, prots)
+    t.to_csv(os.path.join(out, "x_check_inner.csv"), index=False)
+    share = float(t.at_most_5pct.mean())
+    print(f"x check on the inner donors' floor cells: x's median over c_i at most 5% in {share:.1%} of the {len(t)} "
+          f"(pool, antibody) pairs (pass: at least {X_SHARE:.0%}: {'passes' if share >= X_SHARE else 'fails'}); over "
+          f"pairs, median {t.median_x_over_unit.median():.1%}, 90th percentile {t.median_x_over_unit.quantile(0.9):.1%}; "
+          f"unique donors per pair {t.donors.min()} to {t.donors.max()} (median {t.donors.median():.0f}), floor cells "
+          f"{t.floor_cells.min():,} to {t.floor_cells.max():,}")
+    return share
+
+
+def donor_pairs(pit, cell_type, donor, prots, expressed, min_cells=20):
+    """Per donor and cell type with at least min_cells cells, per protein: the shift (the median PIT minus 0.5) and
+    whether the type expresses the protein."""
+    rows = []
+    for (dn, t), idx in pd.Series(np.arange(len(cell_type))).groupby([donor, cell_type]):
+        if len(idx) >= min_cells:
+            rows.append(pd.DataFrame({"donor": dn, "cell_type": t, "protein": prots, "cells": len(idx),
+                                      "expressed": expressed.loc[t, prots].to_numpy(dtype=bool),
+                                      "shift": np.median(pit[idx.to_numpy()], axis=0) - 0.5}))
+    return pd.concat(rows, ignore_index=True)
+
+
+def donor_checks(pit, pit_null, cell_type, donor, prots, expressed, min_cells=20):
+    """donors_inner.csv: per donor, its expressed pairs, how many have a shift above 0, the two sided sign test of that
+    count against half and the mean shift, and the mean shift of its unexpressed pairs, from the measured PITs and
+    (suffix _null) from those of the model's own counts."""
+    from scipy.stats import binomtest
+    parts = []
+    for suffix, P in [("", pit), ("_null", pit_null)]:
+        dp = donor_pairs(P, cell_type, donor, prots, expressed, min_cells)
+        t = dp[dp.expressed].groupby("donor")["shift"].agg(pairs="size", above=lambda s: int((s > 0).sum()),
+                                                           mean_shift="mean")
+        t["p_sign"] = [binomtest(int(r.above), int(r.pairs), 0.5).pvalue for r in t.itertuples()]
+        t["unexpressed_mean_shift"] = dp[~dp.expressed].groupby("donor")["shift"].mean()
+        parts.append(t.add_suffix(suffix))
+    return parts[0].join(parts[1], how="outer")
+
+
+def donor_summary(t):
+    """The donor checks' numbers: donors whose expressed pairs sit on one side (sign test p < 0.01), and the SD over
+    donors of the mean shift of their expressed and their unexpressed pairs, measured and on the model's own counts."""
+    out = {"donors": int(t.pairs.notna().sum())}
+    for s in ("", "_null"):
+        out[f"one_side_p01{s}"] = int((t[f"p_sign{s}"] < 0.01).sum())
+        out[f"sd_mean_shift_expressed{s}"] = float(t[f"mean_shift{s}"].std())
+        out[f"sd_mean_shift_unexpressed{s}"] = float(t[f"unexpressed_mean_shift{s}"].std())
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", required=True)
@@ -135,6 +221,8 @@ def main():
     ap.add_argument("--data-path", choices=["device", "host"], default="device",
                     help="where batches are built, as train_cvae.py --data-path (the same bits either way)")
     ap.add_argument("--max-cells", type=int, default=0, help="debugging: at most this many inner cells per fold")
+    ap.add_argument("--x-check-only", action="store_true",
+                    help="only the x check, from the run's existing inner_predictions.h5ad files")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
     import torch
@@ -155,13 +243,37 @@ def main():
     fixed = bool(ck0["config"].get("fixed_bg"))       # a fixed background run has each fold's own depth factors
     a, proteins, genes, inner, ell, _, pools, pool = T.load_inputs(args.work, args.scheme, split, args.folds[0],
                                                                     "fixed" if fixed else "learned")
+    full, pool_names = dict(a.uns["protein_full_name"]), [str(k) for k in pools]
+    cell_type, donor = a.obs["cell_type"].astype(str).to_numpy(), a.obs["donor"].astype(str).to_numpy()
+    pool_name = np.asarray(pool_names)[pool]
+
+    def x_part(k, model, idx, median):
+        """The fold's cells idx for the x check: x / c_i with the fold's c_i, and their floor cells by the floor
+        types of the fold's training cells."""
+        fl = pd.read_csv(os.path.join(T.fold_folder(args.work, args.scheme, split), f"fold{k}_floor.csv"),
+                         keep_default_na=False).set_index("antibody").floor_types
+        floor = np.column_stack([np.isin(cell_type[idx], fl[full[p]].split("; ")) for p in proteins])
+        unit = model.x_scale.cpu().numpy().astype(np.float64)
+        return np.asarray(median, dtype=np.float32).astype(np.float64) / unit[None, :], floor, pool_name[idx], donor[idx]
+
+    if args.x_check_only:
+        import anndata as ad
+        pos = pd.Series(np.arange(a.n_obs), index=a.obs_names.astype(str))
+        parts = []
+        for k in args.folds:
+            model, _ = cvae.load(paths[k])
+            q = ad.read_h5ad(os.path.join(run_dir, f"fold{k}", "inner_predictions.h5ad"))
+            parts.append(x_part(k, model, pos[q.obs_names.astype(str)].to_numpy(), q.obsm["cvae"][proteins].to_numpy()))
+        report_x_check(parts, pool_names, proteins, out)
+        print(f"wrote {out}")
+        return
     X = a.X.tocsr().astype(np.float32)
     A = a.obsm["protein_counts"][proteins].to_numpy(dtype=np.float32)
     data = cvae.Data(X, A, ell, pool, dev, on_device=args.data_path == "device")
     pairs = T.own_pairs(proteins, genes, dict(a.uns["encoding_gene"]))
     T.log(f"{args.run}: {len(args.folds)} folds, device {dev}, split {split or 'default'}; batches: {data.path()}")
 
-    parts, summary = [], []
+    parts, summary, xparts = [], [], []
     for k in args.folds:
         t0 = time.time()
         model, ck = cvae.load(paths[k])
@@ -175,7 +287,8 @@ def main():
         va_idx = np.flatnonzero(inner_masks(a.obs["sample"], inner, k)[1])
         if args.max_cells and len(va_idx) > args.max_cells:
             va_idx = np.sort(np.random.default_rng(seed).choice(va_idx, args.max_cells, replace=False))
-        p = cvae.predict(model, data, va_idx, S=args.s_pred, seed=seed, n_iw=args.n_iw)
+        null, _ = cvae.simulate(model, data, va_idx, a.obs["sample"].astype(str).to_numpy()[va_idx], seed=seed + 31)
+        p = cvae.predict(model, data, va_idx, S=args.s_pred, seed=seed, n_iw=args.n_iw, null=null)
         share = cvae.own_slope_share(model, data, va_idx, pairs, seed=[seed, k])
         fold_out = T.prediction_adata(a, va_idx, proteins, p, ell)
         fold_out.uns.update({"fold": k, "run": f"{args.scheme}_{args.run}", "donors": "inner validation",
@@ -193,6 +306,7 @@ def main():
             json.dump(info, f, indent=1)
         summary.append(info)
         parts.append(fold_out)
+        xparts.append(x_part(k, model, va_idx, p["median"]))
         T.log(f"fold {k}: {len(va_idx):,} inner validation cells; 90% count coverage {info['coverage90']:.3f}, "
               f"PIT inside 0.05 to 0.95 {info['pit_inside']:.3f}; negative own gene slopes {share:.3f}")
 
@@ -210,10 +324,15 @@ def main():
                       pit_clustering(pit, ct, log_ell, expr, args.n_perm).assign(proteins="expressed in the type")],
                      ignore_index=True)
     clus.to_csv(os.path.join(out, "pit_clustering.csv"), index=False)
+    x_share = report_x_check(xparts, pool_names, proteins, out)
+    don = donor_checks(pit, arr("cvae_pit_null"), ct, allc.obs["donor"].astype(str).to_numpy(), proteins, expr)
+    don.to_csv(os.path.join(out, "donors_inner.csv"))
+    ds = donor_summary(don)
     overall = {"run": f"{args.scheme}_{args.run}", "folds": args.folds,
                "inner_share_negative_own_slope": float(np.mean([s["inner_share_negative_own_slope"] for s in summary])),
                "pairs": len(cal), "pairs_inside_by_interval": int(cal.pass_interval.sum()),
-               "pairs_inside_by_pit": int(cal.pass_pit.sum()), "per_fold": summary}
+               "pairs_inside_by_pit": int(cal.pass_pit.sum()), "x_check_inner_share": x_share, "donor_checks": ds,
+               "per_fold": summary}
     with open(os.path.join(out, "inner_summary.json"), "w") as f:
         json.dump(overall, f, indent=1)
     side = lambda v: np.where(v < 0.85, "under 0.85", np.where(v > 0.95, "over 0.95", "inside"))
@@ -221,6 +340,11 @@ def main():
     print(f"pairs inside 0.85 to 0.95: {overall['pairs_inside_by_interval']} of {len(cal)} by the interval, "
           f"{overall['pairs_inside_by_pit']} by the PIT")
     print(clus.round(3).to_string(index=False))
+    print(f"donor checks ({ds['donors']} inner donors, cell types with at least 20 of their cells): expressed pairs on one "
+          f"side (sign test p < 0.01) for {ds['one_side_p01']}, on the model's own counts {ds['one_side_p01_null']}; SD of "
+          f"the donors' mean shift, expressed {ds['sd_mean_shift_expressed']:.3f} (own counts "
+          f"{ds['sd_mean_shift_expressed_null']:.3f}), unexpressed {ds['sd_mean_shift_unexpressed']:.3f} "
+          f"({ds['sd_mean_shift_unexpressed_null']:.3f})")
     print(f"negative own gene slopes on inner validation donors (5 fold mean): "
           f"{overall['inner_share_negative_own_slope']:.3f}")
     print(f"wrote {out}")

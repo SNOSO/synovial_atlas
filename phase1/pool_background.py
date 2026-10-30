@@ -26,7 +26,9 @@ written too, with the split of the expected value in the held out floor cells in
 
 The x check (recorded on 2026-10-22, before the rerun with the fixed background): per pool and antibody, the median
 over the held out floor cells of x / c_i, each cell with its fold's c_i (model.pt's x_scale), is at most 5%, in at
-least 90% of the pairs. x's median against the background is printed beside it as a description, not a rule.
+least 90% of the pairs. x's median against the background is printed beside it as a description, not a rule. The
+rule is inner_checks.py's x_check, which computes the pass line's version on the inner donors' floor cells; here it
+is reported on the held out donors, with the floor types from all cells, as recorded.
 
 The decoder's start: an untrained model with the run's settings (from fold 0's model.pt) and fold 0's inputs, built
 as train_cvae.py builds it (the protein units c_i from fold 0's training cells and the starting backgrounds), decodes
@@ -64,6 +66,7 @@ from scipy.stats import spearmanr
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synatlas import cvae  # noqa: E402
+import inner_checks as I  # noqa: E402
 import train_cvae as T  # noqa: E402
 
 EXAMPLES = ["CD3", "CD19", "CD14", "CD144"]
@@ -250,7 +253,9 @@ def main():
     data_held = table(held, y_model)[2]
     model_mean = table(held, expected)[2]
     bg_held, x_median, x_mean = per_pair(bg_cell, np.mean), per_pair(x_cell, np.median), per_pair(x_cell, np.mean)
-    xu_median = per_pair(xu_cell, np.median)
+    donor = a.obs["donor"].astype(str).to_numpy()                       # the x check's rule, shared with inner_checks.py
+    xu_median = I.x_check(xu_cell[held], floor[held], pool[held], donor[held], pools, prots).median_x_over_unit.to_numpy()
+    xu_median = xu_median.reshape(len(pools), len(prots))
     dev_data, dev_held, dev_model = deviation(data), deviation(data_held), deviation(model_mean)
     ratio = model_mean / data_held
     rho = spearmanr(dev_held.ravel(), dev_model.ravel()).statistic
@@ -333,7 +338,7 @@ def main():
           f"{len(prots)} proteins")
     # the x check, recorded on 2026-10-22 before the rerun: per pool and antibody, the median over the held out
     # floor cells of x / c_i (each cell's fold's c_i) is at most 5%, in at least 90% of the pairs
-    ok = xu_median <= 0.05
+    ok = xu_median <= I.X_LIMIT
     worst = pd.Series(np.median(xu_median, 0), index=prots).sort_values(ascending=False).head(5)
     rb = x_median / bg_held
     print(f"x check: in held out floor cells, x's median over c_i at most 5% in {ok.mean():.1%} of the {ok.size} "

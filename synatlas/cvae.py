@@ -15,6 +15,17 @@ ell is; the likelihood cannot set the level of bg against x, since lowering ever
 constant and raising x by it in every cell leaves every expected count unchanged) or learned from a
 starting value (softplus(bg_raw), the design before 2026-10-22, kept so earlier runs load and rerun).
 
+The per sample term (n_samples > 0, the combined term recorded on 2026-10-30) changes the readout's mean to
+    ell_c bg[pool(c), i] + ell_c^beta_i gamma_s(c) x_i(z)
+with beta_i one exponent per protein, learned from 1 (the background still scales as ell, which is measured on it),
+and gamma_s one scale per training sample, shared by its cells and proteins, learned with log gamma_s ~ N(0, tau^2)
+and tau learned with them (the prior enters the objective once per sample). A sample the model never trained on has
+no gamma of its own, so gamma is integrated over N(0, tau^2): the predictive counts draw one log gamma per prior draw
+of z, shared by the cell's proteins, and the scores (the prior draw estimate and the importance weighted one, which
+stops training and chooses d) integrate it deterministically inside each draw, on that draw's x (log_integral_gamma).
+x itself, the model's protein output, carries neither ell^beta nor gamma. Without the term (n_samples = 0) everything
+computes as before.
+
 Training maximizes E_q[log NB] - beta KL(q || p) per cell (beta ramps from 0 to 1), or with
 hybrid alpha, alpha times that plus (1 - alpha) log mean_s p(a | z_s) with z_s from the prior
 (Sohn et al. 2015). Stopping and model choice use the inner validation donors' RNA only predictive
@@ -34,6 +45,8 @@ import torch.nn.functional as F
 from torch import nn
 
 LOGSD_MIN, LOGSD_MAX = -7.0, 3.0
+TAU_MIN = 1e-4                                   # tau's floor, so the per sample prior stays finite
+GH_NODES = 9                                     # adaptive Gauss-Hermite nodes over log gamma, per cell and draw
 
 
 def nb_logpmf(a, mean, theta, eps=1e-8):
@@ -41,6 +54,42 @@ def nb_logpmf(a, mean, theta, eps=1e-8):
     return (torch.lgamma(a + theta) - torch.lgamma(theta) - torch.lgamma(a + 1)
             + theta * (torch.log(theta + eps) - torch.log(theta + mean + eps))
             + a * (torch.log(mean + eps) - torch.log(theta + mean + eps)))
+
+
+def log_integral_gamma(a, b, s, theta, tau, n_nodes=GH_NODES, max_steps=30, tol=1e-5):
+    """log of the integral over g = log gamma ~ N(0, tau^2) of prod_i NB(a_i | b_i + s_i e^g, theta_i), per cell and draw:
+    b is the mean's background part (ell bg) and s its protein part at gamma = 1 (ell^beta x), with the proteins last
+    and any leading draw dimensions, a and theta broadcasting against them. Adaptive Gauss-Hermite: Newton steps from
+    g = 0 find the integrand's peak for each cell and draw (a step clipped to 1 in g, and a gradient step where the
+    integrand is not concave), and the n_nodes nodes are centered there and scaled by the curvature there (the scale at
+    most twice the prior's SD), so a peak far narrower than the prior, as when a cell's expressed proteins pin its gamma,
+    is not stepped over, as plain Gauss-Hermite on the prior can."""
+    tau = torch.as_tensor(tau, dtype=s.dtype, device=s.device)
+    prec = 1.0 / tau ** 2
+    g = torch.zeros(s.shape[:-1], dtype=s.dtype, device=s.device)
+    if g.numel() == 0:
+        return g
+
+    def slopes(g):
+        m = s * torch.exp(g)[..., None]
+        mu = b + m
+        r = a / mu - (a + theta) / (theta + mu)
+        return ((m * r).sum(-1) - g * prec,
+                (m * r + m ** 2 * ((a + theta) / (theta + mu) ** 2 - a / mu ** 2)).sum(-1) - prec)
+
+    for _ in range(max_steps):
+        d1, d2 = slopes(g)
+        step = torch.where(d2 < 0, -d1 / d2, d1 / prec).clamp(-1.0, 1.0)
+        g = (g + step).clamp(-10.0, 10.0)
+        if float(step.abs().max()) < tol:
+            break
+    sd = torch.rsqrt(torch.clamp(-slopes(g)[1], min=prec / 4))
+    t, w = np.polynomial.hermite.hermgauss(n_nodes)
+    terms = []
+    for tj, lwj in zip(t.tolist(), np.log(w).tolist()):
+        gj = g + math.sqrt(2) * sd * tj
+        terms.append(nb_logpmf(a, b + s * torch.exp(gj)[..., None], theta).sum(-1) - 0.5 * gj ** 2 * prec + (lwj + tj ** 2))
+    return torch.logsumexp(torch.stack(terms), 0) + torch.log(math.sqrt(2) * sd) - torch.log(tau) - 0.5 * math.log(2 * math.pi)
 
 
 def kl_normal(mu_q, logsd_q, mu_p, logsd_p):
@@ -60,11 +109,13 @@ def _block(n_in, width, dropout):
 
 class CVAE(nn.Module):
     def __init__(self, n_genes, n_prot, n_pools, d=16, width=256, dec_width=128, dropout=0.1,
-                 bg_init=None, theta_init=10.0, x_scale=None, fixed_bg=False):
+                 bg_init=None, theta_init=10.0, x_scale=None, fixed_bg=False, n_samples=0, tau_init=0.1):
         super().__init__()
         self.config = dict(n_genes=n_genes, n_prot=n_prot, n_pools=n_pools, d=d, width=width,
-                           dec_width=dec_width, dropout=dropout, theta_init=theta_init, fixed_bg=fixed_bg)
+                           dec_width=dec_width, dropout=dropout, theta_init=theta_init, fixed_bg=fixed_bg,
+                           n_samples=n_samples, tau_init=tau_init)
         self.fixed_bg = fixed_bg
+        self.n_samples = n_samples
         self.d = d
         # the RNA network's first layer is kept apart so a slope along one gene touches one column
         self.rna_first = nn.Linear(n_genes, width)
@@ -83,6 +134,10 @@ class CVAE(nn.Module):
         self.log_theta = nn.Parameter(torch.full((n_prot,), math.log(theta_init)))
         xs = torch.ones(n_prot) if x_scale is None else torch.as_tensor(x_scale, dtype=torch.float32)
         self.register_buffer("x_scale", xs.clamp_min(1e-3))
+        if n_samples:                                # the per sample term; none of it draws random numbers
+            self.ell_exponent = nn.Parameter(torch.ones(n_prot))
+            self.log_gamma = nn.Parameter(torch.zeros(n_samples))
+            self.log_tau = nn.Parameter(torch.tensor(math.log(tau_init)))
 
     # parts
     def summary(self, u):
@@ -109,25 +164,52 @@ class CVAE(nn.Module):
     def bg(self, pool):
         return self.background()[pool]
 
-    def loglik(self, a, x, ell, pool):
-        """Per cell log p(a | x), summed over proteins; x may carry leading draw dimensions."""
-        mean = ell[..., None] * (self.bg(pool) + x)
-        return nb_logpmf(a, mean, self.theta()).sum(-1)
+    def tau(self):
+        """The spread of log gamma between samples (per sample term only)."""
+        return torch.exp(self.log_tau.clamp_min(math.log(TAU_MIN)))
+
+    def gamma_log_prior(self):
+        """Sum over the training samples of log N(log gamma_s; 0, tau^2), which the objective takes once per sample."""
+        t = self.tau()
+        return (-0.5 * (self.log_gamma / t) ** 2 - torch.log(t) - 0.5 * math.log(2 * math.pi)).sum()
+
+    def mean(self, x, ell, pool, log_gamma=None):
+        """The readout's mean: ell (bg + x), or with the per sample term ell bg + ell^beta_i gamma x, with gamma =
+        exp(log_gamma) per cell (log_gamma: cells, or draws x cells, shared by the cell's proteins; None is gamma = 1).
+        x may carry leading draw dimensions."""
+        if not self.n_samples:
+            return ell[..., None] * (self.bg(pool) + x)
+        scale = torch.exp(self.ell_exponent * torch.log(ell)[..., None])
+        if log_gamma is not None:
+            scale = scale * torch.exp(log_gamma)[..., None]
+        return ell[..., None] * self.bg(pool) + scale * x
+
+    def loglik(self, a, x, ell, pool, log_gamma=None):
+        """Per cell log p(a | x), summed over proteins; x may carry leading draw dimensions, and log_gamma is as mean's."""
+        return nb_logpmf(a, self.mean(x, ell, pool, log_gamma), self.theta()).sum(-1)
+
+    def loglik_gamma(self, a, x, ell, pool):
+        """Per cell (and draw) log p(a | x) for a cell whose sample the model did not train on: gamma integrated over
+        N(0, tau^2) inside the draw, on the draw's x (log_integral_gamma). Per sample term only."""
+        return log_integral_gamma(a, ell[..., None] * self.bg(pool),
+                                  torch.exp(self.ell_exponent * torch.log(ell)[..., None]) * x, self.theta(), self.tau())
 
     # objectives
-    def objective(self, u, a, ell, pool, beta=1.0, hybrid=None, n_hybrid=8):
-        """Per cell training objective and its parts (to maximize)."""
+    def objective(self, u, a, ell, pool, beta=1.0, hybrid=None, n_hybrid=8, sample=None):
+        """Per cell training objective and its parts (to maximize). sample: with the per sample term, each cell's
+        index into the training samples, whose gamma it takes (the prior on log gamma is fit's, once per sample)."""
         h = self.summary(u)
         mu_p, ls_p = self.prior(h)
         mu_q, ls_q = self.posterior(u, torch.log1p(a / ell[:, None]))
         z = mu_q + torch.exp(ls_q) * torch.randn_like(mu_q)
-        rec = self.loglik(a, self.decode(z), ell, pool)
+        lg = self.log_gamma[sample] if self.n_samples else None
+        rec = self.loglik(a, self.decode(z), ell, pool, lg)
         kl = kl_normal(mu_q, ls_q, mu_p, ls_p)
         obj = rec - beta * kl
         parts = {"rec": rec, "kl": kl, "elbo": rec - kl}
         if hybrid is not None:
             eps = torch.randn((n_hybrid,) + mu_p.shape, device=u.device)
-            ll = self.loglik(a, self.decode(mu_p + torch.exp(ls_p) * eps), ell, pool)
+            ll = self.loglik(a, self.decode(mu_p + torch.exp(ls_p) * eps), ell, pool, lg)
             gsnn = torch.logsumexp(ll, 0) - math.log(n_hybrid)
             obj = hybrid * obj + (1 - hybrid) * gsnn
             parts["gsnn"] = gsnn
@@ -138,11 +220,14 @@ class CVAE(nn.Module):
         """Per cell: the prior predictive log likelihood log mean_s p(a | z_s), z_s from the prior on
         the given draws eps_prior (S x cells x d); the ELBO on the draw eps_q (helper sees ADT); and the
         importance weighted log likelihood with the helper as proposal, on the draws eps_iw (K x cells
-        x d), or on n_iw fresh draws."""
+        x d), or on n_iw fresh draws. With the per sample term the cells' samples are new to the model,
+        so inside every prior and helper draw p(a | z) integrates gamma over N(0, tau^2) on that draw's
+        x (loglik_gamma); the ELBO is taken at gamma = 1."""
         h = self.summary(u)
         mu_p, ls_p = self.prior(h)
         S = eps_prior.shape[0]
-        ll = self.loglik(a, self.decode(mu_p + torch.exp(ls_p) * eps_prior), ell, pool)
+        lik = self.loglik_gamma if self.n_samples else self.loglik
+        ll = lik(a, self.decode(mu_p + torch.exp(ls_p) * eps_prior), ell, pool)
         out = {"pred_ll": torch.logsumexp(ll, 0) - math.log(S)}
         mu_q, ls_q = self.posterior(u, torch.log1p(a / ell[:, None]))
         e = torch.zeros_like(mu_q) if eps_q is None else eps_q
@@ -153,7 +238,7 @@ class CVAE(nn.Module):
             zk = mu_q + torch.exp(ls_q) * ek
             lp = (-0.5 * (((zk - mu_p) / torch.exp(ls_p)) ** 2) - ls_p).sum(-1)
             lq = (-0.5 * ek ** 2 - ls_q).sum(-1)
-            w = self.loglik(a, self.decode(zk), ell, pool) + lp - lq
+            w = lik(a, self.decode(zk), ell, pool) + lp - lq
             out["iw_ll"] = torch.logsumexp(w, 0) - math.log(ek.shape[0])
         return out
 
@@ -207,11 +292,14 @@ class Data:
     host path (on_device=False, every run before) builds each batch on the CPU, log1p(X[idx].toarray()) in
     float32, and copies it over; on Alpine that kept the GPU waiting most of the time. The two give the same bits:
     at construction the device path is compared with the host path on `check` batches of random rows, and if any
-    value differs the device copy is dropped for the host path (check_differences counts the differing values)."""
+    value differs the device copy is dropped for the host path (check_differences counts the differing values).
+    sample: each cell's index into the model's training samples (the per sample term), -1 for a cell whose sample
+    the model does not train on; samples(idx) gives the rows idx's."""
 
-    def __init__(self, X, A, ell, pool, device, on_device=True, check=3):
+    def __init__(self, X, A, ell, pool, device, on_device=True, check=3, sample=None):
         self.X, self.A = X.tocsr(), np.asarray(A, dtype=np.float32)
         self.pool, self.device, self._dev = np.asarray(pool, dtype=np.int64), device, None
+        self.sample = np.full(self.X.shape[0], -1, dtype=np.int64) if sample is None else np.asarray(sample, dtype=np.int64)
         self.ell = ell
         self.check_batches, self.check_differences = check, None
         if on_device:
@@ -271,6 +359,9 @@ class Data:
         u[where, d["indices"][k].long()] = d["values"][k]
         return u, d["A"][rows], d["ell"][rows], d["pool"][rows]
 
+    def samples(self, idx):
+        return torch.from_numpy(self.sample[np.asarray(idx, dtype=np.int64)]).to(self.device)
+
     def differences(self, n=3, sizes=(512, 1024, 2048), seed=20261026):
         """Values that differ, bit for bit, between get() and the host path on n batches of random rows, of the
         sizes in turn that training, validation and prediction use (a generator of its own, so no draw of
@@ -298,7 +389,10 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
         own_k=8, seed=0, log=print):
     """Train on train_idx, stopping on the inner validation cells' importance weighted log likelihood
     (stop_on="iw_ll", n_iw helper draws) or prior predictive log likelihood ("pred_ll", s_stop prior
-    draws), both on draws fixed for the whole run. Returns the best model's state and the history."""
+    draws), both on draws fixed for the whole run. With the per sample term, every training cell takes its
+    sample's gamma (data.sample), the prior on log gamma enters the loss once per sample (divided by the training
+    cells, as the batch mean divides the cells' terms), and the inner validation cells, whose samples are new,
+    integrate gamma inside each draw (CVAE.evaluate). Returns the best model's state and the history."""
     dev = data.device
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -307,6 +401,8 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
     val_eps = torch.randn((s_stop, len(val_idx), model.d), generator=gen)
     val_eps_q = torch.randn((len(val_idx), model.d), generator=gen)
     val_eps_iw = torch.randn((n_iw, len(val_idx), model.d), generator=gen) if n_iw else None
+    if model.n_samples:
+        assert (data.sample[np.asarray(train_idx)] >= 0).all(), "a training cell whose sample has no gamma"
     own_pairs = list(own_pairs)
     best, best_state, wait, hist = -np.inf, None, 0, []
     for epoch in range(max_epochs):
@@ -316,8 +412,10 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
         tot = {"loss": 0.0, "rec": 0.0, "kl": 0.0, "own": 0.0, "n": 0}
         for b in batches(train_idx, batch_size, rng):
             u, a, ell, pool = data.get(b)
-            obj, parts = model.objective(u, a, ell, pool, beta, hybrid)
+            obj, parts = model.objective(u, a, ell, pool, beta, hybrid, sample=data.samples(b) if model.n_samples else None)
             loss = -obj.mean()
+            if model.n_samples:
+                loss = loss - model.gamma_log_prior() / len(train_idx)
             if lambda_own > 0 and own_pairs:
                 pick = rng.choice(len(own_pairs), min(own_k, len(own_pairs)), replace=False)
                 slopes = model.own_slopes(u, [own_pairs[j] for j in pick])
@@ -346,10 +444,13 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
                "seconds": time.time() - t0}
         if ev["iw_ll"]:
             row["val_iw_ll"] = float(torch.cat(ev["iw_ll"]).mean())
+        if model.n_samples:
+            row["tau"] = float(model.tau())
         hist.append(row)
         log(f"epoch {epoch:3d} beta {beta:.2f} train loss {row['train_loss']:.2f} kl {row['train_kl']:.2f}"
             f" | inner val iw {row.get('val_iw_ll', float('nan')):.2f} prior draws {row['val_pred_ll']:.2f}"
-            f" elbo {row['val_elbo']:.2f} | {row['seconds']:.0f}s")
+            f" elbo {row['val_elbo']:.2f}" + (f" | tau {row['tau']:.3f}" if model.n_samples else "")
+            + f" | {row['seconds']:.0f}s")
         if epoch + 1 < warmup:                                   # the prior learns only once beta > 0
             continue
         crit = row[f"val_{stop_on}"]
@@ -376,19 +477,28 @@ def crps_samples(draws, obs):
 
 
 @torch.no_grad()
-def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32):
+def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32, null=None):
     """Prediction from RNA alone for the cells idx: S draws of z from the prior, decoded. Returns the
     median and the 5th and 95th percentiles of x per protein; with calibrate, also the count level
     checks against the cells' measured ADT (predictive counts NB(ell (bg + x_s), theta), one per
     draw): randomized PIT, inside the 90% interval, its width and the sample CRPS; and per cell the
-    prior predictive log likelihood, the ELBO and the importance weighted log likelihood."""
+    prior predictive log likelihood, the ELBO and the importance weighted log likelihood. With the per
+    sample term the cells' samples are new to the model: for the predictive counts each prior draw also
+    draws one log gamma from N(0, tau^2), shared by the cell's proteins (NB(ell bg + ell^beta gamma_s x_s,
+    theta)), on a generator of its own, while the two log likelihood estimates integrate gamma inside each
+    draw (CVAE.evaluate); the median and percentiles stay those of x itself. null: counts in place of the measured ones
+    (idx's cells by proteins, from simulate), whose randomized PITs against the same predictive counts are
+    returned as pit_null, on a generator of their own, so no other output changes."""
     model.eval()
     dev = data.device
     gen = torch.Generator().manual_seed(seed)
     gen_iw = torch.Generator().manual_seed(seed + 7)
+    gen_g = torch.Generator().manual_seed(seed + 11)
     rng = np.random.default_rng(seed)
-    out = {k: [] for k in ["median", "q05", "q95", "pit", "in90", "width90", "crps", "pred_ll", "elbo", "iw_ll"]}
+    rng_null = np.random.default_rng([seed, 31])
+    out = {k: [] for k in ["median", "q05", "q95", "pit", "in90", "width90", "crps", "pred_ll", "elbo", "iw_ll", "pit_null"]}
     theta = model.theta().cpu().numpy()
+    start = 0
     for b in batches(idx, batch):
         u, a, ell, pool = data.get(b)
         mu_p, ls_p = model.prior(model.summary(u))
@@ -397,14 +507,16 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
         xs = x.cpu().numpy()
         q = np.quantile(xs, [0.05, 0.5, 0.95], axis=0)
         out["q05"].append(q[0]), out["median"].append(q[1]), out["q95"].append(q[2])
+        rows, start = slice(start, start + len(b)), start + len(b)
         if not calibrate:
             continue
         eps_iw = torch.randn((n_iw,) + tuple(mu_p.shape), generator=gen_iw).to(dev) if n_iw else None
+        g = torch.randn((S, len(b)), generator=gen_g).to(dev) if model.n_samples else None
         r = model.evaluate(u, a, ell, pool, eps, None, eps_iw=eps_iw)
         for k in ["pred_ll", "elbo", "iw_ll"]:
             if k in r:
                 out[k].append(r[k].cpu().numpy())
-        mean = (ell[None, :, None] * (model.bg(pool)[None] + x)).cpu().numpy()
+        mean = model.mean(x, ell, pool, None if g is None else model.tau() * g).cpu().numpy()
         p = theta[None, None] / (theta[None, None] + mean)                  # numpy's NB: n successes, prob p
         cnt = rng.negative_binomial(theta[None, None] * np.ones_like(mean), p).astype(np.float64)
         obs = a.cpu().numpy().astype(np.float64)
@@ -414,7 +526,39 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
         out["in90"].append((obs >= lo) & (obs <= hi))
         out["width90"].append(hi - lo)
         out["crps"].append(crps_samples(cnt, obs))
+        if null is not None:
+            a0 = np.asarray(null[rows], dtype=np.float64)
+            below, equal = (cnt < a0[None]).sum(0), (cnt == a0[None]).sum(0)
+            out["pit_null"].append((below + rng_null.random(a0.shape) * equal) / S)
     return {k: np.concatenate(v) for k, v in out.items() if v}
+
+
+@torch.no_grad()
+def simulate(model, data, idx, groups, seed=0, batch=1024):
+    """The model's own counts for the cells idx, the null for checks on a donor's or sample's cells: one draw of z
+    from the prior given each cell's RNA, and with the per sample term one log gamma from N(0, tau^2) per group
+    (groups: a label per cell of idx, its sample), shared by all the group's cells and proteins, as a real sample's
+    gamma would be (a draw per cell could not make a sample's cells agree); then NB(ell bg + ell^beta gamma x, theta),
+    or NB(ell (bg + x), theta) without the term. Returns the counts (cells by proteins) and each cell's log gamma."""
+    model.eval()
+    dev = data.device
+    gen = torch.Generator().manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    labels, which = np.unique(np.asarray(groups).astype(str), return_inverse=True)
+    lg = np.zeros(len(idx), dtype=np.float32)
+    if model.n_samples:
+        lg = (float(model.tau()) * torch.randn(len(labels), generator=torch.Generator().manual_seed(seed + 1))).numpy()[which]
+    theta = model.theta().cpu().numpy()
+    out, start = [], 0
+    for b in batches(idx, batch):
+        u, _, ell, pool = data.get(b)
+        mu_p, ls_p = model.prior(model.summary(u))
+        z = mu_p + torch.exp(ls_p) * torch.randn(tuple(mu_p.shape), generator=gen).to(dev)
+        g = torch.from_numpy(lg[start:start + len(b)]).to(dev) if model.n_samples else None
+        mean = model.mean(model.decode(z), ell, pool, g).cpu().numpy()
+        out.append(rng.negative_binomial(theta[None] * np.ones_like(mean), theta[None] / (theta[None] + mean)).astype(np.float64))
+        start += len(b)
+    return np.concatenate(out), lg
 
 
 def own_slope_share(model, data, rows, pairs, seed=0, max_cells=20000, batch=2048):

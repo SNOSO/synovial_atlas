@@ -1,7 +1,9 @@
 """Stage A of the imputation model: the negative binomial and KL terms, the depth factor, the count
 calibration helpers, the inner validation and OA splits, the own gene slopes, a small fit on data
-drawn from the model itself, and evaluate.py scoring an added run."""
+drawn from the model itself, evaluate.py scoring an added run, and the per sample term (its likelihood,
+prediction, inner score, null and fit)."""
 import json
+import math
 import os
 import subprocess
 import sys
@@ -455,6 +457,293 @@ def test_pit_clustering_tells_the_three_causes_apart():
     assert res["depth"].same_side_ratio > 3 and res["depth"].opposite_ratio < 1
     assert res["depth"].spearman_high_minus_low_vs_log_ell < -0.1               # low PITs where ell is high
     assert res["state"].opposite_ratio > 1.5 and res["state"].opposite_z > 10   # the null keeps each protein's rate
+
+
+def test_x_check_counts_cells_per_fold_and_donors_once():
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import inner_checks as I
+    xu = np.array([[0.01, 0.20, 0.0], [0.03, 0.20, 0.0], [0.01, 0.01, 0.0],     # pool 1: d1 in two folds, d2
+                   [0.09, 0.02, 0.0], [0.02, 0.05, 0.0], [0.03, 0.05, 0.0]])    # pool 2: d3, d4 in two folds
+    floor = np.array([[1, 1, 0], [1, 1, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 0]], dtype=bool)
+    pool = np.array(["1", "1", "1", "2", "2", "2"])
+    donor = np.array(["d1", "d1", "d2", "d3", "d4", "d4"])
+    t = I.x_check(xu, floor, pool, donor, ["1", "2"], ["A", "B", "C"]).set_index(["pool", "antibody"])
+    assert t.loc[("1", "A"), "floor_cells"] == 3 and t.loc[("1", "A"), "donors"] == 2     # d1's rows, one donor
+    assert t.loc[("1", "A"), "median_x_over_unit"] == 0.01 and t.loc[("1", "A"), "at_most_5pct"]
+    assert t.loc[("1", "B"), "median_x_over_unit"] == 0.20 and not t.loc[("1", "B"), "at_most_5pct"]
+    assert t.loc[("2", "A"), "floor_cells"] == 1 and not t.loc[("2", "A"), "at_most_5pct"]
+    assert t.loc[("2", "B"), "median_x_over_unit"] == 0.05 and t.loc[("2", "B"), "at_most_5pct"]   # 5% passes
+    assert t.loc[("2", "B"), "donors"] == 2
+    assert t.loc[("1", "C"), "floor_cells"] == 0 and np.isnan(t.loc[("1", "C"), "median_x_over_unit"])
+    assert len(t) == 6 and t.at_most_5pct.sum() == 2                           # a pair without floor cells fails
+
+
+def test_prediction_median_is_the_decoders_x():
+    """obsm cvae, which the x check and the Xenium cells read, is the median over the prior draws of x itself, the
+    decoder's output: no depth factor or background in it (with a per sample term, no l^beta_i or gamma either)."""
+    import anndata as ad
+    import scipy.sparse as sp
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import train_cvae as T
+    rng = np.random.default_rng(2)
+    n, g, p, S = 40, 15, 4, 11
+    X = sp.csr_matrix(rng.poisson(2, (n, g)).astype(np.float32))
+    A, ell, pool = rng.poisson(5, (n, p)), np.exp(rng.normal(0, 0.3, n)), rng.integers(0, 2, n)
+    torch.manual_seed(0)
+    model = cvae.CVAE(g, p, 2, d=3, width=16, dec_width=8, dropout=0.1, bg_init=np.ones((2, p)),
+                      x_scale=np.full(p, 3.0), fixed_bg=True)
+    idx = np.arange(5, n)
+    preds = [cvae.predict(model, cvae.Data(X, A, ell * s, pool, torch.device("cpu")), idx, S=S, seed=7, n_iw=2)
+             for s in (1.0, 4.0)]
+    assert np.array_equal(preds[0]["median"], preds[1]["median"])                 # no depth factor in it
+    with torch.no_grad():
+        u = cvae.Data(X, A, ell, pool, torch.device("cpu")).get(idx)[0]
+        mu, ls = model.prior(model.summary(u))
+        eps = torch.randn((S,) + tuple(mu.shape), generator=torch.Generator().manual_seed(7))
+        x = model.decode(mu + torch.exp(ls) * eps).numpy()
+    assert np.array_equal(preds[0]["median"], np.quantile(x, [0.05, 0.5, 0.95], axis=0)[1])
+    names = [f"P{j}" for j in range(p)]
+    obs = pd.DataFrame({c: "a" for c in T.OBS}, index=[f"c{i}" for i in range(n)])
+    a = ad.AnnData(X=X, obs=obs, obsm={"protein_clr": pd.DataFrame(rng.normal(size=(n, p)), index=obs.index,
+                                                                   columns=names)})
+    out = T.prediction_adata(a, idx, names, preds[0], ell)
+    assert np.array_equal(out.obsm["cvae"].to_numpy(), preds[0]["median"].astype(np.float32))
+    # the same weights with the per sample term: beta_i, gamma and tau move the counts, not x
+    comb = cvae.CVAE(g, p, 2, d=3, width=16, dec_width=8, dropout=0.1, bg_init=np.ones((2, p)),
+                     x_scale=np.full(p, 3.0), fixed_bg=True, n_samples=2)
+    comb.load_state_dict(model.state_dict(), strict=False)
+    with torch.no_grad():
+        comb.ell_exponent.copy_(torch.tensor([0.5, 1.0, 1.5, 2.0]))
+        comb.log_gamma.copy_(torch.tensor([0.3, -0.2]))
+        comb.log_tau.fill_(math.log(0.6))
+    pc = cvae.predict(comb, cvae.Data(X, A, ell, pool, torch.device("cpu")), idx, S=S, seed=7, n_iw=2)
+    assert np.array_equal(pc["median"], preds[0]["median"]) and not np.array_equal(pc["pit"], preds[0]["pit"])
+    out = T.prediction_adata(a, idx, names, pc, ell)
+    assert np.array_equal(out.obsm["cvae"].to_numpy(), preds[0]["median"].astype(np.float32))
+
+
+def test_combined_term_mean_likelihood_prior_and_checkpoint(tmp_path):
+    """The per sample term's mean ell bg + ell^beta_i gamma_s x and its NB likelihood, gamma = 1 without a log gamma,
+    the prior on log gamma, a training cell taking its own sample's gamma, and a checkpoint with and without it."""
+    from scipy.stats import norm
+    rng = np.random.default_rng(8)
+    n, p = 7, 3
+    bg = np.array([[0.5, 1.0, 2.0], [1.5, 0.2, 0.7]], dtype=np.float32)
+    m = cvae.CVAE(6, p, 2, d=2, width=8, dec_width=4, bg_init=bg, fixed_bg=True, n_samples=3, tau_init=0.4)
+    beta, lgam = np.array([0.6, 1.0, 1.7]), np.array([-0.3, 0.1, 0.5])
+    with torch.no_grad():
+        m.ell_exponent.copy_(torch.tensor(beta))
+        m.log_gamma.copy_(torch.tensor(lgam))
+    x, ell = rng.uniform(0, 30, (n, p)), np.exp(rng.normal(0, 0.4, n))
+    pool, s = rng.integers(0, 2, n), rng.integers(0, 3, n)
+    f, i = (lambda v: torch.tensor(v, dtype=torch.float32)), (lambda v: torch.tensor(v, dtype=torch.long))
+    want = ell[:, None] * bg[pool] + ell[:, None] ** beta * np.exp(lgam[s])[:, None] * x
+    assert np.allclose(m.mean(f(x), f(ell), i(pool), f(lgam[s])).detach().numpy(), want, rtol=1e-5)
+    a = rng.poisson(want)
+    th = m.theta().detach().numpy()
+    ll = m.loglik(f(a), f(x), f(ell), i(pool), f(lgam[s])).detach().numpy()
+    assert np.allclose(ll, nbinom.logpmf(a, th, th / (th + want)).sum(1), atol=1e-3)
+    assert np.allclose(m.mean(f(x), f(ell), i(pool)).detach().numpy(),
+                       ell[:, None] * bg[pool] + ell[:, None] ** beta * x, rtol=1e-5)          # no log gamma: gamma 1
+    plain = cvae.CVAE(6, p, 2, d=2, width=8, dec_width=4, bg_init=bg, fixed_bg=True)
+    assert np.allclose(plain.mean(f(x), f(ell), i(pool)).detach().numpy(), ell[:, None] * (bg[pool] + x), rtol=1e-6)
+    assert np.isclose(float(m.gamma_log_prior()), norm.logpdf(lgam, 0, 0.4).sum(), atol=1e-5)
+    obj, _ = m.objective(torch.rand(n, 6), f(a), f(ell), i(pool), sample=torch.zeros(n, dtype=torch.long))
+    obj.sum().backward()
+    assert m.log_gamma.grad[0] != 0 and not m.log_gamma.grad[1:].any()   # only the batch's sample is touched
+    cvae.save(m, str(tmp_path / "m.pt"))
+    m2, _ = cvae.load(str(tmp_path / "m.pt"))
+    assert m2.n_samples == 3 and torch.equal(m2.log_gamma, m.log_gamma) and torch.equal(m2.ell_exponent, m.ell_exponent)
+    assert float(m2.tau()) == pytest.approx(0.4)
+    old = {k: v for k, v in plain.config.items() if k not in ("n_samples", "tau_init")}   # a checkpoint from before
+    torch.save({"config": old, "state": plain.state_dict()}, tmp_path / "old.pt")
+    m3, _ = cvae.load(str(tmp_path / "old.pt"))
+    assert m3.n_samples == 0 and not hasattr(m3, "log_gamma")
+
+
+def test_combined_term_prediction_integrates_one_gamma_per_draw():
+    """A new sample's predictive counts integrate gamma over N(0, tau^2): counts drawn from the model, every cell its
+    own sample, have flat randomized PITs, and with tau at its floor (gamma ignored) the same counts fall outside far
+    more often. A draw's gamma is shared by the cell's proteins, in the predictive counts' means and in the prior draw
+    estimate: for a decoder that ignores z, one prior draw's estimate is the integral over one shared gamma, not the
+    product of one integral per protein."""
+    import scipy.sparse as sp
+    rng = np.random.default_rng(4)
+    n, g, p = 1500, 12, 6
+    X = sp.csr_matrix(rng.poisson(2, (n, g)).astype(np.float32))
+    ell, pool, idx = np.exp(rng.normal(0, 0.3, n)), np.zeros(n, dtype=int), np.arange(n)
+    torch.manual_seed(1)
+    m = cvae.CVAE(g, p, 1, d=2, width=16, dec_width=8, dropout=0.0, bg_init=np.full((1, p), 0.5),
+                  x_scale=np.full(p, 60.0), fixed_bg=True, n_samples=3)
+    with torch.no_grad():
+        m.ell_exponent.copy_(torch.linspace(0.6, 1.4, p))
+        m.log_tau.fill_(math.log(0.6))
+        m.log_theta.fill_(math.log(50.0))
+    counts, _ = cvae.simulate(m, cvae.Data(X, np.zeros((n, p)), ell, pool, torch.device("cpu")), idx,
+                              [f"s{c}" for c in idx], seed=5)
+    data = cvae.Data(X, counts, ell, pool, torch.device("cpu"))
+    inside = lambda q: float(((q >= 0.05) & (q <= 0.95)).mean())
+    pit = cvae.predict(m, data, idx, S=200, seed=0, n_iw=0)["pit"]
+    assert abs(inside(pit) - 0.9) < 0.025
+    with torch.no_grad():
+        m.log_tau.fill_(math.log(cvae.TAU_MIN))
+    assert inside(cvae.predict(m, data, idx, S=200, seed=0, n_iw=0)["pit"]) < inside(pit) - 0.1
+    with torch.no_grad():
+        m.log_tau.fill_(math.log(0.6))
+        m.decoder[-1].weight.zero_()                                          # x the same for every z
+        u, _, el, pl = data.get(np.array([0]))
+        x = m.decode(torch.zeros(1, m.d))
+        G = torch.randn((50, 1), generator=torch.Generator().manual_seed(3))
+        means = m.mean(x.expand(50, 1, p), el, pl, G)                         # 50 draws: one gamma each, all proteins
+        ratio = (means - el[:, None] * m.bg(pl)) / (torch.exp(m.ell_exponent * torch.log(el)[:, None]) * x)
+        assert torch.allclose(ratio, torch.exp(G)[..., None].expand_as(ratio), rtol=1e-5)
+        a1 = torch.round(m.mean(x, el, pl, torch.tensor([0.9])))             # every protein at gamma = e^0.9
+        est = float(m.evaluate(u, a1, el, pl, torch.zeros((1, 1, m.d)))["pred_ll"])
+        grid = 0.6 * torch.linspace(-7, 7, 4001)
+        w = torch.distributions.Normal(0.0, 0.6).log_prob(grid) + math.log(float(grid[1] - grid[0]))
+        per = cvae.nb_logpmf(a1, m.mean(x, el, pl, grid[:, None]), m.theta())[:, 0]     # grid x proteins
+        shared = float(torch.logsumexp(per.sum(1) + w, 0))
+        separate = float(torch.logsumexp(per + w[:, None], 0).sum())
+    assert abs(est - shared) < 2e-3 and abs(shared - separate) > 1
+
+
+def test_log_integral_gamma_matches_a_fine_grid():
+    """The integral over log gamma inside a draw, on ADT-like counts (46 proteins, about 10 expressed per cell with 80 to
+    900 counts, dispersions 4 to 30) and tau from 0.1 to 0.5: adaptive Gauss-Hermite matches a fine grid in float64, and
+    to float32's rounding of the NB terms in float32, where plain Gauss-Hermite on the prior steps over narrow peaks."""
+    rng = np.random.default_rng(0)
+    n, p = 300, 46
+    theta = torch.tensor(rng.uniform(4, 30, p))
+    b = torch.tensor(rng.uniform(0.3, 15, (n, p)))
+    s = torch.tensor(np.where(rng.random((n, p)) < 10 / 46, rng.uniform(80, 900, (n, p)), rng.uniform(0, 3, (n, p))))
+    g = torch.linspace(-3, 3, 30001, dtype=torch.float64)
+    t, w = np.polynomial.hermite.hermgauss(9)
+    for tau in (0.1, 0.3, 0.5):
+        mu = (b + s * torch.exp(torch.tensor(rng.normal(0, tau, (n, 1))))).numpy()
+        a = torch.tensor(rng.negative_binomial(theta.numpy() * np.ones_like(mu), theta.numpy() / (theta.numpy() + mu)), dtype=torch.float64)
+        f = cvae.nb_logpmf(a[None], b[None] + s[None] * torch.exp(g)[:, None, None], theta).sum(-1)
+        ref = torch.logsumexp(f - 0.5 * (g[:, None] / tau) ** 2, 0) + math.log(float(g[1] - g[0])) - math.log(tau * math.sqrt(2 * math.pi))
+        assert float((cvae.log_integral_gamma(a, b, s, theta, tau) - ref).abs().max()) < 1e-7
+        f32 = cvae.log_integral_gamma(a.float(), b.float(), s.float(), theta.float(), tau).double()
+        assert float((f32 - ref).abs().max()) < 2e-2 and abs(float((f32 - ref).mean())) < 1e-3
+        plain = torch.logsumexp(torch.stack([cvae.nb_logpmf(a, b + s * math.exp(math.sqrt(2) * tau * tj), theta).sum(-1)
+                                             + math.log(wj / math.sqrt(math.pi)) for tj, wj in zip(t, w)]), 0)
+        if tau == 0.5:
+            assert float((plain - ref).abs().max()) > 1                        # why the nodes follow each peak
+
+
+def test_combined_term_inner_score_integrates_gamma():
+    """The importance weighted estimate (the inner score) and the prior draw estimate integrate gamma over N(0, tau^2)
+    inside each draw for a cell of a new sample: with many draws of z both match log p(a | u) summed on a grid over z
+    and log gamma."""
+    import scipy.sparse as sp
+    rng = np.random.default_rng(6)
+    g, p = 10, 3
+    X = sp.csr_matrix(rng.poisson(2, (1, g)).astype(np.float32))
+    torch.manual_seed(2)
+    m = cvae.CVAE(g, p, 1, d=1, width=8, dec_width=6, dropout=0.0, bg_init=np.full((1, p), 0.8),
+                  x_scale=np.full(p, 20.0), fixed_bg=True, n_samples=2)
+    m.eval()
+    beta, tau = torch.tensor([0.7, 1.0, 1.3]), 0.4
+    with torch.no_grad():
+        m.ell_exponent.copy_(beta)
+        m.log_tau.fill_(math.log(tau))
+    data = cvae.Data(X, np.zeros((1, p)), np.array([1.3]), np.zeros(1, dtype=int), torch.device("cpu"))
+    u, _, el, pl = data.get(np.array([0]))
+    a = torch.tensor([[12.0, 30.0, 7.0]])
+    with torch.no_grad():
+        mu_p, ls_p = m.prior(m.summary(u))
+        zs = mu_p[0, 0] + torch.exp(ls_p[0, 0]) * torch.linspace(-9, 9, 1201)
+        gs = tau * torch.linspace(-7, 7, 701)
+        x = m.decode(zs[:, None])                                                        # z grid x proteins
+        mean = el * m.background()[0] + el ** beta * torch.exp(gs)[None, :, None] * x[:, None, :]
+        ll = cvae.nb_logpmf(a, mean, m.theta()).sum(-1)                                  # z grid x gamma grid
+        wz = torch.distributions.Normal(mu_p[0, 0], torch.exp(ls_p[0, 0])).log_prob(zs) + math.log(float(zs[1] - zs[0]))
+        wg = torch.distributions.Normal(0.0, tau).log_prob(gs) + math.log(float(gs[1] - gs[0]))
+        exact = float(torch.logsumexp((ll + wz[:, None] + wg[None, :]).flatten(), 0))
+        gen = torch.Generator().manual_seed(4)
+        K = 100000                                     # z is still sampled: at 20,000 draws the estimates spread by 0.016
+        r = m.evaluate(u, a, el, pl, torch.randn((K, 1, 1), generator=gen), eps_iw=torch.randn((K, 1, 1), generator=gen))
+    # the prior sits 1.2 SD from the integrand's mass along z, so its estimate spreads about twice the helper's
+    assert abs(float(r["iw_ll"]) - exact) < 0.01 and abs(float(r["pred_ll"]) - exact) < 0.02
+
+
+def test_simulate_draws_one_gamma_per_sample():
+    """The null's counts: one log gamma per sample, shared by all its cells, with spread tau; none without the term."""
+    import scipy.sparse as sp
+    rng = np.random.default_rng(7)
+    n, g, p = 1200, 10, 4
+    X = sp.csr_matrix(rng.poisson(2, (n, g)).astype(np.float32))
+    data = cvae.Data(X, np.zeros((n, p)), np.ones(n), np.zeros(n, dtype=int), torch.device("cpu"))
+    groups = np.repeat([f"s{k}" for k in range(300)], 4)
+    torch.manual_seed(0)
+    base = cvae.CVAE(g, p, 1, d=2, width=8, dec_width=6, dropout=0.0, bg_init=np.full((1, p), 0.5),
+                     x_scale=np.full(p, 200.0), fixed_bg=True)
+    assert not cvae.simulate(base, data, np.arange(n), groups, seed=1)[1].any()
+    m = cvae.CVAE(g, p, 1, d=2, width=8, dec_width=6, dropout=0.0, bg_init=np.full((1, p), 0.5),
+                  x_scale=np.full(p, 200.0), fixed_bg=True, n_samples=5)
+    m.load_state_dict(base.state_dict(), strict=False)
+    with torch.no_grad():
+        m.log_tau.fill_(math.log(0.5))
+        m.decoder[-1].weight.zero_()                                          # x the same in every cell
+    counts, lg = cvae.simulate(m, data, np.arange(n), groups, seed=1)
+    per = pd.Series(lg).groupby(groups)
+    assert (per.nunique() == 1).all() and per.first().nunique() == 300
+    assert abs(per.first().std() - 0.5) < 0.06
+    level = pd.Series(np.log(counts.mean(1))).groupby(groups).mean()
+    assert spearmanr(level, per.first().reindex(level.index)).statistic > 0.95
+    again, lg2 = cvae.simulate(m, data, np.arange(n), groups, seed=1)
+    assert np.array_equal(again, counts) and np.array_equal(lg2, lg)
+
+
+def test_fit_with_the_combined_term_recovers_sample_scales():
+    """Counts drawn with a gamma per sample and a depth exponent per protein: the fit ranks the training samples'
+    gamma, finds their spread, orders the exponents, and stops on new samples whose gamma it integrates."""
+    import scipy.sparse as sp
+    rng = np.random.default_rng(0)
+    n, n_genes, n_prot, n_s = 2400, 60, 4, 8
+    z = rng.normal(size=(n, 2))
+    rna = rng.poisson(np.exp(0.8 * z @ rng.normal(size=(2, n_genes)) / np.sqrt(2) + 1.0))
+    x = 30 * np.log1p(np.exp(z @ rng.normal(size=(2, n_prot)) * 1.5))
+    sample = np.arange(n) % n_s
+    log_gamma, beta = rng.normal(0, 0.4, n_s), np.array([0.6, 1.0, 1.4, 1.0])
+    bg, ell = np.full((1, n_prot), 3.0), np.exp(rng.normal(0, 0.3, n))
+    mean = ell[:, None] * bg + ell[:, None] ** beta * np.exp(log_gamma[sample])[:, None] * x
+    A = rng.negative_binomial(20, 20 / (20 + mean))
+    train, val = np.flatnonzero(sample < 6), np.flatnonzero(sample >= 6)          # samples 6 and 7 are new
+    data = cvae.Data(sp.csr_matrix(rna.astype(np.float32)), A, ell, np.zeros(n, int), torch.device("cpu"),
+                     sample=np.where(sample < 6, sample, -1))
+    torch.manual_seed(0)
+    model = cvae.CVAE(n_genes, n_prot, 1, d=4, width=32, dec_width=16, dropout=0.0, bg_init=bg,
+                      x_scale=cvae.protein_unit(A[train], ell[train], bg), fixed_bg=True, n_samples=6)
+    state, hist = cvae.fit(model, data, train, val, lr=1e-2, batch_size=128, max_epochs=40, warmup=5, patience=10,
+                           s_stop=8, n_iw=8, log=lambda *_: None)
+    model.load_state_dict(state)
+    assert spearmanr(model.log_gamma.detach().numpy(), log_gamma[:6]).statistic > 0.8
+    assert 0.15 < float(model.tau()) < 0.8 and all("tau" in r for r in hist)
+    b = model.ell_exponent.detach().numpy()
+    assert b[0] < b[1] < b[2]
+    assert np.isfinite(hist[-1]["val_iw_ll"]) and hist[-1]["val_iw_ll"] > hist[0]["val_iw_ll"]
+    with pytest.raises(AssertionError):                                          # a training cell needs its gamma
+        cvae.fit(model, data, val, train, max_epochs=1, log=lambda *_: None)
+
+
+def test_donor_checks_count_one_sided_donors():
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import inner_checks as I
+    rng = np.random.default_rng(0)
+    prots = [f"P{j}" for j in range(16)]
+    expressed = pd.DataFrame([[j < 12 for j in range(16)]] * 2, index=["B", "T"], columns=prots)
+    donor = np.r_[np.repeat(["d0", "d1", "d2", "d3"], 60), np.repeat("d4", 10)]
+    ct = np.r_[np.tile(np.repeat(["T", "B"], 30), 4), np.repeat("T", 10)]                # d4 has too few cells
+    pit, null = rng.random((250, 16)), rng.random((250, 16))
+    pit[donor == "d0", :12] = 0.5 + 0.5 * pit[donor == "d0", :12]                       # d0's expressed PITs high
+    t = I.donor_checks(pit, null, ct, donor, prots, expressed)
+    assert list(t.index) == ["d0", "d1", "d2", "d3"] and (t.pairs == 24).all() and t.loc["d0", "above"] == 24
+    assert t.loc["d0", "p_sign"] < 0.01 and t.loc["d0", "mean_shift"] > 0.15 and (t.p_sign_null > 0.01).all()
+    s = I.donor_summary(t)
+    assert s["donors"] == 4 and s["one_side_p01"] == 1 and s["one_side_p01_null"] == 0
+    assert s["sd_mean_shift_expressed"] > 3 * s["sd_mean_shift_expressed_null"]
 
 
 def test_in_work_finds_bare_and_broken_names(tmp_path):

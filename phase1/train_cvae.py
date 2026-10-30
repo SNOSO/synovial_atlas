@@ -25,8 +25,16 @@ and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>/fold<k>/:
                       where batches were built (data_path; data_check_differences, the start check)
     own_slopes.csv    per protein with its own gene on the panel: the share of held out cells whose
                       prediction from RNA alone falls as the gene rises (before and after L_own)
+    sample_scale.csv, ell_exponent.csv   with --sample-term: each training sample's log gamma (with its donor and
+                      training cells), and each protein's depth exponent beta_i; tau is in gap.json
 With --model-from RUN the model of work/<scheme>_<RUN>/fold<k>/ is loaded instead of trained, and
 --thin-profile thins the held out RNA to a Xenium slide first (the degraded stress test).
+
+--sample-term (the combined term, recorded on 2026-10-30): the readout's mean becomes ell bg + ell^beta_i gamma_s x,
+one depth exponent per protein learned from 1 and one scale per training sample, log gamma_s ~ N(0, tau^2) with tau
+learned (synatlas/cvae.py). Held out and inner validation donors' samples are new to the model, so their counts and
+log likelihoods integrate gamma over N(0, tau^2); the predicted protein (obsm cvae) is x itself. A --model-from run
+follows the loaded model.
 
 --background fixed (the default since 2026-10-22, option (a)): the depth factors and the background per pool
 and protein come from the fold's training cells (phase1/prepare_cvae_folds.py, <work>/cvae_folds_<scheme>/),
@@ -130,7 +138,8 @@ def prediction_adata(a, idx, proteins, p, ell):
     out = ad.AnnData(X=q.obsm["protein_clr"][proteins].to_numpy().astype(np.float32),
                      obs=q.obs[OBS].copy(), var=pd.DataFrame(index=pd.Index(proteins, name="protein")))
     for k, key in [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"),
-                   ("in90", "cvae_in90"), ("width90", "cvae_width90"), ("crps", "cvae_crps")]:
+                   ("in90", "cvae_in90"), ("width90", "cvae_width90"), ("crps", "cvae_crps")] + \
+            ([("pit_null", "cvae_pit_null")] if "pit_null" in p else []):
         out.obsm[key] = pd.DataFrame(np.asarray(p[k], dtype=np.float32), index=out.obs_names, columns=proteins)
     for k in ["pred_ll", "elbo", "iw_ll"]:
         out.obs[f"cvae_{k}"] = np.asarray(p[k], dtype=np.float32)
@@ -169,6 +178,10 @@ def main():
     ap.add_argument("--background", choices=["fixed", "learned"], default="fixed",
                     help="fixed: per fold depth and background from the training cells, held fixed (default); "
                          "learned: the earlier design, kept to repeat earlier runs")
+    ap.add_argument("--sample-term", action="store_true",
+                    help="the combined term (from 2026-10-30): mean ell bg + ell^beta_i gamma_s x, with a depth exponent "
+                         "per protein and a scale per training sample, log gamma_s ~ N(0, tau^2), tau learned")
+    ap.add_argument("--tau-init", type=float, default=0.1, help="tau's starting value (with --sample-term)")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (Mac runs are for debugging)")
     ap.add_argument("--data-path", choices=["device", "host"], default="device",
                     help="device: the reference copied to the device once and each batch built there (the default "
@@ -216,6 +229,11 @@ def main():
     log(f"fold {args.fold}: train {len(tr_idx):,} cells / {len(donors['train'])} donors; inner validation "
         f"{len(va_idx):,} / {len(donors['val'])}; held out {len(te_idx):,} / {len(donors['test'])}; "
         f"{len(genes)} genes, {len(proteins)} proteins, {len(pools)} pools")
+    # the per sample term: one gamma per training sample; every other cell's sample is new to the model (-1)
+    sample_name = a.obs["sample"].astype(str).to_numpy()
+    train_samples = sorted(set(sample_name[tr_idx])) if args.sample_term and not args.model_from else []
+    sample_index = (pd.Series(np.arange(len(train_samples)), index=train_samples).reindex(sample_name)
+                    .fillna(-1).to_numpy(dtype=np.int64) if train_samples else None)
 
     X = a.X.tocsr().astype(np.float32)
     A = a.obsm["protein_counts"][proteins].to_numpy(dtype=np.float32)
@@ -230,7 +248,7 @@ def main():
         log(f"thinned held out RNA to {prof['name']}: median counts {thin_report['median_counts_before']:.0f} -> "
             f"{thin_report['median_counts_after']:.0f} (target {thin_report['target_median_counts']:.0f})")
     else:
-        data = cvae.Data(X, A, ell, pool, dev, on_device=args.data_path == "device")
+        data = cvae.Data(X, A, ell, pool, dev, on_device=args.data_path == "device", sample=sample_index)
     log(f"batches: {data.path()}")
     rows = np.arange(len(te_idx)) if args.thin_profile else te_idx      # held out cells' rows in data
     pairs = own_pairs(proteins, genes, dict(a.uns["encoding_gene"]))
@@ -248,9 +266,12 @@ def main():
         torch.manual_seed(args.seed)                                             # the starting weights
         model = cvae.CVAE(len(genes), len(proteins), len(pools), d=args.d, width=args.width,
                           dec_width=args.dec_width, dropout=args.dropout, bg_init=bg0, x_scale=unit,
-                          fixed_bg=args.background == "fixed").to(dev)
+                          fixed_bg=args.background == "fixed", n_samples=len(train_samples),
+                          tau_init=args.tau_init).to(dev)
         log("protein units (95th percentile of background corrected counts): median "
             f"{np.median(unit):.1f}, range {unit.min():.1f} to {unit.max():.1f}")
+        if train_samples:
+            log(f"per sample term: {len(train_samples)} training samples, tau from {args.tau_init}")
         state, hist = cvae.fit(model, data, tr_idx, va_idx, lr=args.lr, batch_size=args.batch_size,
                                max_epochs=args.max_epochs, warmup=args.warmup, patience=args.patience,
                                s_stop=args.s_stop, n_iw=args.n_iw, stop_on=args.stop_on, hybrid=args.hybrid,
@@ -269,8 +290,22 @@ def main():
         best_epoch = int(h.loc[h.epoch >= args.warmup - 1, f"val_{args.stop_on}"].idxmax()) if len(h) else -1
         cvae.save(model, os.path.join(out_dir, "model.pt"),
                   {"proteins": proteins, "genes": genes, "pools": pools, "best_epoch": best_epoch,
-                   "args": vars(args)})
+                   "args": vars(args), **({"samples": train_samples} if train_samples else {})})
         h.to_csv(os.path.join(out_dir, "history.csv"), index=False)
+        if train_samples:
+            obs_tr = a.obs.iloc[tr_idx]
+            pd.DataFrame({"sample": train_samples,
+                          "donor": obs_tr.groupby(obs_tr["sample"].astype(str), observed=True)["donor"].first()
+                                   .astype(str).reindex(train_samples).to_numpy(),
+                          "training_cells": pd.Series(sample_name[tr_idx]).value_counts().reindex(train_samples).to_numpy(),
+                          "log_gamma": model.log_gamma.detach().cpu().numpy()}).to_csv(
+                os.path.join(out_dir, "sample_scale.csv"), index=False)
+            pd.DataFrame({"protein": proteins, "ell_exponent": model.ell_exponent.detach().cpu().numpy()}).to_csv(
+                os.path.join(out_dir, "ell_exponent.csv"), index=False)
+            log(f"per sample term: tau {float(model.tau()):.3f}; log gamma over the training samples "
+                f"{float(model.log_gamma.min()):+.3f} to {float(model.log_gamma.max()):+.3f}; depth exponents median "
+                f"{float(model.ell_exponent.median()):.3f}, range {float(model.ell_exponent.min()):.3f} to "
+                f"{float(model.ell_exponent.max()):.3f}")
     train_seconds = time.time() - t0
 
     t1 = time.time()
@@ -308,6 +343,7 @@ def main():
            "share_negative_own_slope": float((slopes < 0).mean()), "inner_share_negative_own_slope": inner_share,
            "device": str(dev), "background": args.background, "data_path": "device" if data.on_device else "host",
            "data_check_differences": data.check_differences,
+           **({"sample_term": True, "training_samples": model.n_samples, "tau": float(model.tau())} if model.n_samples else {}),
            "coverage90": float(np.mean(p["in90"])), "mean_crps": float(np.mean(p["crps"]))}
     with open(os.path.join(out_dir, "gap.json"), "w") as f:
         json.dump(gap, f, indent=1)

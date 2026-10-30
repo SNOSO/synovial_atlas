@@ -1,0 +1,4 @@
+computed on the Mac from Alpine's inner predictions (2026-10-30): the inner_predictions.h5ad files of inner checks job 35061035, nothing trained or predicted on the Mac
+python phase1/inner_checks.py --work work/phase1 --run cvae_fixbg_d24_w256_own0.1 --x-check-only --device cpu --out results/phase1_cvae/x_check_inner_cvae_fixbg_d24_w256_own0.1
+x check on the inner donors' floor cells: x's median over c_i at most 5% in 99.4% of the 322 (pool, antibody) pairs (pass: at least 90%: passes); over pairs, median 0.4%, 90th percentile 2.3%; unique donors per pair 2 to 8 (median 4), floor cells 314 to 45,541
+wrote results/phase1_cvae/x_check_inner_cvae_fixbg_d24_w256_own0.1

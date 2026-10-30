@@ -15,12 +15,14 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `lambda_fixbg/` | the λ choice for the fixed background's chosen setting (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/lambda_fixbg` |
 | `depth_test/` | the direct test of the depth factor: per held out antibody and pool, the Spearman between four depth factors built without it and its count in its floor cells (`heldout_scores.csv`, `summary.json`); the 60% floor rule across folds and the sources of the depth factor's variation across folds | `phase1/depth_heldout_test.py`, `phase1/floor_rule_checks.py` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
-| `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here | `phase1/inner_checks.py --run <run>` |
+| `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here. From 2026-10-30 also the x check on their floor cells (`x_check_inner.csv`) and the donor checks, measured and on the model's own counts (`donors_inner.csv`) | `phase1/inner_checks.py --run <run>` |
+| `x_check_inner_<run>/` | the x check on the run's inner donors' floor cells (`x_check_inner.csv`), computed apart from its inner checks job from the inner predictions that job wrote, with `log.txt` saying where it was computed | `phase1/inner_checks.py --run <run> --x-check-only --out ...` |
 | `goal3_<run>/` | goal 3 on the held out donors as written: 90% count coverage per pair and overall, split by expressed and unexpressed pairs, PIT flatness within each type, and coverage by randomized PIT beside it as information (`calibration_heldout.csv`, `pit_flatness_by_type.csv`, `summary.json`) | `phase1/goal3_report.py --run <run>` |
 | `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e500 --add-run <run> --out ...` (500 epoch caps) |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
+| `compare_inner_thin_<slide>/` | the same against `inner_e500`'s runs thinned to the same slide (added on 2026-10-29) | `phase1/evaluate.py --run inner_e500_thin_<slide> --add-run <run>_thin_<slide> --out ...` |
 
 On Alpine the scripts write into this folder of the code checkout
 (`/projects/$USER/synovial_atlas/results/phase1_cvae/`); copy it from there into this one to keep it.
@@ -444,4 +446,45 @@ On Alpine the scripts write into this folder of the code checkout
   the repo root's `logs/`, ignored by git). All ran from commit f2ab4d2, and none shows an error. GPU use, sampled
   every 5 seconds: the five-fold jobs on the new loader kept their A100 at a mean 73% (the check run) and 81% to 93%
   (the λ sweep), using at most 14.5 GB of its memory, against 10% to 18% and 2.4 GB for the extension's single folds
-  on the old loader; the inner checks used theirs at 0% to 2% (at most 4.0 GB) for 3 to 4 minutes.
+  on the old loader; the inner checks used theirs at 0% to 2% (at most 4.0 GB) for 2.6 to 4.3 minutes.
+- 2026-10-29, recorded before any thinned result: stage B's test, and with it stage A's stress test, thins totalVI
+  from both of stage A's baselines and reports both comparisons. Phase 1's models (run `thin_<slide>`) stopped on a
+  random 10% of training cells, every fold at its 100 epoch caps; `inner_e500`'s (run `inner_e500_thin_<slide>`,
+  `train_fold.py --ref-model-from donor_k5_inner_e500 --query-epochs 500`) stopped on the inner validation donors as
+  the model does. `train_fold.py` reuses each fold's `model_ref`, which it has saved in every fold it trained since
+  its first version (01fb7d3), and redoes only the query mapping, so `--query-epochs 500` matches `inner_e500`'s own
+  query cap. Its thinning is the same code as `train_cvae.py`'s with the same seed (0 + 1,000 × fold), and on the Mac
+  the two scripts' held out matrices are identical in every fold (cells, order and counts), so all three runs thin the
+  same counts. Before any submission, three checks of `inner_e500` on Alpine: a `model_ref` in each fold, scvi-tools
+  1.4.1 in its logs, and its reference and query epochs under the 500 caps. The commands, written out in full, are in
+  the main README; the stress test and the scores stay held until the checks are done and the submission is confirmed.
+- 2026-10-30, λ = 0.1's inner predictions and the x check on its inner donors. The five fold folders of
+  `cvae_fixbg_d24_w256_own0.1` came back from Alpine to the repo root; their new `inner.json` and
+  `inner_predictions.h5ad` (written by 35061035) were moved into `work/phase1/donor_k5_cvae_fixbg_d24_w256_own0.1/`,
+  and the other 25 files, each SHA-256 identical to its copy there, to `work/_superseded/fold_copy_20261030/`
+  (`work/_superseded/move_log.csv`). Each `inner.json` is identical to its fold's entry in
+  `inner_cvae_fixbg_d24_w256_own0.1/inner_summary.json`, and each `inner_predictions.h5ad` holds its fold's inner split
+  cells in order and reproduces the recorded coverage. The x check on the inner donors' floor cells, computed on the
+  Mac from Alpine's inner predictions (nothing trained or predicted there; `inner_checks.py --x-check-only`,
+  `x_check_inner_cvae_fixbg_d24_w256_own0.1/`), passes: x's median over c_i is at most 5% in 320 of the 322 pairs
+  (99.4%), median 0.4%, 90th percentile 2.3%. The two over 5% are CD195 (5.6%) and CD56 (5.2%) in pool 6, whose floor
+  cells come from its two inner donors, 300-0416 and 300-0507, each inner in two folds (as are 300-0529 in pool 7 and
+  301-1469 in pool 1; a cell inner in two folds counts once per fold, a donor once). Unique donors per pair, by pool 1
+  to 7: 6, 4, 3, 3, 6, 2 and 8 (300-0464 has floor cells in pools 1 and 2); floor cells per pair 314 to 45,541. The
+  floor types are each fold's training cells' from the Mac's `cvae_folds_donor_k5/`, whose backgrounds equal, rounded to
+  float32, the ones Alpine's models trained with in all 1,610 fold, pool and antibody values. Beside the held out
+  version (99.1%): the same pass or fail in 321 of the 322 pairs, and a Spearman of 0.895 between the two versions' pair
+  medians; CD56 in pool 2 is 5.1% held out and 4.6% inner. The held out x check computed the same way on the Mac from
+  Alpine's predictions matches Alpine's recorded values in all 322 pairs.
+- 2026-10-30, the calibration fix, recorded in the main README before any run: the combined term, ℓ_c bg + ℓ_c^βᵢ γₛ x
+  (an exponent on the depth factor per protein, and a scale per training sample with log γₛ ~ N(0, τ²), τ learned;
+  a new sample's γ integrated over N(0, τ²), drawn once per prior draw for the predictive counts and integrated inside
+  each draw for the scores by adaptive Gauss–Hermite; x itself unchanged); its pass line on the inner donors, seven
+  items with the inner x check above as item 6, and the readouts reported beside it, βᵢ's reading among them; and the
+  d and λ rule (d 20, d 24 and d 32 at width 256 and λ = 0.1, the rule of 2026-10-21 unchanged, no extension beyond
+  d 32; if the chosen setting's share of negative own gene slopes reaches 5%, λ = 0, 1 and 10 at its d under the λ
+  rule as written, and otherwise λ = 0 is not retested). The code (`synatlas/cvae.py`, `train_cvae.py --sample-term`,
+  the null and the donor checks in `inner_checks.py`), step 0 (`phase1/depth_reliability.py`,
+  `slurm/depth_reliability.sbatch`) and the Mac debugging scripts the record cites (`phase1/calibration_probe.py`,
+  `phase1/depth_draw_check.py`, `phase1/scale_repeat.py`, `phase1/z_donor_check.py`) are committed with it; nothing is
+  submitted until the γ integration is reviewed.
