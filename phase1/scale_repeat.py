@@ -9,6 +9,8 @@ Each draw set has its own prior draws and NB counts (not cvae.predict's), and is
 with 1 for every type, from each fold's model.pt as phase1/calibration_probe.py does. The pass line (inner donors, all
 folds): at most 10 expressed pairs under 85% by interval, at most 5 over 95%, at least 194 of the 198 unexpressed pairs
 inside by randomized PIT, and 90% coverage within 85% to 95% in every fold; "expressed" is the inner checks' flag.
+With the per sample term (the combined term, 2026-10-30) each set also draws one log gamma per prior draw, its own,
+shared by the cell's proteins and by the two factors.
 """
 import argparse
 import glob
@@ -47,17 +49,19 @@ def run_fold(args, k, scales):
     rows = []
     for d in range(args.sets):
         gen = torch.Generator().manual_seed(seed + 100 + d)
+        gen_g = torch.Generator().manual_seed(seed + 200 + d)                    # the set's gamma draws (per sample term)
         rng = {name: np.random.default_rng([seed, 5000 + 10 * d + i]) for i, name in enumerate(("given", "one"))}
         with torch.no_grad():
             for b in cvae.batches(va_idx, 1024):
                 u, ab, el, pl = data.get(b)
                 mu_p, ls_p = model.prior(model.summary(u))
                 eps = torch.randn((args.s_pred,) + tuple(mu_p.shape), generator=gen)
+                lg = model.tau() * torch.randn((args.s_pred, len(b)), generator=gen_g) if model.n_samples else None
                 obs = ab.numpy().astype(np.float64)
                 f = torch.as_tensor([scales.get(t, 1.0) for t in ct[b]], dtype=mu_p.dtype)[:, None]
                 for name, factor in (("given", f), ("one", torch.ones_like(f))):
                     x = model.decode(mu_p + factor * torch.exp(ls_p) * eps)
-                    i90, pit = checks(nb_counts((el[None, :, None] * (model.bg(pl)[None] + x)).numpy(), theta, rng[name]), obs, rng[name])
+                    i90, pit = checks(nb_counts(model.mean(x, el, pl, lg).numpy(), theta, rng[name]), obs, rng[name])
                     for t in np.unique(ct[b]):
                         m = ct[b] == t
                         rows.append(pd.DataFrame({"fold": k, "set": d, "factors": name, "cell_type": t, "protein": proteins,

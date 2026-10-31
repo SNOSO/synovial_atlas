@@ -728,6 +728,127 @@ def test_fit_with_the_combined_term_recovers_sample_scales():
         cvae.fit(model, data, val, train, max_epochs=1, log=lambda *_: None)
 
 
+def test_draw_log_gamma_one_per_sample_and_simulate_uses_it():
+    """One log gamma per group, shared by its cells, with spread tau and a seed of its own; zeros without the term;
+    simulate's gammas are the helper's on seed + 1."""
+    import scipy.sparse as sp
+    groups = np.repeat([f"s{k}" for k in range(400)], 3)[np.random.default_rng(0).permutation(1200)]
+    plain = cvae.CVAE(6, 3, 1, d=2, width=8, dec_width=4, fixed_bg=True)
+    assert not cvae.draw_log_gamma(plain, groups, seed=3).any()
+    m = cvae.CVAE(6, 3, 1, d=2, width=8, dec_width=4, fixed_bg=True, n_samples=2)
+    with torch.no_grad():
+        m.log_tau.fill_(math.log(0.4))
+    lg = cvae.draw_log_gamma(m, groups, seed=3)
+    per = pd.Series(lg).groupby(groups)
+    assert (per.nunique() == 1).all() and per.first().nunique() == 400 and abs(per.first().std() - 0.4) < 0.05
+    assert np.array_equal(lg, cvae.draw_log_gamma(m, groups, seed=3)) and not np.array_equal(lg, cvae.draw_log_gamma(m, groups, seed=4))
+    rng = np.random.default_rng(1)
+    data = cvae.Data(sp.csr_matrix(rng.poisson(2, (1200, 6)).astype(np.float32)), np.zeros((1200, 3)), np.ones(1200),
+                     np.zeros(1200, dtype=int), torch.device("cpu"))
+    assert np.array_equal(cvae.simulate(m, data, np.arange(1200), groups, seed=8)[1], cvae.draw_log_gamma(m, groups, seed=9))
+
+
+def test_pass_items_counts_the_combined_terms_items_1_to_4():
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import inner_checks as I
+    e = np.r_[np.ones(78, bool), np.zeros(198, bool)]
+    cov = np.r_[np.full(68, 0.9), np.full(10, 0.80), np.full(198, 0.97)]           # 10 expressed under 85%, none over 95%
+    pit_ok = np.r_[np.ones(78, bool), np.ones(194, bool), np.zeros(4, bool)]       # 194 of 198 unexpressed inside by PIT
+    cal = pd.DataFrame({"expressed_in_type": e, "coverage90": cov, "pass_pit": pit_ok})
+    r = I.pass_items(cal, [0.85, 0.90, 0.95, 0.93, 0.88])                        # the bounds themselves are inside
+    assert (r["expressed_below_85"], r["expressed_above_95"], r["unexpressed_inside_by_pit"]) == (10, 0, 194)
+    assert r["items_1_to_4"] and (r["expressed_pairs"], r["unexpressed_pairs"]) == (78, 198)
+    cal.loc[67, "coverage90"] = 0.84                                               # an 11th expressed pair under 85%
+    assert not I.pass_items(cal, [0.9] * 5)["item1"]
+    cal.loc[67, "coverage90"] = 0.96                                               # instead the 1st over 95%
+    r = I.pass_items(cal, [0.9] * 5)
+    assert r["item1"] and r["item2"] and r["expressed_above_95"] == 1
+    cal.loc[60:65, "coverage90"] = 0.99                                            # 7 over 95%
+    assert not I.pass_items(cal, [0.9] * 5)["item2"]
+    cal.loc[60:65, "coverage90"] = 0.9
+    cal.loc[100, "pass_pit"] = False                                               # 193 inside by PIT
+    assert not I.pass_items(cal, [0.9] * 5)["item3"]
+    cal.loc[100, "pass_pit"] = True
+    assert not I.pass_items(cal, [0.9, 0.9, 0.951, 0.9, 0.9])["item4"] and I.pass_items(cal, [0.9] * 5)["items_1_to_4"]
+
+
+def test_ell_trend_splits_within_and_between_donors():
+    """Extremes that follow the donor's depth read as between donors, those that follow a cell's depth within its donor
+    as within; donors with under 20 cells of the type are left out."""
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import inner_checks as I
+    rng = np.random.default_rng(0)
+    donors, n = 12, 60
+    d = rng.normal(0, 0.5, donors)                                                 # donors' log depth
+    rows = []
+    for t in ("T", "B"):
+        for j in range(donors):
+            e = rng.normal(0, 0.2, n)                                              # cells' depth within the donor
+            drive = d[j] if t == "T" else 3 * e                                    # T: the donor; B: the cell
+            ph, pl = 0.3 / (1 + np.exp(4 * drive)), 0.3 / (1 + np.exp(-4 * drive))
+            for c in range(n):
+                u = rng.random(10)
+                rows.append((t, f"d{j}", d[j] + e[c], np.r_[np.where(u < ph[c] if t == "B" else u < ph, 0.97,
+                                                                      np.where(u > 1 - (pl[c] if t == "B" else pl), 0.03, 0.5)),
+                                                             rng.random(2)]))
+    rows += [("T", "few", 0.0, np.r_[np.full(10, 0.97), rng.random(2)])] * 10      # a donor with 10 cells of T
+    ct, donor = np.array([r[0] for r in rows]), np.array([r[1] for r in rows])
+    log_ell, pit = np.array([r[2] for r in rows]), np.array([r[3] for r in rows])
+    prots = [f"P{k}" for k in range(12)]
+    expressed = pd.DataFrame([[k < 10 for k in range(12)]] * 2, index=["B", "T"], columns=prots)
+    t = I.ell_trend(pit, ct, donor, log_ell, prots, expressed).set_index("cell_type")
+    assert t.loc["T", "donors"] == 12 and t.loc["T", "cells"] == 12 * n
+    assert t.loc["T", "between_donors"] < -0.8 and abs(t.loc["T", "within_donors"]) < 0.1 and t.loc["T", "total"] < -0.3
+    assert t.loc["B", "within_donors"] < -0.3
+    assert 0.6 < t.loc["T", "log_ell_variance_between_donors"] < 1
+
+
+def test_pool_background_protein_part_is_the_models_mean():
+    """The protein part of the expected count per unit depth: x without the per sample term, and with it the mean over a
+    new sample's gamma of the model's protein term, l^(beta_i - 1) E[gamma] x."""
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import pool_background as PB
+    rng = np.random.default_rng(3)
+    n, p = 20, 4
+    x, ell = rng.uniform(0, 20, (n, p)), np.exp(rng.normal(0, 0.4, n))
+    plain = cvae.CVAE(6, p, 1, d=2, width=8, dec_width=4, bg_init=np.full((1, p), 2.0), fixed_bg=True)
+    assert np.array_equal(PB.protein_part(plain, x, ell), x)
+    m = cvae.CVAE(6, p, 1, d=2, width=8, dec_width=4, bg_init=np.full((1, p), 2.0), fixed_bg=True, n_samples=3)
+    with torch.no_grad():
+        m.ell_exponent.copy_(torch.tensor([0.6, 1.0, 1.2, 0.8]))
+        m.log_tau.fill_(math.log(0.3))
+    part = PB.protein_part(m, x, ell)
+    beta = np.array([0.6, 1.0, 1.2, 0.8])
+    assert np.allclose(part, ell[:, None] ** (beta - 1) * np.exp(0.3 ** 2 / 2) * x)
+    G = torch.randn((100000, n), generator=torch.Generator().manual_seed(0), dtype=torch.float64) * 0.3
+    with torch.no_grad():
+        mean = m.mean(torch.tensor(x), torch.tensor(ell), torch.zeros(n, dtype=torch.long), G).mean(0).numpy()
+    assert np.allclose(mean / ell[:, None] - 2.0, part, rtol=5e-3)
+
+
+def test_beta_reading_weights_types_by_cells_and_reads_the_ranges():
+    sys.path.insert(0, os.path.join(ROOT, "phase1"))
+    import beta_reading as BR
+    rel = pd.DataFrame({"fold": [0, 0, 1, 1], "cell_type": ["T", "B", "T", "B"], "training_cells": [3000, 1000, 3000, 1000],
+                        "r_full_within_donors": [0.80, 0.60, 0.82, 0.62],
+                        "r_full_within_donors_min_over_splits": [0.78, 0.58, 0.80, 0.60],
+                        "r_full_within_donors_max_over_splits": [0.81, 0.61, 0.84, 0.64]})
+    prots = ["A", "B", "C", "D", "E"]
+    expressed = pd.DataFrame([[True, True, True, True, True], [False, False, False, False, True]], index=["T", "B"],
+                             columns=prots)
+    rp = BR.protein_reliability(rel, expressed, prots).set_index(["fold", "protein"])
+    assert rp.loc[(0, "A"), "reliability"] == pytest.approx(0.80) and rp.loc[(0, "A"), "types"] == "T"
+    assert rp.loc[(0, "E"), "reliability"] == pytest.approx((3000 * 0.80 + 1000 * 0.60) / 4000)     # weighted by cells
+    betas = pd.DataFrame({"A": [0.79, 0.83], "B": [0.50, 0.55], "C": [0.90, 0.97], "D": [1.10, 1.20], "E": [0.70, 0.76]},
+                         index=[0, 1])
+    t = BR.beta_table(betas, BR.protein_reliability(rel, expressed, prots)).set_index("protein")
+    assert t.loc["A", "reading"] == BR.READINGS[0] and t.loc["B", "reading"] == BR.READINGS[1]
+    assert t.loc["C", "reading"] == BR.READINGS[2] and t.loc["D", "reading"] == BR.READINGS[3]
+    assert t.loc["E", "reading"] == BR.READINGS[0]                     # 0.70 to 0.76 against 0.73 to 0.79
+    assert t.loc["A", "reliability_lo"] == pytest.approx(0.78) and t.loc["A", "reliability_hi"] == pytest.approx(0.84)
+    assert BR.reading(np.nan, 1.0, 0.7, 0.8) == "not read"
+
+
 def test_donor_checks_count_one_sided_donors():
     sys.path.insert(0, os.path.join(ROOT, "phase1"))
     import inner_checks as I

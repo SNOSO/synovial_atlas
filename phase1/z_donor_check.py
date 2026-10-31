@@ -9,7 +9,10 @@ with a per sample term, and to be rerun after it.
 Per fold, from the fold's model.pt, for the fold's inner validation cells and a seeded sample of its training cells: the
 prior's mean m_p (RNA alone) and the helper's mean m_q (RNA and the cell's ADT, log1p(a / l_c), as in training), and as a
 null the helper's mean on the model's own counts in place of the measured ones (one prior draw per cell, decoded, counts
-NB(l_c (bg + x), theta)), which carry no donor effect beyond the RNA's. Prints:
+NB(l_c (bg + x), theta)), which carry no donor effect beyond the RNA's. With the per sample term (the combined term,
+2026-10-30) the null's counts are NB(l_c bg + l_c^beta gamma x, theta), with one log gamma per inner validation sample
+drawn from N(0, tau^2) and shared by its cells, and each training sample's own fitted gamma, so the null carries the
+sample effect the model itself has. Prints:
   - per cell type, the share of z's total variance (the dimensions' variances summed) that lies between donors, for m_p,
     m_q and the null's m_q, over cells of donors with at least --min-cells of the type; beside it, the share a random
     grouping of the same sizes would give;
@@ -71,17 +74,21 @@ def chance_share(groups):
     return (len(set(g)) - 1) / (len(g) - 1)
 
 
-def latent(model, data, idx, theta, gen, rng):
-    """m_p, m_q, the null's m_q, and the decoded x at m_p and at m_q, for the cells idx."""
+def latent(model, data, idx, theta, gen, rng, log_gamma=None):
+    """m_p, m_q, the null's m_q, and the decoded x at m_p and at m_q, for the cells idx; log_gamma, with the per sample
+    term, each cell's log gamma for the null's counts."""
     import torch
     out = {k: [] for k in ("mp", "mq", "mq_null", "xp", "xq")}
     with torch.no_grad():
+        start = 0
         for b in cvae.batches(idx, 2048):
             u, a, ell, pool = data.get(b)
             mu_p, ls_p = model.prior(model.summary(u))
             mu_q, _ = model.posterior(u, torch.log1p(a / ell[:, None]))
             z1 = mu_p + torch.exp(ls_p) * torch.randn(tuple(mu_p.shape), generator=gen)
-            mean = (ell[:, None] * (model.bg(pool) + model.decode(z1))).numpy().astype(np.float64)
+            g = None if log_gamma is None else torch.from_numpy(np.ascontiguousarray(log_gamma[start:start + len(b)]))
+            start += len(b)
+            mean = model.mean(model.decode(z1), ell, pool, g).numpy().astype(np.float64)
             a1 = rng.negative_binomial(theta[None] * np.ones_like(mean), theta[None] / (theta[None] + mean)).astype(np.float32)
             mu_q1, _ = model.posterior(u, torch.log1p(torch.from_numpy(a1) / ell[:, None]))
             for k, v in (("mp", mu_p), ("mq", mu_q), ("mq_null", mu_q1), ("xp", model.decode(mu_p)), ("xq", model.decode(mu_q))):
@@ -618,7 +625,13 @@ def main():
         groups = {"inner validation cells": np.flatnonzero(va), "training cells (sample)": tr_idx}
         theta = model.theta().detach().numpy().astype(np.float64)
         gen = torch.Generator().manual_seed(seed + 61)
-        lat = {name: latent(model, data, idx, theta, gen, rng) for name, idx in groups.items()}
+        lg = {}
+        if model.n_samples:              # the per sample term: a new sample draws one log gamma, a training one keeps its own
+            sample_all = a.obs["sample"].astype(str).to_numpy()
+            lg["inner validation cells"] = cvae.draw_log_gamma(model, sample_all[groups["inner validation cells"]], seed + 62)
+            fitted = pd.Series(model.log_gamma.detach().numpy(), index=ck["samples"])
+            lg["training cells (sample)"] = fitted.reindex(sample_all[tr_idx]).to_numpy(dtype=np.float32)
+        lat = {name: latent(model, data, idx, theta, gen, rng, lg.get(name)) for name, idx in groups.items()}
         for name in ("inner validation cells", "training cells (sample)"):
             idx = groups[name]
             ct, dn = ct_all[idx], donor_all[idx]

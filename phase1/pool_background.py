@@ -20,9 +20,12 @@ average sample value, against that plus the variance of samples around their poo
 
 The model check uses the held out donors of each fold of --run: for every cell, the model's expected count per unit
 depth is its fold's learned background for the cell's pool plus the protein value it reads from the cell's RNA (the
-median of the prior draws, obsm cvae of predictions.h5ad), averaged over the same cells as the data. The starting
-backgrounds (cvae_bg_init.csv) and the learned ones (softplus(bg_raw), averaged over folds on the log scale) are
-written too, with the split of the expected value in the held out floor cells into background and protein value.
+median of the prior draws, obsm cvae of predictions.h5ad), averaged over the same cells as the data. With the per
+sample term (the combined term, 2026-10-30) the protein part of a held out cell's expected count per unit depth is
+l_c^(beta_i - 1) E[gamma] x, where E[gamma] = exp(tau^2 / 2) for a sample the model did not train on; x itself, and with
+it the x check, is unchanged. The starting backgrounds (cvae_bg_init.csv) and the learned ones (softplus(bg_raw), averaged
+over folds on the log scale) are written too, with the split of the expected value in the held out floor cells into
+background and protein part.
 
 The x check (recorded on 2026-10-22, before the rerun with the fixed background): per pool and antibody, the median
 over the held out floor cells of x / c_i, each cell with its fold's c_i (model.pt's x_scale), is at most 5%, in at
@@ -115,6 +118,18 @@ def heading(fig, x, letter, title, sub, y=0.905):
     fig.text(x, y - 0.03, sub, fontsize=9, color=INK2, va="top", linespacing=1.4)
 
 
+def protein_part(model, x, ell):
+    """The protein part of held out cells' expected count per unit depth (x: cells by proteins, ell: the cells' depth
+    factors): x itself, or with the per sample term l^(beta_i - 1) E[gamma] x, where E[gamma] = exp(tau^2 / 2) for a
+    sample the model did not train on."""
+    if not model.n_samples:
+        return x
+    import torch
+    with torch.no_grad():
+        beta, tau = model.ell_exponent.numpy().astype(np.float64), float(model.tau())
+    return np.exp((beta[None, :] - 1) * np.log(np.asarray(ell, dtype=np.float64))[:, None] + tau ** 2 / 2) * x
+
+
 def deviation(m):
     """log2 of each pool's value against the antibody's average over pools (the mean of the log2 values)."""
     lg = np.log2(m)
@@ -194,7 +209,7 @@ def main():
     start = start.loc[pools, prots].to_numpy()
     y_model, ell0, bg0 = y.copy(), ell, start
     pos = pd.Series(np.arange(len(names)), index=names)
-    expected, bg_cell, x_cell, xu_cell, in90, pit = (np.full(A.shape, np.nan) for _ in range(6))
+    expected, bg_cell, x_cell, part_cell, xu_cell, in90, pit = (np.full(A.shape, np.nan) for _ in range(7))
     held = np.zeros(len(names), dtype=bool)
     logs, steps, by_fold, units = [], [], [], []
     models = sorted(glob.glob(os.path.join(args.work, f"{args.scheme}_{args.run}", "fold*", "model.pt")))
@@ -213,7 +228,8 @@ def main():
             if f == models[0]:
                 ell0, bg0 = ell_k, bg
         bg_cell[i], x_cell[i] = bg[pi[i]], p.obsm["cvae"][prots].to_numpy(np.float64)
-        expected[i] = bg_cell[i] + x_cell[i]
+        part_cell[i] = protein_part(model, x_cell[i], (ell_k if model.fixed_bg else ell)[i])
+        expected[i] = bg_cell[i] + part_cell[i]
         units.append(model.x_scale.numpy().astype(np.float64))         # the fold's c_i
         xu_cell[i] = x_cell[i] / units[-1][None, :]
         in90[i], pit[i] = p.obsm["cvae_in90"][prots].to_numpy(np.float64), p.obsm["cvae_pit"][prots].to_numpy(np.float64)
@@ -253,6 +269,7 @@ def main():
     data_held = table(held, y_model)[2]
     model_mean = table(held, expected)[2]
     bg_held, x_median, x_mean = per_pair(bg_cell, np.mean), per_pair(x_cell, np.median), per_pair(x_cell, np.mean)
+    part_mean = per_pair(part_cell, np.mean)                            # x_mean itself without the per sample term
     donor = a.obs["donor"].astype(str).to_numpy()                       # the x check's rule, shared with inner_checks.py
     xu_median = I.x_check(xu_cell[held], floor[held], pool[held], donor[held], pools, prots).median_x_over_unit.to_numpy()
     xu_median = xu_median.reshape(len(pools), len(prots))
@@ -370,11 +387,11 @@ def main():
               f"value's median is {np.median(x_median[zero] / data_held[zero]):.2f} of the floor mean (median over "
               f"pairs; {x_median[zero].min():.2f} to {x_median[zero].max():.2f} per unit depth, against floor means "
               f"{data_held[zero].min():.2f} to {data_held[zero].max():.2f}) and carries "
-              f"{np.median(x_mean[zero] / model_mean[zero]):.0%} of the expected value; in the other pairs "
-              f"{np.median(x_median[rest] / data_held[rest]):.2f} and {np.median(x_mean[rest] / model_mean[rest]):.0%}")
+              f"{np.median(part_mean[zero] / model_mean[zero]):.0%} of the expected value; in the other pairs "
+              f"{np.median(x_median[rest] / data_held[rest]):.2f} and {np.median(part_mean[rest] / model_mean[rest]):.0%}")
     print(f"all pairs: in the held out floor cells the protein value's median is "
           f"{np.median(x_median / data_held):.2f} of the floor mean (median over pairs) and carries "
-          f"{np.median(x_mean / model_mean):.0%} of the expected value")
+          f"{np.median(part_mean / model_mean):.0%} of the expected value")
 
     # the figure
     fig = plt.figure(figsize=(15.5, 11), facecolor="white")

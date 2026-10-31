@@ -17,7 +17,9 @@ reliability r and log l_c's variance V of phase1/depth_reliability.py (reliabili
   - each also as spread only: m = log l_c, the same s, which widens without moving the center.
 Reports, per variant: the pairs below 85%, inside and above 95% by interval, expressed and not; the pairs inside by
 randomized PIT; overall 90% coverage per fold; for the expressed pairs below 85% now, each one's coverage and the
-median width of its intervals against now's, with its protein's theta.
+median width of its intervals against now's, with its protein's theta. With the per sample term (the combined term,
+2026-10-30) now's mean is l_c bg + l_c^beta gamma x, with one log gamma per prior draw, cvae.predict's draws, and a
+variant's protein term l_s^beta gamma x on the same gamma.
 """
 import argparse
 import json
@@ -95,6 +97,8 @@ def main():
         c_type = pd.Series(log_ell[tr]).groupby([pool_name[tr], ct[tr]]).mean()
         theta = model.theta().detach().numpy()                     # float32, as predict
         gen = torch.Generator().manual_seed(seed)                 # cvae.predict's prior draws
+        gen_g = torch.Generator().manual_seed(seed + 11)          # cvae.predict's gamma draws (per sample term)
+        beta = model.ell_exponent.detach().numpy().astype(np.float64) if model.n_samples else None
         rng_now = np.random.default_rng(seed)                     # cvae.predict's counts and PIT
         rng_var = {v: np.random.default_rng([seed, 1000 + i]) for i, v in enumerate(VARIANTS[1:])}
         rng_depth = np.random.default_rng([seed, 2000 + k])
@@ -105,7 +109,8 @@ def main():
                 mu_p, ls_p = model.prior(model.summary(u))
                 eps = torch.randn((args.s_pred,) + tuple(mu_p.shape), generator=gen)
                 x_t = model.decode(mu_p + torch.exp(ls_p) * eps)                                 # S x n x p
-                now = (el[None, :, None] * (model.bg(pl)[None] + x_t)).numpy()                   # float32, as predict
+                lg = model.tau() * torch.randn((args.s_pred, len(b)), generator=gen_g) if model.n_samples else None
+                now = model.mean(x_t, el, pl, lg).numpy()                                      # float32, as predict
                 x = x_t.numpy().astype(np.float64)
                 bg = model.bg(pl).numpy().astype(np.float64)                                     # n x p
                 obs = ab.numpy().astype(np.float64)
@@ -124,7 +129,9 @@ def main():
                                   "pool and type": (cpt + r_t * (le - cpt), np.sqrt(r_t * (1 - r_t) * v_t)),
                                   "pool and type, spread only": (le, np.sqrt(r_t * (1 - r_t) * v_t))}.items():
                     ell_s = np.exp(m[None, :] + s[None, :] * xi)                                 # S x n
-                    means[v] = ell_b[None, :, None] * bg[None] + ell_s[:, :, None] * x
+                    prot = (ell_s[:, :, None] * x if beta is None else
+                            np.exp(beta[None, None] * np.log(ell_s)[:, :, None] + lg.numpy().astype(np.float64)[:, :, None]) * x)
+                    means[v] = ell_b[None, :, None] * bg[None] + prot
                 for v in VARIANTS:
                     i90, w, pit = counts_and_checks(means[v], theta, obs, rng_now if v == "now" else rng_var[v])
                     out[v]["in90"].append(i90), out[v]["width"].append(w), out[v]["pit"].append(pit)

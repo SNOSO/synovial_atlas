@@ -14,6 +14,9 @@ Per inner validation cell, the prior's S draws (cvae.predict's generator and ord
   - C' (phase1/depth_draw_check.py): the protein term's depth drawn around the cell's pool and type mean, with the
     depth reliability of phase1/depth_reliability.py, shift and spread, and spread only;
   - E: the prior's SD times k, z = mu + k sd eps on the same eps as now, for each k in --scales.
+With the per sample term (the combined term, 2026-10-30) the predictive counts of now, C' and E take one log gamma per
+prior draw, cvae.predict's draws, so now still reproduces the inner checks; the model's own counts take one log gamma per
+sample, shared by its cells (cvae.draw_log_gamma); and C''s drawn depth enters the protein term as l^beta gamma.
 Each fold writes cells.npz (per cell: row, fold, the checks of now, C' and the null) and e_grid.csv (per k, cell type
 and protein: cells, inside the 90% interval, randomized PIT inside 0.05 to 0.95). --combine pools the folds and
 prints: now against the inner checks; C' on the inner checks' 30 expressed pairs under 85% (the same basis for every
@@ -90,6 +93,9 @@ def run_fold(args, k):
     gen = torch.Generator().manual_seed(seed)                                # cvae.predict's prior draws
     rng_now = np.random.default_rng(seed)                                    # cvae.predict's counts and PIT
     gen_null = torch.Generator().manual_seed(seed + 31)
+    gen_g = torch.Generator().manual_seed(seed + 11)                         # cvae.predict's gamma draws (per sample term)
+    lg_null = cvae.draw_log_gamma(model, a.obs["sample"].astype(str).to_numpy()[va_idx], seed + 33)
+    beta = model.ell_exponent.detach().numpy().astype(np.float64) if model.n_samples else None
     rng_null = np.random.default_rng([seed, 3000 + k])
     rng_c = {v: np.random.default_rng([seed, 1002 + i]) for i, v in enumerate(CPRIME)}            # as depth_draw_check.py
     rng_depth = np.random.default_rng([seed, 2000 + k])
@@ -97,6 +103,7 @@ def run_fold(args, k):
     keep = {key: [] for key in ["in90_now", "pit_now", "pit_null"] + [f"{p}_{v}" for v in CPRIME for p in ("in90", "pit")]}
     e_rows = []
     with torch.no_grad():
+        start = 0
         for b in cvae.batches(va_idx, 1024):
             u, ab, el, pl = data.get(b)
             mu_p, ls_p = model.prior(model.summary(u))
@@ -104,12 +111,15 @@ def run_fold(args, k):
             eps = torch.randn((args.s_pred,) + tuple(mu_p.shape), generator=gen)
             x_t = model.decode(mu_p + sd_p * eps)
             obs = ab.numpy().astype(np.float64)
-            cnt = nb_counts((el[None, :, None] * (model.bg(pl)[None] + x_t)).numpy(), theta, rng_now)
+            lg = model.tau() * torch.randn((args.s_pred, len(b)), generator=gen_g) if model.n_samples else None
+            cnt = nb_counts(model.mean(x_t, el, pl, lg).numpy(), theta, rng_now)
             i90, pit = checks(cnt, obs, rng_now)
             keep["in90_now"].append(i90), keep["pit_now"].append(pit.astype(np.float32))
             # the model's own counts: one more prior draw per cell, its PITs against now's predictive counts
             z1 = mu_p + sd_p * torch.randn(tuple(mu_p.shape), generator=gen_null)
-            a1 = nb_counts((el[:, None] * (model.bg(pl) + model.decode(z1))).numpy()[None], theta, rng_null)[0]
+            g1 = torch.from_numpy(lg_null[start:start + len(b)]) if model.n_samples else None
+            start += len(b)
+            a1 = nb_counts(model.mean(model.decode(z1), el, pl, g1).numpy()[None], theta, rng_null)[0]
             below, equal = (cnt < a1[None]).sum(0), (cnt == a1[None]).sum(0)
             keep["pit_null"].append(((below + rng_null.random(a1.shape) * equal) / args.s_pred).astype(np.float32))
             # C': the protein term's depth drawn around the pool and type mean
@@ -124,14 +134,14 @@ def run_fold(args, k):
             xi = rng_depth.standard_normal((args.s_pred, len(b)))
             for v, m in zip(CPRIME, (cpt + r_t * (le - cpt), le)):
                 ell_s = np.exp(m[None, :] + s[None, :] * xi)
-                i90c, pitc = checks(nb_counts(np.exp(le)[None, :, None] * bg[None] + ell_s[:, :, None] * x, theta, rng_c[v]),
-                                    obs, rng_c[v])
+                prot = (ell_s[:, :, None] * x if beta is None else
+                        np.exp(beta[None, None] * np.log(ell_s)[:, :, None] + lg.numpy().astype(np.float64)[:, :, None]) * x)
+                i90c, pitc = checks(nb_counts(np.exp(le)[None, :, None] * bg[None] + prot, theta, rng_c[v]), obs, rng_c[v])
                 keep[f"in90_{v}"].append(i90c), keep[f"pit_{v}"].append(pitc.astype(np.float32))
             # E: the prior's SD times k, on the same draws
             for sc in args.scales:
                 xk = model.decode(mu_p + sc * sd_p * eps)
-                i90e, pite = checks(nb_counts((el[None, :, None] * (model.bg(pl)[None] + xk)).numpy(), theta, rng_e[sc]),
-                                    obs, rng_e[sc])
+                i90e, pite = checks(nb_counts(model.mean(xk, el, pl, lg).numpy(), theta, rng_e[sc]), obs, rng_e[sc])
                 types = ct[b]
                 for t in np.unique(types):
                     m = types == t

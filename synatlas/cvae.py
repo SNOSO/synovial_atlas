@@ -533,6 +533,16 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
     return {k: np.concatenate(v) for k, v in out.items() if v}
 
 
+def draw_log_gamma(model, groups, seed=0):
+    """One log gamma per group from N(0, tau^2), shared by all the group's cells (groups: a label per cell, its sample), as a
+    sample's gamma is under the per sample term; zeros without it. A generator of its own, seeded with seed."""
+    labels, which = np.unique(np.asarray(groups).astype(str), return_inverse=True)
+    if not model.n_samples:
+        return np.zeros(len(which), dtype=np.float32)
+    with torch.no_grad():
+        return (float(model.tau()) * torch.randn(len(labels), generator=torch.Generator().manual_seed(seed))).numpy()[which]
+
+
 @torch.no_grad()
 def simulate(model, data, idx, groups, seed=0, batch=1024):
     """The model's own counts for the cells idx, the null for checks on a donor's or sample's cells: one draw of z
@@ -544,10 +554,7 @@ def simulate(model, data, idx, groups, seed=0, batch=1024):
     dev = data.device
     gen = torch.Generator().manual_seed(seed)
     rng = np.random.default_rng(seed)
-    labels, which = np.unique(np.asarray(groups).astype(str), return_inverse=True)
-    lg = np.zeros(len(idx), dtype=np.float32)
-    if model.n_samples:
-        lg = (float(model.tau()) * torch.randn(len(labels), generator=torch.Generator().manual_seed(seed + 1))).numpy()[which]
+    lg = draw_log_gamma(model, groups, seed + 1)
     theta = model.theta().cpu().numpy()
     out, start = [], 0
     for b in batches(idx, batch):

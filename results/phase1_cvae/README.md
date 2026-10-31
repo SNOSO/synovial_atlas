@@ -15,7 +15,8 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `lambda_fixbg/` | the λ choice for the fixed background's chosen setting (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/lambda_fixbg` |
 | `depth_test/` | the direct test of the depth factor: per held out antibody and pool, the Spearman between four depth factors built without it and its count in its floor cells (`heldout_scores.csv`, `summary.json`); the 60% floor rule across folds and the sources of the depth factor's variation across folds | `phase1/depth_heldout_test.py`, `phase1/floor_rule_checks.py` |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
-| `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here. From 2026-10-30 also the x check on their floor cells (`x_check_inner.csv`) and the donor checks, measured and on the model's own counts (`donors_inner.csv`) | `phase1/inner_checks.py --run <run>` |
+| `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here. From 2026-10-30 also the x check on their floor cells (`x_check_inner.csv`), the donor checks, measured and on the model's own counts (`donors_inner.csv`), the ℓ trend split within and between donors (`ell_trend_inner.csv`), the combined term's pass line items 1 to 4 (`inner_summary.json`) and, as a job of its own, how often those items hold on fresh draw sets (`draw_sets_inner.csv`) | `phase1/inner_checks.py --run <run>`; `--draw-sets 5` |
+| `beta_<run>/` | a combined term run's depth exponents βᵢ read against step 0's within donor reliability (`beta_reading.csv`) | `phase1/beta_reading.py --run <run> --reliability ...` |
 | `x_check_inner_<run>/` | the x check on the run's inner donors' floor cells (`x_check_inner.csv`), computed apart from its inner checks job from the inner predictions that job wrote, with `log.txt` saying where it was computed | `phase1/inner_checks.py --run <run> --x-check-only --out ...` |
 | `goal3_<run>/` | goal 3 on the held out donors as written: 90% count coverage per pair and overall, split by expressed and unexpressed pairs, PIT flatness within each type, and coverage by randomized PIT beside it as information (`calibration_heldout.csv`, `pit_flatness_by_type.csv`, `summary.json`) | `phase1/goal3_report.py --run <run>` |
 | `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
@@ -496,3 +497,17 @@ On Alpine the scripts write into this folder of the code checkout
   sampling γ put the inner score 0.20 to 0.41 nats per cell below integrating it. The z check's 23 figures (Mac
   debugging, `phase1/z_donor_check.py` from λ = 0.1's `model.pt`) are kept out of git in
   `figures/z_check_cvae_fixbg_d24_w256_own0.1/`.
+- 2026-10-30, submitted from commit 59e4cf7 (the pack built from it after the push): step 0
+  (`slurm/depth_reliability.sbatch`) and the three combined term settings, d 20, d 24 and d 32 at width 256 and λ = 0.1
+  (`cvae_fixbg_comb_d<d>_w256_own0.1`), with their choice (`grid_comb/`); check 3 of `inner_e500` run beside them. Job
+  numbers to follow. The chosen setting's inner checks and pool background are to run from the pack of the commit that
+  adds `phase1/beta_reading.py`, which adds the readouts' code: the fresh draw sets (`inner_checks.py --draw-sets`), the
+  ℓ trend split and items 1 to 4 in every inner checks run, βᵢ's reading (`phase1/beta_reading.py`), the per sample term
+  in `pool_background.py`'s expected counts (ℓ^(βᵢ−1) E[γ] x) and in the four Mac debugging scripts (one γ per prior
+  draw in their predictive counts, `cvae.predict`'s; one per sample in their nulls, `cvae.draw_log_gamma`). Checked on
+  the Mac, as debugging: for runs without the term every output of those scripts, of `pool_background.py` and of the
+  inner checks is the same as before (the scripts on 600 of fold 0's inner cells; `pool_background.py`'s PDF apart,
+  which carries its creation date); with the term, on a 3 epoch fold 0
+  run trained from 59e4cf7's pack, the new code gives that model's held out and inner predictions, scores, null PITs and
+  inner checks files bit for bit, and `calibration_probe.py`'s now reproduces the inner checks' PITs; a draw set scored
+  at the run's own seed reproduces `calibration_inner.csv` byte for byte.
