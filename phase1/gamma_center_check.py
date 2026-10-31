@@ -10,7 +10,8 @@ its fitted tau, the inner validation donors are predicted three ways:
     as_trained   N(0, tau_k^2), the run's own new sample prior (as phase1/inner_checks.py)
     center_sd    N(m_k, s_k^2)
     center_tau   N(m_k, tau_k^2)
-everything else as the inner checks do it: the run's seed, its prior draws, gamma draws, counts and PIT tie breaks, and
+and, with --tau-scales c, N(0, (c tau_k)^2) (variants tau_x<c>, the width alone, for a centered run); everything else
+as the inner checks do it: the run's seed, its prior draws, gamma draws, counts and PIT tie breaks, and
 the null of the donor checks (the model's own counts, one log gamma per sample) drawn from the same prior. A shifted
 prior is applied to a copy of the model whose decoder unit is scaled by e^(m_k) and whose tau is set to the new SD: the
 protein part of the mean is l^beta gamma x, so gamma = e^(m_k) e^h with h ~ N(0, sd^2) is that copy's gamma, in the
@@ -80,6 +81,8 @@ def main():
     ap.add_argument("--run", required=True, help="a combined term run (train_cvae.py --sample-term)")
     ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     ap.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=list(VARIANTS))
+    ap.add_argument("--tau-scales", type=float, nargs="*", default=[], metavar="C",
+                    help="also a new sample's log gamma ~ N(0, (c tau_k)^2) for each c (variants tau_x<c>)")
     ap.add_argument("--s-pred", type=int, default=100)
     ap.add_argument("--n-iw", type=int, default=32)
     ap.add_argument("--device", default="auto")
@@ -105,11 +108,13 @@ def main():
     A = a.obsm["protein_counts"][proteins].to_numpy(dtype=np.float32)
     data = cvae.Data(X, A, ell, pool, dev)
     clr = a.obsm["protein_clr"][proteins].to_numpy().astype(np.float32)
-    T.log(f"{args.run}: folds {args.folds}, variants {args.variants}, device {dev}; batches: {data.path()}")
+    names = list(args.variants) + [f"tau_x{c:g}" for c in args.tau_scales]
+    labels = {**VARIANTS, **{f"tau_x{c:g}": f"N(0, ({c:g} tau_k)^2)" for c in args.tau_scales}}
+    T.log(f"{args.run}: folds {args.folds}, variants {names}, device {dev}; batches: {data.path()}")
 
-    got = {v: {key: [] for key in KEYS} for v in args.variants}
-    cov = {v: [] for v in args.variants}
-    scores = {v: [] for v in args.variants}
+    got = {v: {key: [] for key in KEYS} for v in names}
+    cov = {v: [] for v in names}
+    scores = {v: [] for v in names}
     priors, truth, cts, dons = [], [], [], []
     for k in args.folds:
         t0 = time.time()
@@ -120,13 +125,18 @@ def main():
         va = np.flatnonzero(inner_masks(a.obs["sample"], inner, k)[1])
         if args.max_cells and len(va) > args.max_cells:
             va = np.sort(np.random.default_rng(seed).choice(va, args.max_cells, replace=False))
-        lg = model.log_gamma.detach().cpu().numpy().astype(np.float64)
+        lg = model.sample_log_gamma().detach().cpu().numpy().astype(np.float64)      # centered with --center-gamma
         m_k, s_k, tau_k = float(lg.mean()), float(lg.std()), float(model.tau())
         priors.append({"fold": k, "training_samples": len(lg), "m": m_k, "s": s_k, "tau": tau_k,
                        "root_mean_square": float(np.sqrt((lg ** 2).mean()))})
         truth.append(clr[va]), cts.append(cell_type[va]), dons.append(donor[va])
-        for v in args.variants:
-            mv = model if v == "as_trained" else shifted(model, m_k, s_k if v == "center_sd" else tau_k)
+        for v in names:
+            if v == "as_trained":
+                mv = model
+            elif v.startswith("tau_x"):
+                mv = shifted(model, 0.0, float(v[5:]) * tau_k)
+            else:
+                mv = shifted(model, m_k, s_k if v == "center_sd" else tau_k)
             null, _ = cvae.simulate(mv, data, va, sample[va], seed=seed + 31)          # as the inner checks
             p = cvae.predict(mv, data, va, S=args.s_pred, seed=seed, n_iw=args.n_iw, null=null)
             for key in KEYS:                                                         # stored as the inner checks store them
@@ -135,12 +145,12 @@ def main():
             scores[v].append({"pred_ll": float(np.mean(p["pred_ll"])),
                               **({"iw_ll": float(np.mean(p["iw_ll"]))} if "iw_ll" in p else {})})
         T.log(f"fold {k}: {len(va):,} inner cells; m {m_k:+.3f}, s {s_k:.3f}, tau {tau_k:.3f}; 90% coverage "
-              + ", ".join(f"{v} {cov[v][-1]:.3f}" for v in args.variants) + f" ({time.time() - t0:.0f}s)")
+              + ", ".join(f"{v} {cov[v][-1]:.3f}" for v in names) + f" ({time.time() - t0:.0f}s)")
 
     ct, dn = np.concatenate(cts), np.concatenate(dons)
     expr = I.expressed_in_type(np.concatenate(truth).astype(np.float64), ct, proteins)
     rows, out = [], {"run": args.run, "folds": args.folds, "max_cells": args.max_cells, "priors": priors, "variants": {}}
-    for v in args.variants:
+    for v in names:
         arr = {key: np.concatenate(got[v][key]).astype(np.float64) for key in KEYS}
         cal = I.calibration_table(arr["pit"], arr["in90"], arr["width90"], arr["crps"], ct, proteins, expr)
         cal.to_csv(os.path.join(args.out, f"calibration_{v}.csv"), index=False)
@@ -158,7 +168,7 @@ def main():
             one = don[don[f"p_sign{s}"] < 0.01]
             dirs.update({f"one_side_p01{s}": int(len(one)), f"one_side_above{s}": int((one[f"mean_shift{s}"] > 0).sum()),
                          f"mean_of_donor_mean_shift{s}": float(don[f"mean_shift{s}"].mean())})
-        res = {"prior": VARIANTS[v], "items": items,
+        res = {"prior": labels[v], "items": items,
                "failing_by_side": {f"{f} {sd}": int(((fl.fails == f) & (fl.side == sd)).sum())
                                    for f in ("below 85%", "above 95%")
                                    for sd in ("two sided", "high only", "low only", "neither")},
@@ -169,7 +179,7 @@ def main():
                "median_width90_expressed": float(e.median_width90.median()),
                "donor_checks": {**I.donor_summary(don), **dirs}, "scores_per_fold": scores[v]}
         out["variants"][v] = res
-        rows.append({"variant": v, "prior": VARIANTS[v], **{k2: items[k2] for k2 in items},
+        rows.append({"variant": v, "prior": labels[v], **{k2: items[k2] for k2 in items},
                      "below85_two_sided": res["failing_by_side"]["below 85% two sided"],
                      "below85_high_only": res["failing_by_side"]["below 85% high only"],
                      "below85_low_only": res["failing_by_side"]["below 85% low only"],
@@ -186,7 +196,7 @@ def main():
         json.dump(out, f, indent=1)
     print(pd.DataFrame(priors).round(3).to_string(index=False))
     print(t.drop(columns=["prior"]).T.to_string())
-    for v in args.variants:
+    for v in names:
         print(f"{v}: failing expressed pairs by type {out['variants'][v]['failing_by_type']}")
     print(f"wrote {args.out}")
 

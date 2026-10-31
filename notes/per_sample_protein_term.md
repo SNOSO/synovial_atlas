@@ -10,8 +10,8 @@ widen each protein's interval, never move it:
 
 - **It buys calibration, not better point predictions** for new donors. Goal 1 would change only through x being
   trained with h beside it.
-- **Every widening counts against item 2.** d 24 centered has 4 expressed pairs above 95% now, and the line is at
-  most 5.
+- **Every widening counts against item 2.** d 24 centered has 4 expressed pairs above 95% now (4 or 5 on the fresh
+  draw sets), and the line is at most 5.
 
 ## Why
 
@@ -168,9 +168,36 @@ samples' mean PIT shift has SD 0.111, which the same line turns into 0.274 in lo
 | maximum likelihood scale, the part along the PIT shift | 0.30 | about 1.5 times |
 | PIT shift, through the null's slope | 0.27 | 1.33 times (0.71 to 1.67 by fold) |
 
-So tau is too small for new donors by about a third to a half, by both readings, less than the raw likelihood SD
-(0.47) says. omega, fitted the same way, would likely be too small as well, and a fitted omega should be checked the
-same way before its intervals are trusted.
+So new donors need a spread of about 1.3 to 1.5 times tau by the two readings (0.71 to 1.67 times by fold on the
+shift reading), less than the raw likelihood SD (0.47) says. omega, fitted the same way, would likely come out too
+small as well, and a fitted omega should be checked the same way before its intervals are trusted.
+
+The shortfall is on both sides. The donors' mean shift has three donors at +0.22 to +0.25 (301-1468, 300-0221,
+300-2660) and three at -0.18 to -0.22 (300-0469, 300-0414, 300-0149), against at most 0.11 either way on the model's
+own counts; without the three high ones the SD is 0.095 against 0.068. So new donors' overall scale varies more than
+tau allows on both sides, not only in the three tail donors, and the shortfall may be heavier tails rather than a
+wider normal.
+
+What a wider tau would do to items 1 and 2, sized on the Mac (debugging, not reported; `phase1/gamma_center_check.py
+--tau-scales`, `work/phase1/debug_tau_scale_cvae_fixbg_combc_d24_w256_own0.1/` with its `log.txt`). d 24 centered's
+inner donors were rescored without retraining, with a new sample's log gamma drawn from N(0, (c tau_k)^2). The
+results are read against the Mac's own rescoring as trained. That rescoring matches Alpine's item 1, its coverage
+and its score, but puts Myeloid CD1c just over 95% (0.950), so item 2 reads 5 there against Alpine's 4.
+
+| new sample prior | below 85% | above 95% | unexpressed inside by PIT | fold coverage | endothelial below | one sided donors (above); model's own counts |
+|---|---|---|---|---|---|---|
+| N(0, tau^2), as trained | 14 (13 two sided) | 5 | 195 | 0.926 to 0.942 | 6 of 12 | 16 (11); 24 (16) |
+| N(0, (1.33 tau)^2) | 8 (all two sided) | 5 | 196 | 0.929 to 0.944 | 3 | 18 (12); 26 (16) |
+| N(0, (1.5 tau)^2) | 8 (all two sided) | 6 | 196 | 0.930 to 0.945 | 3 | 17 (11); 25 (15) |
+
+- **Item 1 moves by about half, then stops.** It falls from 14 to 8 at 1.33 times, and the same 8 stay below at 1.5
+  times: Endothelial CD144, CD141 and CD107a; Fibroblast CD34; Myeloid CD141 and CD163; NK CD16; T cell CD45RO. They
+  barely move with the width, as the protein specific spread above would predict.
+- **Item 2 keeps no margin.** The same 5 pairs sit above 95% at 1.33 times (B cell CD192, Fibroblast CD304, Myeloid
+  CD1c, NK CD314, T cell CD314), and B cell CD45RA joins them at 1.5 times.
+- **The inner score rises a little with the width:** -135.156, -135.078 and -135.065.
+- **This only sizes the effect.** A real change would set tau by a rule from the training samples, recorded before
+  any run, not from these numbers.
 
 ## Risk: a heavy upper tail, which a likelihood weighs by how far out it is
 
@@ -200,9 +227,15 @@ line is not on the table; this only sizes the effect.
   cells, CD34 with CD141 in endothelial cells, CD44 with Podoplanin in fibroblasts). A protein the type does not
   express comes out in at most 18% of a type's tail cells.
 - **Their counts against their type's median:** total counts of the 46 proteins 1.6 to 2.7 times; panel RNA about 1.0
-  to 1.2 times; depth factor 0.58 to 0.87 times. So their background reads low while their specific signal is high.
-  That leans away from doublets, which would raise the RNA and bring another lineage's markers. It fits antibody
-  aggregates or a capture difference, or biology that raises surface protein.
+  to 1.2 times; depth factor 0.58 to 0.87 times.
+- **The low depth factor belongs to their donors, not to the tail cells.** Within the three donors, tail and other
+  cells have about the same depth factor, as a fraction of the type's median over the inner cells: 301-1468's myeloid
+  cells 0.63 against 0.68, endothelial 0.64 against 0.69 and fibroblasts 0.61 against 0.61, and 300-0221's T cells
+  0.77 against 0.75. The donors as a whole sit at 0.65, 0.73 and 0.82.
+- **What fits:** this leans away from doublets, which would raise the RNA and bring another lineage's markers. It
+  leans away from antibody aggregates too, which would raise the floor antibodies and with them the depth factor. What
+  fits is a donor level difference between background and specific staining (all three donors are in sequencing pool
+  7), or biology.
 - **For reading only, without them:** item 1's count falls from 14 to 7 and item 2's rises from 4 to 5. The inner
   samples' likelihood log gamma moves little: mean +0.348 to +0.298, SD 0.472 to 0.421. So these cells carry much of
   item 1, but not the likelihood scale's offset or most of its spread.
@@ -214,7 +247,8 @@ line is not on the table; this only sizes the effect.
 2. Whether to add h at all, given that it only widens intervals (against item 2's margin of one pair) and reaches at
    most the part shared across types.
 3. Whether tau, and omega with it, should be set or checked on new donors' scales rather than only fitted on training
-   samples, given the risk above.
+   samples, given the risk above: a larger tau, set by a rule from the training samples and recorded before any run,
+   or a heavier tailed prior for g.
 4. The inner integral for the scores: adaptive, Laplace, or moment matched (after a check).
 5. The sample direction's centering, for training and for a new sample: the plain mean over proteins, weighted by
    1 / omega_i^2, or for a new sample none.

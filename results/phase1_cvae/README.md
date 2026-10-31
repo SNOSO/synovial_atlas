@@ -668,7 +668,7 @@ On Alpine the scripts write into this folder of the code checkout
   pair high when it had more than twice as many, which put all 22 of d 24 uncentered on the high side and none of the
   rescoring's 6; those entries now give the one rule's counts. `phase1/gamma_center_check.py` uses the rule, and its
   folder's `log.txt` records the recount.
-- 2026-10-31, from the user's computations on Sam's machine from Alpine's inner predictions (debugging), which
+- 2026-10-31, from a separate check on Sam's machine from Alpine's inner predictions (debugging), which
   reproduce items 1 to 3 and the donor checks above. The donors' spread: the means agree, the spread does not. Around
   each pair's mean, the donors' median PIT shift has SD 0.180 against 0.082 on the model's own counts; a part shared
   by all of a donor's expressed pairs, 0.105 against 0.064; a part shared within a donor's cell type, 0.051 against
