@@ -1,0 +1,6 @@
+set,seed_offset,expressed_pairs,expressed_below_85,expressed_above_95,unexpressed_pairs,unexpressed_inside_by_pit,fold_coverage_min,fold_coverage_max,item1,item2,item3,item4,items_1_to_4
+1,1000,78,28,3,198,197,0.9135533380308248,0.9381404771108377,False,True,True,True,False
+2,2000,78,28,2,198,196,0.9137791153498804,0.9382054370682368,False,True,True,True,False
+3,3000,78,27,3,198,197,0.91362901064875,0.938202229169106,False,True,True,True,False
+4,4000,78,26,2,198,196,0.9136476186695514,0.9382262884125872,False,True,True,True,False
+5,5000,78,27,3,198,195,0.9139503091412522,0.9382054370682368,False,True,True,True,False

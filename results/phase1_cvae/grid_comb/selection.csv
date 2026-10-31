@@ -1,0 +1,4 @@
+run,d,width,seed,lambda_own,thin_profile,model_from,background,best_val_iw_ll,val_pred_ll_at_best,val_elbo_at_best,folds,median_best_epoch,inner_share_negative_own_slope,distance_from_best,within_tolerance,chosen
+cvae_fixbg_comb_d32_w256_own0.1,32,256,0,0.1,,,fixed,-135.47672119140626,-137.7506530761719,-143.35955505371095,5,21.0,0.013180944262806341,0.0,True,False
+cvae_fixbg_comb_d24_w256_own0.1,24,256,0,0.1,,,fixed,-135.6107421875,-137.8300354003906,-144.35070190429687,5,21.0,0.01720348613278896,0.13402099609373863,True,False
+cvae_fixbg_comb_d20_w256_own0.1,20,256,0,0.1,,,fixed,-135.62176818847655,-137.7919128417969,-144.72484130859374,5,21.0,0.017040468084876043,0.14504699707029545,True,True

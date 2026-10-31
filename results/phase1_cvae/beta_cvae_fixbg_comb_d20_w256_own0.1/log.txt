@@ -1,0 +1,9 @@
+computed on the Mac from Alpine's files (2026-10-30): each fold's ell_exponent.csv of cvae_fixbg_comb_d20_w256_own0.1 (job 35116116), step 0's reliability_by_type.csv (35116115) and the run's inner checks' expressed_in_type (35122483); data only, nothing trained or predicted on the Mac
+code: phase1/beta_reading.py at commit 2f00102 (unchanged since 2f00102: yes)
+command: python phase1/beta_reading.py --work work/phase1 --run cvae_fixbg_comb_d20_w256_own0.1 --reliability results/phase1_cvae/depth_reliability --out results/phase1_cvae/beta_cvae_fixbg_comb_d20_w256_own0.1
+
+cvae_fixbg_comb_d20_w256_own0.1: beta_i over folds [0, 1, 2, 3, 4], median 1.072 (range 0.689 to 1.845); reliability of the expressing types, median 0.836
+  noise in l_c (overlaps the reliability): 5 (CD45(2D1), CD3, CD45RA, CD55, CD314)
+  noise partly in z, or a more reliable depth (above, up to 1): 16 (CD31, CD19, CD11b, CD64, CD11c, FR-beta, CD44, CD45RO, CD206, CD112, CD8a, CD4, CD107a, CD127, CD38(HIT2), CD69)
+  rises faster than depth (above 1): 25 (CD34, CD20, CD146, HLA-DR, Podoplanin, CD90, CD144, CD141, CD21, EGFR, CD278, CD279, CD27(LG.3A10), CD86, CD163, CD24, CD14, CD1c, CD68, CD155, CD304, CD16, CD195, CD192, CD56)
+wrote results/phase1_cvae/beta_cvae_fixbg_comb_d20_w256_own0.1

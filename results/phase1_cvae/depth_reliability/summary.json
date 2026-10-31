@@ -1,0 +1,73 @@
+{
+ "splits": 10,
+ "max_cells": 10000,
+ "min_donor_cells": 20,
+ "seed": 0,
+ "folds": {
+  "0": {
+   "training_cells": 234083,
+   "fallback_share": 0.1217,
+   "log_ell_sd": 0.3672,
+   "log_ell_sd_within_pools": 0.3671,
+   "between_type_share_within_pools": 0.1434,
+   "r_half_within_pools": 0.8151,
+   "r_full_within_pools": 0.8981,
+   "r_full_within_pools_and_types": 0.8839,
+   "r_full_within_donors_and_types": 0.8199,
+   "fallback_share_halves": 0.3139,
+   "check_largest_difference_from_stored_depth": 2.839395385478838e-14
+  },
+  "1": {
+   "training_cells": 243937,
+   "fallback_share": 0.1303,
+   "log_ell_sd": 0.3717,
+   "log_ell_sd_within_pools": 0.3717,
+   "between_type_share_within_pools": 0.111,
+   "r_half_within_pools": 0.8201,
+   "r_full_within_pools": 0.9012,
+   "r_full_within_pools_and_types": 0.8943,
+   "r_full_within_donors_and_types": 0.838,
+   "fallback_share_halves": 0.318,
+   "check_largest_difference_from_stored_depth": 1.6764367671839864e-14
+  },
+  "2": {
+   "training_cells": 237118,
+   "fallback_share": 0.1065,
+   "log_ell_sd": 0.3739,
+   "log_ell_sd_within_pools": 0.3738,
+   "between_type_share_within_pools": 0.1092,
+   "r_half_within_pools": 0.8286,
+   "r_full_within_pools": 0.9063,
+   "r_full_within_pools_and_types": 0.8997,
+   "r_full_within_donors_and_types": 0.8409,
+   "fallback_share_halves": 0.3059,
+   "check_largest_difference_from_stored_depth": 4.2665870836344766e-13
+  },
+  "3": {
+   "training_cells": 221133,
+   "fallback_share": 0.1255,
+   "log_ell_sd": 0.3773,
+   "log_ell_sd_within_pools": 0.3772,
+   "between_type_share_within_pools": 0.1257,
+   "r_half_within_pools": 0.8117,
+   "r_full_within_pools": 0.896,
+   "r_full_within_pools_and_types": 0.885,
+   "r_full_within_donors_and_types": 0.8238,
+   "fallback_share_halves": 0.3325,
+   "check_largest_difference_from_stored_depth": 1.745270594710746e-13
+  },
+  "4": {
+   "training_cells": 225598,
+   "fallback_share": 0.1209,
+   "log_ell_sd": 0.3883,
+   "log_ell_sd_within_pools": 0.3883,
+   "between_type_share_within_pools": 0.1186,
+   "r_half_within_pools": 0.8232,
+   "r_full_within_pools": 0.903,
+   "r_full_within_pools_and_types": 0.8935,
+   "r_full_within_donors_and_types": 0.8317,
+   "fallback_share_halves": 0.3091,
+   "check_largest_difference_from_stored_depth": 5.517808432387028e-14
+  }
+ }
+}

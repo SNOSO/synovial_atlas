@@ -11,9 +11,11 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
 | `grid_fixbg/`, `grid_fixbg_ext/` | the choice of d and width redone with the fixed background (option (a), 2026-10-22; same rule and tolerance), the six settings and then all eight | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_fixbg` |
+| `grid_comb/` | the choice of d under the combined term (d 20, 24 and 32 at width 256 and λ = 0.1, 2026-10-30; same rule and tolerance) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_comb` |
 | `seeds_fixbg/` | d 16 and d 20 at width 256 with seeds 0 and 1 (no choice): how far a run's inner score moves with its starting weights | `phase1/evaluate_cvae.py --out results/phase1_cvae/seeds_fixbg` |
 | `lambda_fixbg/` | the λ choice for the fixed background's chosen setting (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/lambda_fixbg` |
 | `depth_test/` | the direct test of the depth factor: per held out antibody and pool, the Spearman between four depth factors built without it and its count in its floor cells (`heldout_scores.csv`, `summary.json`); the 60% floor rule across folds and the sources of the depth factor's variation across folds | `phase1/depth_heldout_test.py`, `phase1/floor_rule_checks.py` |
+| `depth_reliability/` | step 0, data only: how reliable each cell's depth factor is, from split halves of its antibodies, per fold and pool (`reliability_by_pool.csv`), per fold and cell type within donors (`reliability_by_type.csv`, which βᵢ is read against), per split (`reliability_by_split.csv`) and per fold (`summary.json`) | `phase1/depth_reliability.py` (`slurm/depth_reliability.sbatch`) |
 | `final/` | the chosen setting: coverage, PIT, CRPS, the three log likelihood estimates, seeds, the stress test and L_own (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/final` |
 | `inner_<run>/` | the run's inner validation donors, predicted from each fold's `model.pt`: calibration per protein and cell type (`calibration_inner.csv`, `pit_inner.csv`), the clustering of extreme PITs within cells (`pit_clustering.csv`) and the share of negative own gene slopes (`inner_summary.json`); calibration fixes and λ are chosen here. From 2026-10-30 also the x check on their floor cells (`x_check_inner.csv`), the donor checks, measured and on the model's own counts (`donors_inner.csv`), the ℓ trend split within and between donors (`ell_trend_inner.csv`), the combined term's pass line items 1 to 4 (`inner_summary.json`) and, as a job of its own, how often those items hold on fresh draw sets (`draw_sets_inner.csv`) | `phase1/inner_checks.py --run <run>`; `--draw-sets 5` |
 | `beta_<run>/` | a combined term run's depth exponents βᵢ read against step 0's within donor reliability (`beta_reading.csv`) | `phase1/beta_reading.py --run <run> --reliability ...` |
@@ -511,3 +513,80 @@ On Alpine the scripts write into this folder of the code checkout
   run trained from 59e4cf7's pack, the new code gives that model's held out and inner predictions, scores, null PITs and
   inner checks files bit for bit, and `calibration_probe.py`'s now reproduces the inner checks' PITs; a draw set scored
   at the run's own seed reproduces `calibration_inner.csv` byte for byte.
+- 2026-10-30, what ran from that submission (`sacct`, and the code line of each log in `logs/`): step 0, 35116115
+  (46 min on CPU, at most 2.1 GB); the three settings, 35116116 (d 20), 35116117 (d 24) and 35116118 (d 32) (39, 36
+  and 30 min, five folds per GPU, at most 26.3 to 28.5 GB of the 40 GB asked); their choice, 35116119 (5 min); and, on
+  d 24, submitted before the choice was known, the inner checks 35117422 (4 min, at most 5.5 GB) and pool background
+  35117496 (1 min, at most 4.3 GB). The trainings and the inner checks were moved while pending to gpu-normal's 80 GB
+  A100s (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100_80gb:1`), keeping their job numbers; their logs name an
+  NVIDIA A100 80GB PCIe. Every log but step 0's names commit 2f00102: the trainings were still pending when 2f00102's
+  pack was unpacked on Alpine. Training from 2f00102's pack gives the same model as from 59e4cf7's: on the Mac, as
+  debugging, a 3 epoch fold 0 run trained from each pack has the same weights (every entry of `model.pt` but the run
+  name), the same history apart from its seconds and the same held out predictions, and their `gap.json` differ only
+  in the run name and timings. Step 0's log names f2ab4d2, the commit in Alpine's `CODE_VERSION` when it started,
+  which has no `phase1/depth_reliability.py`; its files equal, fold by fold, the Mac's debugging run of the script
+  (2026-10-29) to within 6e-15 in every value, and the modules it imports (`synatlas/depth.py`, `synatlas/splits.py`,
+  `phase1/depth_heldout_test.py`) are the same in f2ab4d2 and 2f00102, so it computed what the committed script
+  computes. Canceled while pending: the inner checks 35116961 and 35116982, and a second choice, 35117421. Failed: pool
+  background 35116981 and 35117423, which started before any d 24 model existed (`pool_background.py` stops on a fold
+  without `model.pt` with an UnboundLocalError, not a message); their logs did not come back with the others. Check 3
+  of `inner_e500`: its result to follow.
+- 2026-10-30, step 0 (`depth_reliability/`, 35116115): the per cell step recomputed from the stored centers gives the
+  stored depth factors in every fold (to within 4.3e-13). Per fold, over the training cells: SD of log ℓ_c 0.367 to
+  0.388, 10.9% to 14.3% of it between cell types within pools, and 10.7% to 13.0% of cells falling back to the densest
+  half; split half r 0.812 to 0.829 within pools, raised to all 58 antibodies 0.896 to 0.906 (0.884 to 0.900 within
+  pools and types, and 0.820 to 0.841 within donors and types; βᵢ is read against the last by cell type,
+  `reliability_by_type.csv`).
+- 2026-10-30, the choice under the combined term (`grid_comb/`, 35116119): d 32 has the best 5 fold mean (−135.477),
+  d 24 is 0.134 behind it and d 20 0.145, so d 20 is the smallest d within 0.15, and under the rule recorded before
+  the runs it replaces d 24: the inner checks, the x check and the seeds follow on `cvae_fixbg_comb_d20_w256_own0.1`.
+  Its inner share of negative own gene slopes is 1.70%, under 5%, so λ stays at 0.1 and λ = 0 is not retested. Item 5
+  holds on its `best_val_iw_ll`: −135.622, 0.237 above the −135.859 reference, against a line at −136.009; its inner
+  checks' re-estimate will be reported beside it. The median kept epoch is 21 for all three settings.
+- 2026-10-30, d 24's inner checks (35117422) and pool background (35117496), which ran on d 24 because they were
+  submitted before the choice; since the choice kept d 20, they are d 24's readouts, not the pass line's
+  (`inner_cvae_fixbg_comb_d24_w256_own0.1/`, `pool_background_cvae_fixbg_comb_d24_w256_own0.1/`, the fold folders in
+  `work/phase1/donor_k5_cvae_fixbg_comb_d24_w256_own0.1/`). On the pass line's counts, with λ = 0.1 under the current
+  likelihood in brackets: 22 of the 78 expressed pairs below 85% by interval (30), 3 above 95% (2), all 198
+  unexpressed pairs inside by randomized PIT, 90% coverage 0.919 to 0.937 per fold (0.924 to 0.941), the inner x check
+  at most 5% in all 322 pairs (320), and an inner own gene share of 1.72% (2.38%); 122 of the 276 pairs inside 85% to
+  95% by interval (114). Held out, the x check holds in 99.7% of the 322 pairs (99.1%).
+- 2026-10-30, d 20's inner checks (35122483), its five fresh draw sets (35122492, queued behind them) and its pool
+  background (35122484), all from commit 2f00102, the GPU jobs on an NVIDIA A100 80GB PCIe (asked with
+  `--gres=gpu:a100_80gb:1`); `inner_cvae_fixbg_comb_d20_w256_own0.1/`,
+  `pool_background_cvae_fixbg_comb_d20_w256_own0.1/`, the fold folders in
+  `work/phase1/donor_k5_cvae_fixbg_comb_d20_w256_own0.1/`. The pass line as written does not hold: item 1 fails, with
+  27 of the 78 expressed pairs below 85% by interval (at most 10; 30 for λ = 0.1 under the current likelihood). The
+  other six hold: 3 expressed pairs above 95% (at most 5), 196 of the 198 unexpressed pairs inside by randomized PIT (at
+  least 194), 90% coverage 0.914 to 0.938 per fold, item 5's `best_val_iw_ll` −135.622 (at least −136.009), the inner x
+  check at most 5% in all 322 pairs, and an inner own gene share of 1.70%. Beside it: the inner checks' re-estimate of
+  item 5's score, −135.614; the held out x check, 99.7% of the 322 pairs; on the five fresh draw sets, items 1 to 4 hold
+  on none, item 1 failing on each (26 to 28 expressed pairs below 85%) and items 2 to 4 holding on each; the donor
+  checks, 26 of the 31 inner donors with their expressed pairs on one side (25 on the model's own counts), and an SD of
+  the donors' mean shift of 0.095 on expressed proteins (0.119 on the model's own counts) and 0.056 on unexpressed ones
+  (0.020); the ℓ_c trend of expressed proteins per type, −0.095 to −0.246 over all cells, −0.010 to −0.222 within
+  donors and −0.274 to −0.595 between donors, with 26% to 55% of log ℓ_c's variance between donors; τ 0.455 to 0.568
+  per fold; and βᵢ's reading (computed on the Mac from Alpine's files, `beta_cvae_fixbg_comb_d20_w256_own0.1/`, with
+  `log.txt`): of the 46 proteins, 5 overlap the reliability (noise in ℓ_c), 16 lie above it up to 1, 25 above 1 and
+  none below; βᵢ's median 1.072 (0.689 to 1.845), the expressing types' reliability's median 0.836. The z check rerun
+  is held until the fixed model.
+- 2026-10-30, d 20's per sample scales and τ, after the review of its inner checks (each fold's `sample_scale.csv`,
+  `gap.json` and `history.csv`). The training samples' fitted log γ sit above 0: per fold their mean is 0.39 to 0.53
+  and their SD 0.21 to 0.23; every training sample's log γ is above 0 in folds 0, 1, 2 and 4, and fold 3 has one below
+  0. τ is their root mean square in every fold (0.455 to 0.568 at the kept epoch), so most of it is that offset. τ
+  never settles: it rises in every epoch of every fold, from about 0.08 after epoch 0 to 0.46 to 0.57 at the kept epoch
+  and 0.67 to 0.77 at the last, gaining 0.014 to 0.019 per epoch on average after epoch 20. Raising every γₛ and
+  lowering x by the same factor leaves the expected counts nearly unchanged, so only the prior pulls the level back
+  toward γ = 1, and it enters divided by the training cells: the level drifts, and the kept epoch decides how far it
+  got. A new sample integrates γ over N(0, τ²), centered below the training samples: E[γ] = e^(τ²/2) is 1.11 to 1.18,
+  against a mean γ of 1.52 to 1.73 over the training samples. The misses point the same way: 26 of the 27 expressed
+  pairs below 85% miss on the high side (more than twice as many PITs over 0.95 as under 0.05; a median of 13% of
+  their cells over 0.95 and 2% under 0.05), where λ = 0.1 under the current likelihood missed on both sides in 21 of
+  its 30; over the 78 expressed pairs a median of 10.8% of cells over 0.95 and 2.3% under 0.05 (7.9% and 4.5%); at
+  d 24 all 22 miss on the high side. So do the donor checks: 25 of the 26 one sided donors sit above the predictions,
+  against 15 of the 25 on the model's own counts, and the donors' mean shift averages +0.137, against +0.033 on the
+  model's own counts, so 26 against 25 is the same offset, not agreement. The offset also flatters item 6: x sits near
+  e^(−m) of a typical training sample's protein part (m the fold's mean log γ; about 0.64 at m = 0.45), so the 5% line
+  on x / c_i is 7.4% to 8.5% of that part by fold. It lowers `pool_background.py`'s E[γ] (its median ratio of model
+  over data is 0.88, against 0.91 for λ = 0.1 without the term), and it shifts the scores that stopped training and
+  chose d.

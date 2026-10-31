@@ -1,0 +1,38 @@
+host c3cpu-e2-u1  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 35116119 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  commit 2f00102 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available False
+arguments: --out results/phase1_cvae/grid_comb --runs cvae_fixbg_comb_d20_w256_own0.1 cvae_fixbg_comb_d24_w256_own0.1 cvae_fixbg_comb_d32_w256_own0.1
+cvae_fixbg_comb_d20_w256_own0.1: 270,422 held out cells, 5 folds
+cvae_fixbg_comb_d24_w256_own0.1: 270,422 held out cells, 5 folds
+cvae_fixbg_comb_d32_w256_own0.1: 270,422 held out cells, 5 folds
+                                  d  width  seed  lambda_own background  best_val_iw_ll  val_pred_ll_at_best  val_elbo_at_best  folds  median_best_epoch  inner_share_negative_own_slope  distance_from_best  within_tolerance  chosen
+run                                                                                                                                                                                                                                   
+cvae_fixbg_comb_d32_w256_own0.1  32    256     0         0.1      fixed        -135.477             -137.751          -143.360      5               21.0                           0.013               0.000              True   False
+cvae_fixbg_comb_d24_w256_own0.1  24    256     0         0.1      fixed        -135.611             -137.830          -144.351      5               21.0                           0.017               0.134              True   False
+cvae_fixbg_comb_d20_w256_own0.1  20    256     0         0.1      fixed        -135.622             -137.792          -144.725      5               21.0                           0.017               0.145              True    True
+chosen: cvae_fixbg_comb_d20_w256_own0.1 (d 20, width 256), the smallest setting within 0.15 of the best (cvae_fixbg_comb_d32_w256_own0.1, -135.477)
+                            run   cell_type  median_spearman_expressed  mean_coverage90  share_proteins_passing
+cvae_fixbg_comb_d20_w256_own0.1      B cell                      0.589            0.936                   0.565
+cvae_fixbg_comb_d20_w256_own0.1 Endothelial                      0.365            0.937                   0.391
+cvae_fixbg_comb_d20_w256_own0.1  Fibroblast                      0.501            0.943                   0.413
+cvae_fixbg_comb_d20_w256_own0.1     Myeloid                      0.548            0.917                   0.804
+cvae_fixbg_comb_d20_w256_own0.1          NK                      0.493            0.943                   0.370
+cvae_fixbg_comb_d20_w256_own0.1      T cell                      0.544            0.931                   0.522
+                            run  fold  held_out_pred_ll  held_out_elbo  held_out_iw_ll  epochs  train_seconds
+cvae_fixbg_comb_d20_w256_own0.1     0           -138.37        -143.98         -136.45      43         1919.3
+cvae_fixbg_comb_d20_w256_own0.1     1           -141.83        -147.12         -140.11      37         1681.3
+cvae_fixbg_comb_d20_w256_own0.1     2           -132.95        -137.97         -131.39      36         1603.5
+cvae_fixbg_comb_d20_w256_own0.1     3           -140.36        -142.27         -137.36      38         1635.4
+cvae_fixbg_comb_d20_w256_own0.1     4           -133.97        -137.97         -133.11      37         1603.7
+cvae_fixbg_comb_d24_w256_own0.1     0           -138.24        -142.54         -136.56      37         1685.2
+cvae_fixbg_comb_d24_w256_own0.1     1           -141.77        -146.67         -139.93      37         1670.9
+cvae_fixbg_comb_d24_w256_own0.1     2           -133.00        -138.39         -131.48      36         1590.2
+cvae_fixbg_comb_d24_w256_own0.1     3           -140.47        -143.24         -137.37      41         1743.4
+cvae_fixbg_comb_d24_w256_own0.1     4           -134.03        -137.73         -133.13      37         1592.5
+cvae_fixbg_comb_d32_w256_own0.1     0           -138.18        -140.02         -136.24      36         1667.8
+cvae_fixbg_comb_d32_w256_own0.1     1           -141.74        -147.13         -139.94      37         1696.1
+cvae_fixbg_comb_d32_w256_own0.1     2           -132.93        -137.17         -131.40      36         1618.9
+cvae_fixbg_comb_d32_w256_own0.1     3           -140.21        -142.26         -137.23      37         1608.9
+cvae_fixbg_comb_d32_w256_own0.1     4           -133.91        -137.03         -132.98      37         1623.7
+wrote results/phase1_cvae/grid_comb
