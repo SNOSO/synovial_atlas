@@ -26,7 +26,8 @@ and cvae_bg_init.csv. Writes <work>/<scheme>_<run-name>/fold<k>/:
     own_slopes.csv    per protein with its own gene on the panel: the share of held out cells whose
                       prediction from RNA alone falls as the gene rises (before and after L_own)
     sample_scale.csv, ell_exponent.csv   with --sample-term: each training sample's log gamma (with its donor and
-                      training cells), and each protein's depth exponent beta_i; tau is in gap.json
+                      training cells; centered with --center-gamma), and each protein's depth exponent beta_i; tau is
+                      in gap.json, and each epoch's in history.csv (with --center-gamma beside the raw g's mean and SD)
 With --model-from RUN the model of work/<scheme>_<RUN>/fold<k>/ is loaded instead of trained, and
 --thin-profile thins the held out RNA to a Xenium slide first (the degraded stress test).
 
@@ -34,7 +35,9 @@ With --model-from RUN the model of work/<scheme>_<RUN>/fold<k>/ is loaded instea
 one depth exponent per protein learned from 1 and one scale per training sample, log gamma_s ~ N(0, tau^2) with tau
 learned (synatlas/cvae.py). Held out and inner validation donors' samples are new to the model, so their counts and
 log likelihoods integrate gamma over N(0, tau^2); the predicted protein (obsm cvae) is x itself. A --model-from run
-follows the loaded model.
+follows the loaded model. --center-gamma (with --sample-term; recorded on 2026-10-30, after d 20's inner checks):
+log gamma_s = g_s - the mean of g over the training samples, the prior N(0, tau^2) on the centered values, so x
+carries the level and tau the samples' spread; everything else as --sample-term.
 
 --background fixed (the default since 2026-10-22, option (a)): the depth factors and the background per pool
 and protein come from the fold's training cells (phase1/prepare_cvae_folds.py, <work>/cvae_folds_<scheme>/),
@@ -182,6 +185,9 @@ def main():
                     help="the combined term (from 2026-10-30): mean ell bg + ell^beta_i gamma_s x, with a depth exponent "
                          "per protein and a scale per training sample, log gamma_s ~ N(0, tau^2), tau learned")
     ap.add_argument("--tau-init", type=float, default=0.1, help="tau's starting value (with --sample-term)")
+    ap.add_argument("--center-gamma", action="store_true",
+                    help="with --sample-term: center the training samples' log gamma on their mean (from 2026-10-30, "
+                         "after d 20's inner checks), so x carries the level and tau the samples' spread")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (Mac runs are for debugging)")
     ap.add_argument("--data-path", choices=["device", "host"], default="device",
                     help="device: the reference copied to the device once and each batch built there (the default "
@@ -195,6 +201,8 @@ def main():
     ap.add_argument("--overwrite", action="store_true", help="replace a finished run in the same folder")
     args = ap.parse_args()
     args.inner_split, args.thin_profile = io.in_work(args.inner_split, args.work), io.in_work(args.thin_profile, args.work)
+    if args.center_gamma and not args.sample_term:
+        raise SystemExit("--center-gamma centers the per sample term's log gamma: give it with --sample-term")
 
     import anndata as ad
     import torch
@@ -267,11 +275,12 @@ def main():
         model = cvae.CVAE(len(genes), len(proteins), len(pools), d=args.d, width=args.width,
                           dec_width=args.dec_width, dropout=args.dropout, bg_init=bg0, x_scale=unit,
                           fixed_bg=args.background == "fixed", n_samples=len(train_samples),
-                          tau_init=args.tau_init).to(dev)
+                          tau_init=args.tau_init, center_gamma=args.center_gamma).to(dev)
         log("protein units (95th percentile of background corrected counts): median "
             f"{np.median(unit):.1f}, range {unit.min():.1f} to {unit.max():.1f}")
         if train_samples:
-            log(f"per sample term: {len(train_samples)} training samples, tau from {args.tau_init}")
+            log(f"per sample term: {len(train_samples)} training samples, tau from {args.tau_init}"
+                + ("; log gamma centered on the training samples" if args.center_gamma else ""))
         state, hist = cvae.fit(model, data, tr_idx, va_idx, lr=args.lr, batch_size=args.batch_size,
                                max_epochs=args.max_epochs, warmup=args.warmup, patience=args.patience,
                                s_stop=args.s_stop, n_iw=args.n_iw, stop_on=args.stop_on, hybrid=args.hybrid,
@@ -298,12 +307,15 @@ def main():
                           "donor": obs_tr.groupby(obs_tr["sample"].astype(str), observed=True)["donor"].first()
                                    .astype(str).reindex(train_samples).to_numpy(),
                           "training_cells": pd.Series(sample_name[tr_idx]).value_counts().reindex(train_samples).to_numpy(),
-                          "log_gamma": model.log_gamma.detach().cpu().numpy()}).to_csv(
+                          "log_gamma": model.sample_log_gamma().detach().cpu().numpy()}).to_csv(
                 os.path.join(out_dir, "sample_scale.csv"), index=False)
             pd.DataFrame({"protein": proteins, "ell_exponent": model.ell_exponent.detach().cpu().numpy()}).to_csv(
                 os.path.join(out_dir, "ell_exponent.csv"), index=False)
+            lg = model.sample_log_gamma().detach()
             log(f"per sample term: tau {float(model.tau()):.3f}; log gamma over the training samples "
-                f"{float(model.log_gamma.min()):+.3f} to {float(model.log_gamma.max()):+.3f}; depth exponents median "
+                f"{float(lg.min()):+.3f} to {float(lg.max()):+.3f}"
+                + (f" (centered; the raw g's mean {float(model.log_gamma.mean()):+.3f})" if model.center_gamma else "")
+                + "; depth exponents median "
                 f"{float(model.ell_exponent.median()):.3f}, range {float(model.ell_exponent.min()):.3f} to "
                 f"{float(model.ell_exponent.max()):.3f}")
     train_seconds = time.time() - t0
@@ -344,6 +356,7 @@ def main():
            "device": str(dev), "background": args.background, "data_path": "device" if data.on_device else "host",
            "data_check_differences": data.check_differences,
            **({"sample_term": True, "training_samples": model.n_samples, "tau": float(model.tau())} if model.n_samples else {}),
+           **({"center_gamma": True} if model.center_gamma else {}),
            "coverage90": float(np.mean(p["in90"])), "mean_crps": float(np.mean(p["crps"]))}
     with open(os.path.join(out_dir, "gap.json"), "w") as f:
         json.dump(gap, f, indent=1)

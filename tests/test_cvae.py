@@ -555,7 +555,7 @@ def test_combined_term_mean_likelihood_prior_and_checkpoint(tmp_path):
     m2, _ = cvae.load(str(tmp_path / "m.pt"))
     assert m2.n_samples == 3 and torch.equal(m2.log_gamma, m.log_gamma) and torch.equal(m2.ell_exponent, m.ell_exponent)
     assert float(m2.tau()) == pytest.approx(0.4)
-    old = {k: v for k, v in plain.config.items() if k not in ("n_samples", "tau_init")}   # a checkpoint from before
+    old = {k: v for k, v in plain.config.items() if k not in ("n_samples", "tau_init", "center_gamma")}   # from before
     torch.save({"config": old, "state": plain.state_dict()}, tmp_path / "old.pt")
     m3, _ = cvae.load(str(tmp_path / "old.pt"))
     assert m3.n_samples == 0 and not hasattr(m3, "log_gamma")
@@ -726,6 +726,100 @@ def test_fit_with_the_combined_term_recovers_sample_scales():
     assert np.isfinite(hist[-1]["val_iw_ll"]) and hist[-1]["val_iw_ll"] > hist[0]["val_iw_ll"]
     with pytest.raises(AssertionError):                                          # a training cell needs its gamma
         cvae.fit(model, data, val, train, max_epochs=1, log=lambda *_: None)
+
+
+def test_centered_log_gamma_sums_to_zero_and_ignores_a_shared_shift():
+    """With center_gamma the training samples' log gamma are g minus its mean: they sum to 0, and the loss (the cells'
+    objective and the prior, as fit takes them) is the same when every g_s shifts by one constant, so its gradient in g
+    sums to 0. Without center_gamma log gamma is the parameter itself, as in every run before it."""
+    rng = np.random.default_rng(3)
+    n, p, n_s = 40, 3, 5
+    bg = np.array([[0.5, 1.0, 2.0]], dtype=np.float32)
+    f, i = (lambda v: torch.tensor(v, dtype=torch.float32)), (lambda v: torch.tensor(v, dtype=torch.long))
+    torch.manual_seed(0)
+    m = cvae.CVAE(6, p, 1, d=2, width=8, dec_width=4, dropout=0.0, bg_init=bg, fixed_bg=True, n_samples=n_s,
+                  tau_init=0.3, center_gamma=True)
+    g = rng.normal(0.4, 0.2, n_s)
+    with torch.no_grad():
+        m.log_gamma.copy_(f(g))
+    lg = m.sample_log_gamma()
+    assert abs(float(lg.sum())) < 1e-5 and np.allclose(lg.detach().numpy(), g - g.mean(), atol=1e-6)
+    u, a = torch.rand(n, 6), f(rng.poisson(5, (n, p)))
+    ell, pool, s = f(np.exp(rng.normal(0, 0.3, n))), i(np.zeros(n)), i(rng.integers(0, n_s, n))
+
+    def loss():
+        torch.manual_seed(1)                                             # the same helper draw each time
+        obj, _ = m.objective(u, a, ell, pool, sample=s)
+        return -obj.mean() - m.gamma_log_prior() / n
+
+    l0 = loss()
+    m.zero_grad()
+    l0.backward()
+    assert m.log_gamma.grad.abs().max() > 1e-3 and abs(float(m.log_gamma.grad.sum())) < 1e-6
+    with torch.no_grad():
+        m.log_gamma.add_(0.7)
+    assert float(loss()) == pytest.approx(float(l0), abs=1e-5)
+    raw = cvae.CVAE(6, p, 1, d=2, width=8, dec_width=4, bg_init=bg, fixed_bg=True, n_samples=n_s)
+    assert not raw.center_gamma and raw.sample_log_gamma() is raw.log_gamma
+
+
+def test_center_gamma_saves_loads_and_leaves_runs_without_the_term_alone(tmp_path):
+    """center_gamma is saved with the model; a checkpoint from before it loads uncentered, as it trained; and without
+    the per sample term the flag changes nothing: a toy fit gives the same weights and history bit for bit."""
+    import scipy.sparse as sp
+    m = cvae.CVAE(6, 3, 1, d=2, width=8, dec_width=4, fixed_bg=True, n_samples=3, center_gamma=True)
+    with torch.no_grad():
+        m.log_gamma.copy_(torch.tensor([0.2, 0.5, 0.9]))
+    cvae.save(m, str(tmp_path / "c.pt"))
+    m2, _ = cvae.load(str(tmp_path / "c.pt"))
+    assert m2.center_gamma and torch.equal(m2.sample_log_gamma(), m.sample_log_gamma())
+    old = {k: v for k, v in m.config.items() if k != "center_gamma"}          # a term run from before the flag
+    torch.save({"config": old, "state": m.state_dict()}, tmp_path / "old.pt")
+    m3, _ = cvae.load(str(tmp_path / "old.pt"))
+    assert not m3.center_gamma and torch.equal(m3.sample_log_gamma(), m.log_gamma)
+    rng = np.random.default_rng(5)
+    n, g, p = 300, 10, 3
+    X, A = sp.csr_matrix(rng.poisson(2, (n, g)).astype(np.float32)), rng.poisson(6, (n, p)).astype(np.float32)
+    data = cvae.Data(X, A, np.exp(rng.normal(0, 0.3, n)), np.zeros(n, dtype=int), torch.device("cpu"))
+    runs = []
+    for flag in (False, True):
+        torch.manual_seed(2)
+        mm = cvae.CVAE(g, p, 1, d=2, width=8, dec_width=4, bg_init=np.ones((1, p)), x_scale=np.full(p, 5.0),
+                       fixed_bg=True, center_gamma=flag)
+        state, hist = cvae.fit(mm, data, np.arange(240), np.arange(240, n), batch_size=64, max_epochs=3, warmup=1,
+                               s_stop=4, n_iw=4, log=lambda *_: None)
+        runs.append((state, [{k: v for k, v in r.items() if k != "seconds"} for r in hist]))
+    assert runs[0][0].keys() == runs[1][0].keys() and all(torch.equal(runs[0][0][k], runs[1][0][k]) for k in runs[0][0])
+    assert runs[0][1] == runs[1][1] and "g_mean" not in runs[0][1][0]
+
+
+def test_centered_fit_finds_the_samples_spread_with_an_offset():
+    """Counts drawn with sample scales centered away from 0 (log gamma ~ N(0.5, 0.4^2)): centered, the fit ranks the
+    training samples' gamma, its centered values sum to 0, tau ends within a tenth of their SD (their spread, which
+    is now their root mean square), and the history logs the raw g's mean and SD beside tau."""
+    import scipy.sparse as sp
+    rng = np.random.default_rng(0)
+    n, n_genes, n_prot, n_s = 2400, 60, 4, 8
+    z = rng.normal(size=(n, 2))
+    rna = rng.poisson(np.exp(0.8 * z @ rng.normal(size=(2, n_genes)) / np.sqrt(2) + 1.0))
+    x = 30 * np.log1p(np.exp(z @ rng.normal(size=(2, n_prot)) * 1.5))
+    sample = np.arange(n) % n_s
+    log_gamma = 0.5 + rng.normal(0, 0.4, n_s)
+    bg, ell = np.full((1, n_prot), 3.0), np.exp(rng.normal(0, 0.3, n))
+    A = rng.negative_binomial(20, 20 / (20 + ell[:, None] * bg + ell[:, None] * np.exp(log_gamma[sample])[:, None] * x))
+    train, val = np.flatnonzero(sample < 6), np.flatnonzero(sample >= 6)
+    data = cvae.Data(sp.csr_matrix(rna.astype(np.float32)), A, ell, np.zeros(n, int), torch.device("cpu"),
+                     sample=np.where(sample < 6, sample, -1))
+    torch.manual_seed(0)
+    model = cvae.CVAE(n_genes, n_prot, 1, d=4, width=32, dec_width=16, dropout=0.0, bg_init=bg,
+                      x_scale=cvae.protein_unit(A[train], ell[train], bg), fixed_bg=True, n_samples=6, center_gamma=True)
+    state, hist = cvae.fit(model, data, train, val, lr=1e-2, batch_size=128, max_epochs=40, warmup=5, patience=10,
+                           s_stop=8, n_iw=8, log=lambda *_: None)
+    model.load_state_dict(state)
+    lg = model.sample_log_gamma().detach().numpy()
+    assert spearmanr(lg, log_gamma[:6]).statistic > 0.8 and abs(lg.sum()) < 1e-4
+    assert all("g_mean" in r and "g_sd" in r for r in hist)
+    assert abs(float(model.tau()) - lg.std()) < 0.1 * lg.std()
 
 
 def test_draw_log_gamma_one_per_sample_and_simulate_uses_it():

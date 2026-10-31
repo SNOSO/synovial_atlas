@@ -629,7 +629,7 @@ def main():
         if model.n_samples:              # the per sample term: a new sample draws one log gamma, a training one keeps its own
             sample_all = a.obs["sample"].astype(str).to_numpy()
             lg["inner validation cells"] = cvae.draw_log_gamma(model, sample_all[groups["inner validation cells"]], seed + 62)
-            fitted = pd.Series(model.log_gamma.detach().numpy(), index=ck["samples"])
+            fitted = pd.Series(model.sample_log_gamma().detach().numpy(), index=ck["samples"])
             lg["training cells (sample)"] = fitted.reindex(sample_all[tr_idx]).to_numpy(dtype=np.float32)
         lat = {name: latent(model, data, idx, theta, gen, rng, lg.get(name)) for name, idx in groups.items()}
         for name in ("inner validation cells", "training cells (sample)"):

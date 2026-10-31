@@ -590,3 +590,23 @@ On Alpine the scripts write into this folder of the code checkout
   on x / c_i is 7.4% to 8.5% of that part by fold. It lowers `pool_background.py`'s E[γ] (its median ratio of model
   over data is 0.88, against 0.91 for λ = 0.1 without the term), and it shifts the scores that stopped training and
   chose d.
+- 2026-10-30, the centering fix, recorded in the main README ("Centering the per sample scales") after seeing d 20's
+  inner checks and before any rerun, in a commit of its own: log γₛ = gₛ − ḡ over the fold's training samples, the
+  prior N(0, τ²) on the centered values, τ learned as before; a new sample still integrates over N(0, τ²), now centered
+  on the training samples, and x carries the level; `history.csv` logs the raw g's mean and SD beside τ; nothing else
+  changes (`train_cvae.py --sample-term --center-gamma`). Before it, a Mac diagnostic (debugging, not reported;
+  `phase1/gamma_center_check.py`, `work/phase1/debug_gamma_center_cvae_fixbg_comb_d20_w256_own0.1/` with its
+  `log.txt`) rescored d 20's inner donors from its five models without retraining, with a new sample's log γ around
+  the training samples' center, against its own rescoring as trained (27 expressed pairs below 85%, 26 on the high
+  side; 2 above 95%; the donors' mean shift +0.136, +0.031 on the model's own counts): with N(mₖ, sₖ²), 6 below (none on
+  the high side), 8 above, endothelial's from 10 of 12 to 2, and a mean shift of +0.020 (+0.018), with 11 of the 17
+  one sided donors above the predictions (15 of the null's 24); with N(mₖ, τₖ²), 1 below, 22 above and one fold's
+  coverage at 0.954. Without `--center-gamma` a run computes what it did before (on the Mac, as debugging: short runs
+  without the term and with the uncentered term, and d 20's fold 0 model rescored by the inner checks, give the same
+  numbers under 2f00102's pack and under this code). A short Mac run (debugging; fold 0 on 25% of its training cells,
+  80 epochs without early stopping, d 20's settings and seed; `work/phase1/donor_k5_debug_tau_combc/`, beside the
+  uncentered `donor_k5_debug_tau_comb/`): centered, τ follows the raw g's SD from epoch 10 on (within 2%) and levels
+  off, gaining 0.0026, 0.0017 and 0.0007 per epoch over epochs 20 to 40, 40 to 60 and 60 to 80, to 0.266, with the raw
+  mean within 0.035 of 0; uncentered, τ rises in every epoch after epoch 10, and faster, by 0.0038, 0.0056 and 0.0070,
+  to 0.500, its samples' log γ at the kept epoch averaging 0.39 (SD 0.28), the drift of d 20's run. The rerun's
+  commands (the same grid as `cvae_fixbg_combc_d<d>_w256_own0.1`, its choice in `grid_combc/`) are in the main README.

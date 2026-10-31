@@ -26,6 +26,13 @@ stops training and chooses d) integrate it deterministically inside each draw, o
 x itself, the model's protein output, carries neither ell^beta nor gamma. Without the term (n_samples = 0) everything
 computes as before.
 
+With center_gamma (recorded on 2026-10-30, after d 20's inner checks), the training samples' log gamma are centered:
+log gamma_s = g_s - the mean of g over the training samples, with the prior N(0, tau^2) on the centered values and tau
+learned as before. Raising every gamma_s and lowering x by one factor leaves the counts nearly unchanged, so without it
+the level drifted through training and tau took in the offset (d 20's run); centered, x carries the level, a new
+sample's N(0, tau^2) is centered on the training samples, and tau is their spread. Without center_gamma (every run
+before it) log gamma_s is the parameter g_s itself.
+
 Training maximizes E_q[log NB] - beta KL(q || p) per cell (beta ramps from 0 to 1), or with
 hybrid alpha, alpha times that plus (1 - alpha) log mean_s p(a | z_s) with z_s from the prior
 (Sohn et al. 2015). Stopping and model choice use the inner validation donors' RNA only predictive
@@ -109,13 +116,15 @@ def _block(n_in, width, dropout):
 
 class CVAE(nn.Module):
     def __init__(self, n_genes, n_prot, n_pools, d=16, width=256, dec_width=128, dropout=0.1,
-                 bg_init=None, theta_init=10.0, x_scale=None, fixed_bg=False, n_samples=0, tau_init=0.1):
+                 bg_init=None, theta_init=10.0, x_scale=None, fixed_bg=False, n_samples=0, tau_init=0.1,
+                 center_gamma=False):
         super().__init__()
         self.config = dict(n_genes=n_genes, n_prot=n_prot, n_pools=n_pools, d=d, width=width,
                            dec_width=dec_width, dropout=dropout, theta_init=theta_init, fixed_bg=fixed_bg,
-                           n_samples=n_samples, tau_init=tau_init)
+                           n_samples=n_samples, tau_init=tau_init, center_gamma=center_gamma)
         self.fixed_bg = fixed_bg
         self.n_samples = n_samples
+        self.center_gamma = bool(center_gamma)
         self.d = d
         # the RNA network's first layer is kept apart so a slope along one gene touches one column
         self.rna_first = nn.Linear(n_genes, width)
@@ -168,10 +177,16 @@ class CVAE(nn.Module):
         """The spread of log gamma between samples (per sample term only)."""
         return torch.exp(self.log_tau.clamp_min(math.log(TAU_MIN)))
 
+    def sample_log_gamma(self):
+        """The training samples' log gamma_s, as the readout and the prior take them: the parameter g itself, or with
+        center_gamma g_s minus the mean of g over the training samples (per sample term only)."""
+        return self.log_gamma - self.log_gamma.mean() if self.center_gamma else self.log_gamma
+
     def gamma_log_prior(self):
         """Sum over the training samples of log N(log gamma_s; 0, tau^2), which the objective takes once per sample."""
         t = self.tau()
-        return (-0.5 * (self.log_gamma / t) ** 2 - torch.log(t) - 0.5 * math.log(2 * math.pi)).sum()
+        lg = self.sample_log_gamma()
+        return (-0.5 * (lg / t) ** 2 - torch.log(t) - 0.5 * math.log(2 * math.pi)).sum()
 
     def mean(self, x, ell, pool, log_gamma=None):
         """The readout's mean: ell (bg + x), or with the per sample term ell bg + ell^beta_i gamma x, with gamma =
@@ -202,7 +217,7 @@ class CVAE(nn.Module):
         mu_p, ls_p = self.prior(h)
         mu_q, ls_q = self.posterior(u, torch.log1p(a / ell[:, None]))
         z = mu_q + torch.exp(ls_q) * torch.randn_like(mu_q)
-        lg = self.log_gamma[sample] if self.n_samples else None
+        lg = self.sample_log_gamma()[sample] if self.n_samples else None
         rec = self.loglik(a, self.decode(z), ell, pool, lg)
         kl = kl_normal(mu_q, ls_q, mu_p, ls_p)
         obj = rec - beta * kl
@@ -392,7 +407,9 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
     draws), both on draws fixed for the whole run. With the per sample term, every training cell takes its
     sample's gamma (data.sample), the prior on log gamma enters the loss once per sample (divided by the training
     cells, as the batch mean divides the cells' terms), and the inner validation cells, whose samples are new,
-    integrate gamma inside each draw (CVAE.evaluate). Returns the best model's state and the history."""
+    integrate gamma inside each draw (CVAE.evaluate); each epoch's tau goes in the history, with center_gamma beside the
+    raw g's mean and SD (g_mean, g_sd), so tau's approach to their spread can be read. Returns the best model's state
+    and the history."""
     dev = data.device
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -446,10 +463,14 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
             row["val_iw_ll"] = float(torch.cat(ev["iw_ll"]).mean())
         if model.n_samples:
             row["tau"] = float(model.tau())
+            if model.center_gamma:                    # the raw g: its mean is free, its SD is the centered values'
+                row["g_mean"] = float(model.log_gamma.mean())
+                row["g_sd"] = float(model.log_gamma.std(unbiased=False))
         hist.append(row)
         log(f"epoch {epoch:3d} beta {beta:.2f} train loss {row['train_loss']:.2f} kl {row['train_kl']:.2f}"
             f" | inner val iw {row.get('val_iw_ll', float('nan')):.2f} prior draws {row['val_pred_ll']:.2f}"
             f" elbo {row['val_elbo']:.2f}" + (f" | tau {row['tau']:.3f}" if model.n_samples else "")
+            + (f" (g mean {row['g_mean']:+.3f}, SD {row['g_sd']:.3f})" if "g_mean" in row else "")
             + f" | {row['seconds']:.0f}s")
         if epoch + 1 < warmup:                                   # the prior learns only once beta > 0
             continue
