@@ -192,10 +192,16 @@ and its score, but puts Myeloid CD1c just over 95% (0.950), so item 2 reads 5 th
 
 - **Item 1 moves by about half, then stops.** It falls from 14 to 8 at 1.33 times, and the same 8 stay below at 1.5
   times: Endothelial CD144, CD141 and CD107a; Fibroblast CD34; Myeloid CD141 and CD163; NK CD16; T cell CD45RO. They
-  barely move with the width, as the protein specific spread above would predict.
+  barely move with the width, as the protein specific spread above would predict. These 8 are where h would act.
 - **Item 2 keeps no margin.** The same 5 pairs sit above 95% at 1.33 times (B cell CD192, Fibroblast CD304, Myeloid
   CD1c, NK CD314, T cell CD314), and B cell CD45RA joins them at 1.5 times.
-- **The inner score rises a little with the width:** -135.156, -135.078 and -135.065.
+- **At 1.33 times tau, items 1 to 4 hold, only just.** Item 2's count moves with device arithmetic alone: Myeloid
+  CD1c sits at 0.950, over the line on the Mac and under it on Alpine. On Alpine's fresh draw sets item 2 was already
+  at 4 or 5, so at 5 it could fail on some draws.
+- **The pairs above 95% are too wide before any widening.** On Alpine they are B cell CD192, Fibroblast CD304, NK
+  CD314 and T cell CD314, with Myeloid CD1c at the line. A wider tau and h both only widen, so neither would narrow
+  them, unless retraining changes them.
+- **The inner score is still rising at 1.5 times:** -135.156, -135.078 and -135.065.
 - **This only sizes the effect.** A real change would set tau by a rule from the training samples, recorded before
   any run, not from these numbers.
 
@@ -248,7 +254,13 @@ line is not on the table; this only sizes the effect.
    most the part shared across types.
 3. Whether tau, and omega with it, should be set or checked on new donors' scales rather than only fitted on training
    samples, given the risk above: a larger tau, set by a rule from the training samples and recorded before any run,
-   or a heavier tailed prior for g.
+   or a heavier tailed prior for g. A rule could set tau for new donors in two ways without the inner donors' pass
+   line picking it:
+   - **(a)** from training donors held out of the fit within each fold, a nested split costing a run per fold;
+   - **(b)** fitted on the inner donors as part of the model choice, as d is chosen. The pass line would then be
+     partly in sample, and goal 3 on the held out donors the clean check.
+
+   Whichever is chosen is recorded before any run.
 4. The inner integral for the scores: adaptive, Laplace, or moment matched (after a check).
 5. The sample direction's centering, for training and for a new sample: the plain mean over proteins, weighted by
    1 / omega_i^2, or for a new sample none.
