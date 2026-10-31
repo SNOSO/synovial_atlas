@@ -12,6 +12,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
 | `grid_fixbg/`, `grid_fixbg_ext/` | the choice of d and width redone with the fixed background (option (a), 2026-10-22; same rule and tolerance), the six settings and then all eight | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_fixbg` |
 | `grid_comb/` | the choice of d under the combined term (d 20, 24 and 32 at width 256 and λ = 0.1, 2026-10-30; same rule and tolerance) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_comb` |
+| `grid_combc/` | the same choice under the centered term (`--center-gamma`, 2026-10-31; same settings, rule and tolerance) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_combc` |
 | `seeds_fixbg/` | d 16 and d 20 at width 256 with seeds 0 and 1 (no choice): how far a run's inner score moves with its starting weights | `phase1/evaluate_cvae.py --out results/phase1_cvae/seeds_fixbg` |
 | `lambda_fixbg/` | the λ choice for the fixed background's chosen setting (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/lambda_fixbg` |
 | `depth_test/` | the direct test of the depth factor: per held out antibody and pool, the Spearman between four depth factors built without it and its count in its floor cells (`heldout_scores.csv`, `summary.json`); the 60% floor rule across folds and the sources of the depth factor's variation across folds | `phase1/depth_heldout_test.py`, `phase1/floor_rule_checks.py` |
@@ -579,11 +580,12 @@ On Alpine the scripts write into this folder of the code checkout
   lowering x by the same factor leaves the expected counts nearly unchanged, so only the prior pulls the level back
   toward γ = 1, and it enters divided by the training cells: the level drifts, and the kept epoch decides how far it
   got. A new sample integrates γ over N(0, τ²), centered below the training samples: E[γ] = e^(τ²/2) is 1.11 to 1.18,
-  against a mean γ of 1.52 to 1.73 over the training samples. The misses point the same way: 26 of the 27 expressed
-  pairs below 85% miss on the high side (more than twice as many PITs over 0.95 as under 0.05; a median of 13% of
-  their cells over 0.95 and 2% under 0.05), where λ = 0.1 under the current likelihood missed on both sides in 21 of
-  its 30; over the 78 expressed pairs a median of 10.8% of cells over 0.95 and 2.3% under 0.05 (7.9% and 4.5%); at
-  d 24 all 22 miss on the high side. So do the donor checks: 25 of the 26 one sided donors sit above the predictions,
+  against a mean γ of 1.52 to 1.73 over the training samples. The misses point the same way: of the 27 expressed
+  pairs below 85%, 26 miss on the high side only and 1 on both (the one side rule of 2026-10-31 below; a median of 13%
+  of their cells over 0.95 and 2% under 0.05), where λ = 0.1 under the current likelihood missed on both sides in 21
+  of its 30 and on the high side only in 9; over the 78 expressed pairs a median of 10.8% of cells over 0.95 and 2.3%
+  under 0.05 (7.9% and 4.5%); at d 24, 21 of the 22 miss on the high side only and 1 on both (first recorded as all
+  22 on the high side, by another rule). So do the donor checks: 25 of the 26 one sided donors sit above the predictions,
   against 15 of the 25 on the model's own counts, and the donors' mean shift averages +0.137, against +0.033 on the
   model's own counts, so 26 against 25 is the same offset, not agreement. The offset also flatters item 6: x sits near
   e^(−m) of a typical training sample's protein part (m the fold's mean log γ; about 0.64 at m = 0.45), so the 5% line
@@ -598,8 +600,9 @@ On Alpine the scripts write into this folder of the code checkout
   `phase1/gamma_center_check.py`, `work/phase1/debug_gamma_center_cvae_fixbg_comb_d20_w256_own0.1/` with its
   `log.txt`) rescored d 20's inner donors from its five models without retraining, with a new sample's log γ around
   the training samples' center, against its own rescoring as trained (27 expressed pairs below 85%, 26 on the high
-  side; 2 above 95%; the donors' mean shift +0.136, +0.031 on the model's own counts): with N(mₖ, sₖ²), 6 below (none on
-  the high side), 8 above, endothelial's from 10 of 12 to 2, and a mean shift of +0.020 (+0.018), with 11 of the 17
+  side only and 1 on both; 2 above 95%; the donors' mean shift +0.136, +0.031 on the model's own counts): with
+  N(mₖ, sₖ²), 6 below (all two sided; first recorded as none on the high side, by another rule), 8 above,
+  endothelial's from 10 of 12 to 2, and a mean shift of +0.020 (+0.018), with 11 of the 17
   one sided donors above the predictions (15 of the null's 24); with N(mₖ, τₖ²), 1 below, 22 above and one fold's
   coverage at 0.954. Without `--center-gamma` a run computes what it did before (on the Mac, as debugging: short runs
   without the term and with the uncentered term, and d 20's fold 0 model rescored by the inner checks, give the same
@@ -610,3 +613,83 @@ On Alpine the scripts write into this folder of the code checkout
   mean within 0.035 of 0; uncentered, τ rises in every epoch after epoch 10, and faster, by 0.0038, 0.0056 and 0.0070,
   to 0.500, its samples' log γ at the kept epoch averaging 0.39 (SD 0.28), the drift of d 20's run. The rerun's
   commands (the same grid as `cvae_fixbg_combc_d<d>_w256_own0.1`, its choice in `grid_combc/`) are in the main README.
+- 2026-10-31, the centered grid, from 18ccc65's pack (every log names it): the three settings with `--sample-term
+  --center-gamma`, 35125338 (d 20), 35125339 (d 24) and 35125340 (d 32), each with its five folds on an NVIDIA A100
+  80GB PCIe (asked for on the command line), the folds taking 44 to 51, 32 to 48 and 31 to 40 min at 85% to 89% mean
+  GPU use and at most 14.8 GB of GPU memory, none with an error; their choice, 35125341 (`grid_combc/`). d 32 has the
+  best 5 fold mean (−135.063), d 24 is 0.088 behind it and d 20 0.207, so d 24 is the smallest d within 0.15 and,
+  under the rule recorded before the runs, it stands. Its inner share of negative own gene slopes is 2.51%, under 5%,
+  so λ stays at 0.1 and λ = 0 is not retested. Item 5 holds on d 24's `best_val_iw_ll`, −135.151 (at least −136.009;
+  −135.611 for d 24 uncentered). τ settles in every fold of every setting (the fold logs print it each epoch beside
+  the raw g's mean and SD; the models and their `history.csv` stay on Alpine): from about 0.08 after epoch 0 it
+  follows the raw g's SD to within 0.5% from epoch 10 on, peaks near 0.19 to 0.22 and then eases, by 0.0002 to 0.0006
+  per epoch on average after epoch 20, while the raw g's mean stays between −0.058 and −0.008. At d 24, τ is 0.195 to
+  0.212 at the epoch with the best inner score, and the median kept epoch is 38 (21 uncentered). d 24's inner checks,
+  fresh draw sets and pool background follow. With this copy came the folder of the pool background of d 24 at λ = 0
+  (34982340), which had stayed on Alpine (2026-10-29 above): `pool_background_cvae_fixbg_d24_w256/`.
+- 2026-10-31, submitted from 18ccc65's pack: d 24's inner checks (35137655) and its five fresh draw sets queued behind
+  them (35137656), both moved while pending from gpu-normal's 80 GB A100s, at their limit (QOSGrpGRES), to its 40 GB
+  ones (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100-40gb:1`), keeping their job numbers; and d 24's pool
+  background (35137657, completed in 40 s, at most 4.3 GB). Also submitted, from the main README's example on d 20:
+  d 20's inner checks (35137635) and draw sets (35137636), canceled while pending, and d 20's pool background
+  (35137637, completed in 3 min, at most 4.9 GB), d 20's readout and not the pass line's.
+- 2026-10-31, d 24 centered's inner checks (35137655, 6.5 min) and fresh draw sets (35137656, 16 min), both moved
+  back while pending to the 80 GB A100s (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100_80gb:1`; their logs
+  name an NVIDIA A100 80GB PCIe), and the pool backgrounds of d 24 (35137657) and d 20 (35137637), all from 18ccc65
+  with no error (`inner_cvae_fixbg_combc_d24_w256_own0.1/`, `pool_background_cvae_fixbg_combc_d24_w256_own0.1/`,
+  `pool_background_cvae_fixbg_combc_d20_w256_own0.1/`; the run's fold folders in
+  `work/phase1/donor_k5_cvae_fixbg_combc_d24_w256_own0.1/`). The pass line as written does not hold: item 1 fails,
+  with 14 of the 78 expressed pairs below 85% by interval (at most 10; 22 for d 24 uncentered, 30 for λ = 0.1 under
+  the current likelihood). The other six hold: 4 expressed pairs above 95% (at most 5), 197 of the 198 unexpressed
+  pairs inside by randomized PIT, 90% coverage 0.926 to 0.942 per fold, item 5's `best_val_iw_ll` −135.151 (at least
+  −136.009), the inner x check at most 5% in 99.4% of the 322 pairs, and an inner own gene share of 2.51%. Computed on
+  the Mac from Alpine's inner predictions before this folder came back, the same tables came out identical
+  (`calibration_inner.csv` and `x_check_inner.csv`, every value). Beside it: the inner checks' re-estimate of item
+  5's score, −135.156; the held out x check, 98.4% of the 322 pairs, with the median ratio of model over data at 0.91
+  (0.88 for d 20 uncentered); on the five fresh draw sets, items 1 to 4 hold on none, item 1 failing on each (14, 14,
+  15, 14 and 14 below 85%) and items 2 to 4 holding on each (item 2 at 4 or 5); the donor checks, 16 of the 31 inner
+  donors with their expressed pairs on one side, 11 of them above the predictions (24 and 15 on the model's own
+  counts), the donors' mean shift averaging +0.020 (+0.018), and its SD 0.116 on expressed proteins (0.065) and 0.054
+  on unexpressed ones (0.011); the ℓ_c trend of expressed proteins per type, −0.108 to −0.249 over all cells, −0.014
+  to −0.206 within donors and −0.268 to −0.570 between donors, with 26% to 55% of log ℓ_c's variance between donors;
+  τ 0.195 to 0.212 at the kept epochs, equal there to the centered log γ's SD; and βᵢ's reading (computed on the Mac
+  from Alpine's files, `beta_cvae_fixbg_combc_d24_w256_own0.1/`, with `log.txt`): of the 46 proteins, 5 overlap the
+  reliability, 1 lies below it (CD55), 14 above it up to 1 and 26 above 1; βᵢ's median 1.069 (0.700 to 1.998). d 20
+  centered's pool background, d 20's readout: the held out x check 97.8%, median ratio 0.92. The z check rerun is
+  held until the decision below.
+- 2026-10-31, the sides of a failing pair, one rule for every run from now on: a tail counts when more than 5% of the
+  pair's cells fall in it (PIT over 0.95, PIT under 0.05), so a pair below 85% is two sided, high only or low only.
+  Recounted with it, the expressed pairs below 85% by interval: λ = 0.1 under the current likelihood, 21 two sided and
+  9 high only of its 30 (λ = 0, 20 and 9 of 29; λ = 10, 16 and 8 of 24); d 20 uncentered, 1 two sided and 26 high only
+  of 27; d 24 uncentered, 1 and 21 of 22; d 24 centered, 13 two sided and 1 high only (Myeloid CD45(2D1)) of 14, none
+  low only; and d 20's Mac rescorings, as trained 1 and 26 of 27, with N(mₖ, sₖ²) all 6 two sided, with N(mₖ, τₖ²) 1 low
+  only. The first counts used other rules: "missing mostly high" in the calibration fix of 2026-10-30 (main README)
+  counted the pairs with more PITs over 0.95 than under 0.05 (26 of λ = 0.1's 30), and the entries since counted a
+  pair high when it had more than twice as many, which put all 22 of d 24 uncentered on the high side and none of the
+  rescoring's 6; those entries now give the one rule's counts. `phase1/gamma_center_check.py` uses the rule, and its
+  folder's `log.txt` records the recount.
+- 2026-10-31, from the user's computations on Sam's machine from Alpine's inner predictions (debugging), which
+  reproduce items 1 to 3 and the donor checks above. The donors' spread: the means agree, the spread does not. Around
+  each pair's mean, the donors' median PIT shift has SD 0.180 against 0.082 on the model's own counts; a part shared
+  by all of a donor's expressed pairs, 0.105 against 0.064; a part shared within a donor's cell type, 0.051 against
+  0.017; and a protein specific part within the donor and type, 0.137 against 0.047. The same donor and protein's
+  protein specific part correlates 0.42 across cell types (0.37 on the model's own counts), so less than half of it
+  looks shared across types. The 14 failing pairs are that spread: in each, the SD of the donors' median PIT shift is
+  1.5 to 4.2 times the null's (0.166 to 0.298 against 0.050 to 0.129), while within donors the miss is mostly one
+  sided, with both tails above 5% in 0 to 9 of the 23 to 30 donors with at least 20 cells (T cell CD45RO apart, 14 of
+  29). The pairs miss on both sides because donors are pulled in opposite directions, not because each donor's
+  interval is too narrow. Endothelial CD144 is the extreme case (SD 0.298 against 0.115; 8 of 27 donors two sided),
+  not a separate problem, and no failing pair is one donor's doing (9 to 24 donors below 85% in each, no donor above
+  25% of a pair's cells). The line is attainable: on the model's own counts no expressed pair falls below 85% by PIT
+  (lowest 0.889), against 15 in the data, so the 14 are a gap in the model. Confirmed on 19 new null draws (Mac
+  debugging, `phase1/null_draws_check.py`, `work/phase1/debug_null_draws_cvae_fixbg_combc_d24_w256_own0.1/` with its
+  `log.txt`): no expressed pair below 85% in 18 of them and one in the other (NK CD45(2D1), 0.849), the lowest share
+  inside 0.849 to 0.891 by draw; the Mac's replays of the stored PITs differ from them by at most 0.0069 (measured) and
+  0.0112 (draw 0) in a pair's share. The rescoring of d 20 with N(mₖ, sₖ²) (6 below 85%) was optimistic against the
+  retrained d 24 (14): a different d, and a retrained model rather than rescored weights. No rerun and no change to
+  the term or the line until the project lead and the user decide. For that decision, a design note for a per sample
+  and protein term, a proposal not adopted (`notes/per_sample_protein_term.md`), with two further Mac checks
+  (debugging): each inner sample's likelihood log γ with z from the prior against τ (`phase1/inner_log_gamma_check.py`,
+  `work/phase1/debug_inner_log_gamma_cvae_fixbg_combc_d24_w256_own0.1/`), and the cells with several expressed
+  proteins above all predictive draws (`phase1/tail_cells_check.py`,
+  `work/phase1/debug_tail_cells_cvae_fixbg_combc_d24_w256_own0.1/`).

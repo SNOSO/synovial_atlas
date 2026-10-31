@@ -1,0 +1,67 @@
+[      1s] torch 2.4.0+cu121, device cuda; writing /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/donor_k5_cvae_fixbg_combc_d24_w256_own0.1/fold1
+[     11s] background fixed (per fold inputs: /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/cvae_folds_donor_k5)
+[     12s] fold 1: train 243,937 cells / 58 donors; inner validation 19,804 / 7; held out 50,270 / 14; 5009 genes, 46 proteins, 7 pools
+[     18s] batches: device (the same bits as the host path on 3 batches of random rows)
+[     18s] 39 proteins with their own gene on the panel (L_own)
+[     18s] protein units (95th percentile of background corrected counts): median 37.7, range 3.9 to 921.9
+[     18s] per sample term: 60 training samples, tau from 0.1; log gamma centered on the training samples
+[     64s] epoch   0 beta 0.00 train loss 199.70 kl 106.60 | inner val iw -269.43 prior draws -212.93 elbo -280.02 | tau 0.087 (g mean -0.010, SD 0.106) | 45s
+[    109s] epoch   1 beta 0.05 train loss 157.83 kl 34.35 | inner val iw -171.21 prior draws -148.64 elbo -181.66 | tau 0.131 (g mean -0.024, SD 0.151) | 45s
+[    153s] epoch   2 beta 0.10 train loss 144.90 kl 20.78 | inner val iw -151.47 prior draws -143.20 elbo -159.84 | tau 0.163 (g mean -0.035, SD 0.172) | 45s
+[    198s] epoch   3 beta 0.15 train loss 138.66 kl 16.33 | inner val iw -146.52 prior draws -141.85 elbo -153.52 | tau 0.180 (g mean -0.042, SD 0.183) | 44s
+[    242s] epoch   4 beta 0.20 train loss 135.89 kl 13.93 | inner val iw -143.06 prior draws -140.58 elbo -149.28 | tau 0.188 (g mean -0.047, SD 0.189) | 45s
+[    287s] epoch   5 beta 0.25 train loss 134.61 kl 12.21 | inner val iw -141.22 prior draws -140.36 elbo -147.28 | tau 0.193 (g mean -0.050, SD 0.195) | 45s
+[    332s] epoch   6 beta 0.30 train loss 133.92 kl 10.81 | inner val iw -140.22 prior draws -139.71 elbo -145.51 | tau 0.199 (g mean -0.052, SD 0.199) | 45s
+[    377s] epoch   7 beta 0.35 train loss 133.55 kl 9.65 | inner val iw -139.34 prior draws -139.30 elbo -144.75 | tau 0.204 (g mean -0.051, SD 0.204) | 45s
+[    422s] epoch   8 beta 0.40 train loss 133.31 kl 8.70 | inner val iw -138.45 prior draws -139.06 elbo -143.29 | tau 0.208 (g mean -0.051, SD 0.208) | 45s
+[    466s] epoch   9 beta 0.45 train loss 133.63 kl 8.04 | inner val iw -138.42 prior draws -139.06 elbo -143.02 | tau 0.212 (g mean -0.048, SD 0.212) | 45s
+[    511s] epoch  10 beta 0.50 train loss 133.34 kl 7.16 | inner val iw -137.72 prior draws -138.82 elbo -141.81 | tau 0.214 (g mean -0.047, SD 0.214) | 45s
+[    556s] epoch  11 beta 0.55 train loss 133.10 kl 6.58 | inner val iw -137.62 prior draws -138.70 elbo -141.93 | tau 0.215 (g mean -0.045, SD 0.215) | 45s
+[    601s] epoch  12 beta 0.60 train loss 133.14 kl 6.14 | inner val iw -137.12 prior draws -138.62 elbo -140.97 | tau 0.216 (g mean -0.043, SD 0.216) | 44s
+[    646s] epoch  13 beta 0.65 train loss 133.21 kl 5.75 | inner val iw -137.05 prior draws -138.43 elbo -141.04 | tau 0.215 (g mean -0.041, SD 0.215) | 45s
+[    691s] epoch  14 beta 0.70 train loss 133.46 kl 5.41 | inner val iw -137.10 prior draws -138.51 elbo -141.15 | tau 0.219 (g mean -0.039, SD 0.219) | 45s
+[    736s] epoch  15 beta 0.75 train loss 133.32 kl 5.03 | inner val iw -136.70 prior draws -138.33 elbo -140.28 | tau 0.219 (g mean -0.038, SD 0.218) | 45s
+[    781s] epoch  16 beta 0.80 train loss 133.30 kl 4.75 | inner val iw -136.73 prior draws -138.44 elbo -140.48 | tau 0.218 (g mean -0.037, SD 0.218) | 45s
+[    826s] epoch  17 beta 0.85 train loss 133.49 kl 4.53 | inner val iw -136.71 prior draws -138.41 elbo -140.83 | tau 0.219 (g mean -0.036, SD 0.219) | 45s
+[    871s] epoch  18 beta 0.90 train loss 133.86 kl 4.33 | inner val iw -136.61 prior draws -138.29 elbo -140.04 | tau 0.222 (g mean -0.035, SD 0.222) | 45s
+[    916s] epoch  19 beta 0.95 train loss 133.59 kl 4.01 | inner val iw -136.62 prior draws -138.40 elbo -139.98 | tau 0.220 (g mean -0.035, SD 0.220) | 45s
+[    960s] epoch  20 beta 1.00 train loss 133.66 kl 3.86 | inner val iw -136.50 prior draws -138.34 elbo -140.09 | tau 0.220 (g mean -0.035, SD 0.220) | 45s
+[   1005s] epoch  21 beta 1.00 train loss 133.53 kl 3.81 | inner val iw -136.42 prior draws -138.21 elbo -139.76 | tau 0.221 (g mean -0.033, SD 0.221) | 45s
+[   1050s] epoch  22 beta 1.00 train loss 133.35 kl 3.77 | inner val iw -136.46 prior draws -138.28 elbo -139.94 | tau 0.220 (g mean -0.033, SD 0.220) | 45s
+[   1094s] epoch  23 beta 1.00 train loss 133.32 kl 3.78 | inner val iw -136.49 prior draws -138.34 elbo -139.84 | tau 0.220 (g mean -0.032, SD 0.220) | 44s
+[   1139s] epoch  24 beta 1.00 train loss 133.44 kl 3.79 | inner val iw -136.55 prior draws -138.33 elbo -140.11 | tau 0.221 (g mean -0.032, SD 0.221) | 45s
+[   1184s] epoch  25 beta 1.00 train loss 133.17 kl 3.72 | inner val iw -136.55 prior draws -138.43 elbo -139.94 | tau 0.220 (g mean -0.032, SD 0.220) | 45s
+[   1229s] epoch  26 beta 1.00 train loss 133.02 kl 3.72 | inner val iw -136.42 prior draws -138.32 elbo -139.75 | tau 0.219 (g mean -0.032, SD 0.219) | 45s
+[   1274s] epoch  27 beta 1.00 train loss 133.06 kl 3.76 | inner val iw -136.55 prior draws -138.34 elbo -140.27 | tau 0.218 (g mean -0.032, SD 0.218) | 45s
+[   1319s] epoch  28 beta 1.00 train loss 133.00 kl 3.73 | inner val iw -136.43 prior draws -138.34 elbo -139.63 | tau 0.216 (g mean -0.031, SD 0.216) | 45s
+[   1364s] epoch  29 beta 1.00 train loss 133.03 kl 3.74 | inner val iw -136.44 prior draws -138.30 elbo -139.99 | tau 0.216 (g mean -0.031, SD 0.216) | 45s
+[   1409s] epoch  30 beta 1.00 train loss 132.79 kl 3.71 | inner val iw -136.45 prior draws -138.48 elbo -139.79 | tau 0.214 (g mean -0.031, SD 0.214) | 45s
+[   1454s] epoch  31 beta 1.00 train loss 132.72 kl 3.73 | inner val iw -136.31 prior draws -138.31 elbo -139.58 | tau 0.213 (g mean -0.031, SD 0.213) | 45s
+[   1499s] epoch  32 beta 1.00 train loss 132.66 kl 3.73 | inner val iw -136.38 prior draws -138.42 elbo -139.70 | tau 0.213 (g mean -0.031, SD 0.213) | 45s
+[   1544s] epoch  33 beta 1.00 train loss 132.57 kl 3.73 | inner val iw -136.37 prior draws -138.39 elbo -139.78 | tau 0.212 (g mean -0.031, SD 0.212) | 45s
+[   1589s] epoch  34 beta 1.00 train loss 132.52 kl 3.73 | inner val iw -136.40 prior draws -138.49 elbo -139.72 | tau 0.210 (g mean -0.031, SD 0.210) | 45s
+[   1634s] epoch  35 beta 1.00 train loss 132.49 kl 3.74 | inner val iw -136.35 prior draws -138.38 elbo -139.70 | tau 0.209 (g mean -0.032, SD 0.209) | 45s
+[   1678s] epoch  36 beta 1.00 train loss 132.53 kl 3.76 | inner val iw -136.40 prior draws -138.32 elbo -139.59 | tau 0.210 (g mean -0.031, SD 0.210) | 45s
+[   1723s] epoch  37 beta 1.00 train loss 132.41 kl 3.74 | inner val iw -136.37 prior draws -138.47 elbo -139.75 | tau 0.210 (g mean -0.030, SD 0.210) | 45s
+[   1768s] epoch  38 beta 1.00 train loss 132.29 kl 3.74 | inner val iw -136.35 prior draws -138.47 elbo -139.79 | tau 0.210 (g mean -0.031, SD 0.210) | 45s
+[   1812s] epoch  39 beta 1.00 train loss 132.28 kl 3.75 | inner val iw -136.44 prior draws -138.57 elbo -139.77 | tau 0.207 (g mean -0.031, SD 0.207) | 44s
+[   1854s] epoch  40 beta 1.00 train loss 132.21 kl 3.75 | inner val iw -136.22 prior draws -138.41 elbo -139.55 | tau 0.207 (g mean -0.031, SD 0.207) | 42s
+[   1895s] epoch  41 beta 1.00 train loss 132.20 kl 3.76 | inner val iw -136.59 prior draws -138.72 elbo -140.18 | tau 0.206 (g mean -0.031, SD 0.206) | 41s
+[   1935s] epoch  42 beta 1.00 train loss 132.16 kl 3.77 | inner val iw -136.47 prior draws -138.75 elbo -139.88 | tau 0.203 (g mean -0.032, SD 0.203) | 40s
+[   1974s] epoch  43 beta 1.00 train loss 132.04 kl 3.76 | inner val iw -136.49 prior draws -138.60 elbo -139.82 | tau 0.205 (g mean -0.033, SD 0.205) | 39s
+[   2014s] epoch  44 beta 1.00 train loss 132.04 kl 3.78 | inner val iw -136.52 prior draws -138.70 elbo -139.77 | tau 0.205 (g mean -0.032, SD 0.205) | 40s
+[   2053s] epoch  45 beta 1.00 train loss 131.99 kl 3.78 | inner val iw -136.36 prior draws -138.59 elbo -139.96 | tau 0.205 (g mean -0.031, SD 0.205) | 39s
+[   2092s] epoch  46 beta 1.00 train loss 131.88 kl 3.77 | inner val iw -136.40 prior draws -138.69 elbo -139.82 | tau 0.202 (g mean -0.031, SD 0.202) | 39s
+[   2132s] epoch  47 beta 1.00 train loss 131.87 kl 3.79 | inner val iw -136.33 prior draws -138.54 elbo -139.73 | tau 0.204 (g mean -0.031, SD 0.204) | 39s
+[   2171s] epoch  48 beta 1.00 train loss 131.87 kl 3.79 | inner val iw -136.34 prior draws -138.67 elbo -139.79 | tau 0.202 (g mean -0.031, SD 0.202) | 39s
+[   2210s] epoch  49 beta 1.00 train loss 131.79 kl 3.78 | inner val iw -136.41 prior draws -138.69 elbo -139.93 | tau 0.200 (g mean -0.032, SD 0.200) | 39s
+[   2249s] epoch  50 beta 1.00 train loss 131.80 kl 3.80 | inner val iw -136.42 prior draws -138.68 elbo -139.73 | tau 0.201 (g mean -0.031, SD 0.201) | 39s
+[   2288s] epoch  51 beta 1.00 train loss 131.71 kl 3.79 | inner val iw -136.47 prior draws -138.89 elbo -139.98 | tau 0.199 (g mean -0.031, SD 0.200) | 39s
+[   2325s] epoch  52 beta 1.00 train loss 131.76 kl 3.82 | inner val iw -136.40 prior draws -138.75 elbo -140.05 | tau 0.201 (g mean -0.031, SD 0.201) | 38s
+[   2363s] epoch  53 beta 1.00 train loss 131.98 kl 3.83 | inner val iw -136.35 prior draws -138.61 elbo -139.66 | tau 0.202 (g mean -0.031, SD 0.202) | 38s
+[   2401s] epoch  54 beta 1.00 train loss 132.12 kl 3.82 | inner val iw -136.66 prior draws -139.01 elbo -140.17 | tau 0.201 (g mean -0.031, SD 0.201) | 38s
+[   2439s] epoch  55 beta 1.00 train loss 131.78 kl 3.80 | inner val iw -136.45 prior draws -138.73 elbo -139.80 | tau 0.200 (g mean -0.031, SD 0.200) | 38s
+[   2439s] per sample term: tau 0.207; log gamma over the training samples -0.459 to +0.441 (centered; the raw g's mean -0.031); depth exponents median 1.056, range 0.783 to 1.998
+[   2510s] predicted 50,270 held out cells in 71s
+[   2516s] held out: prior predictive log likelihood -142.89, ELBO -141.68, importance weighted -139.71; 90% count coverage 0.931; negative own gene slopes 0.019 (inner validation 0.024)
+[   2516s] wrote /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/donor_k5_cvae_fixbg_combc_d24_w256_own0.1/fold1

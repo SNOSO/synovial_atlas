@@ -20,8 +20,10 @@ written into the run's fold folders. The copy's x (the median) is e^(m_k) times 
 Writes <out>: per variant calibration_<variant>.csv and donors_<variant>.csv (the inner checks' tables), and
 summary.csv (per variant: items 1 to 4 with their counts, the failing expressed pairs by side and cell type, the donor
 checks with how many one sided donors sit above the predictions and the donors' mean shift, measured and on the
-model's own counts, and the folds' inner scores) with summary.json; prints the same. A failing pair's side: high when
-its PITs over 0.95 are more than twice those under 0.05, low the other way, else both.
+model's own counts, and the folds' inner scores) with summary.json; prints the same. A failing pair's sides, the one
+rule for every run from 2026-10-31: a tail counts when more than 5% of the pair's cells fall in it (PIT over 0.95,
+PIT under 0.05), so a pair is two sided, high only, low only or neither (the run of 2026-10-30 counted high when its
+PITs over 0.95 were more than twice those under 0.05, low the other way, else both).
 """
 import argparse
 import copy
@@ -57,8 +59,10 @@ def shifted(model, center, sd):
     return m
 
 
-def side(r):
-    return "high" if r.pit_high > 2 * r.pit_low else "low" if r.pit_low > 2 * r.pit_high else "both"
+def side(r, tail=0.05):
+    """A pair's sides: a tail counts when more than 5% of its cells fall in it."""
+    hi, lo = r.pit_high > tail, r.pit_low > tail
+    return "two sided" if hi and lo else "high only" if hi else "low only" if lo else "neither"
 
 
 def failing(cal):
@@ -156,7 +160,8 @@ def main():
                          f"mean_of_donor_mean_shift{s}": float(don[f"mean_shift{s}"].mean())})
         res = {"prior": VARIANTS[v], "items": items,
                "failing_by_side": {f"{f} {sd}": int(((fl.fails == f) & (fl.side == sd)).sum())
-                                   for f in ("below 85%", "above 95%") for sd in ("high", "low", "both")},
+                                   for f in ("below 85%", "above 95%")
+                                   for sd in ("two sided", "high only", "low only", "neither")},
                "failing_by_type": by_type,
                "failing_pairs": [f"{r.cell_type} {r.protein} {r.coverage90:.3f} {r.fails} {r.side}" for r in
                                  fl.sort_values(["cell_type", "coverage90"]).itertuples()],
@@ -165,8 +170,9 @@ def main():
                "donor_checks": {**I.donor_summary(don), **dirs}, "scores_per_fold": scores[v]}
         out["variants"][v] = res
         rows.append({"variant": v, "prior": VARIANTS[v], **{k2: items[k2] for k2 in items},
-                     "below85_high": res["failing_by_side"]["below 85% high"], "below85_low": res["failing_by_side"]["below 85% low"],
-                     "below85_both": res["failing_by_side"]["below 85% both"],
+                     "below85_two_sided": res["failing_by_side"]["below 85% two sided"],
+                     "below85_high_only": res["failing_by_side"]["below 85% high only"],
+                     "below85_low_only": res["failing_by_side"]["below 85% low only"],
                      "endothelial_below85": by_type.get("Endothelial", {}).get("below_85"),
                      "endothelial_expressed": by_type.get("Endothelial", {}).get("expressed"),
                      "median_pit_high_expressed": res["median_pit_high_expressed"],

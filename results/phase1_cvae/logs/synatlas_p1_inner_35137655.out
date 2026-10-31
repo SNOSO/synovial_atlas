@@ -1,0 +1,47 @@
+host c3gpu-a9-u31-1  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 35137655 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  commit 18ccc65 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available True
+arguments: --run cvae_fixbg_combc_d24_w256_own0.1
+name, memory.total [MiB]
+NVIDIA A100 80GB PCIe, 81920 MiB
+[    106s] cvae_fixbg_combc_d24_w256_own0.1: 5 folds, device cuda, split default; batches: device (the same bits as the host path on 3 batches of random rows)
+[    169s] fold 0: 38,276 inner validation cells; 90% count coverage 0.932, PIT inside 0.05 to 0.95 0.903; negative own gene slopes 0.027
+[    200s] fold 1: 19,804 inner validation cells; 90% count coverage 0.933, PIT inside 0.05 to 0.95 0.910; negative own gene slopes 0.024
+[    227s] fold 2: 17,524 inner validation cells; 90% count coverage 0.926, PIT inside 0.05 to 0.95 0.897; negative own gene slopes 0.022
+[    280s] fold 3: 35,053 inner validation cells; 90% count coverage 0.934, PIT inside 0.05 to 0.95 0.904; negative own gene slopes 0.033
+[    327s] fold 4: 27,107 inner validation cells; 90% count coverage 0.942, PIT inside 0.05 to 0.95 0.911; negative own gene slopes 0.019
+x check on the inner donors' floor cells: x's median over c_i at most 5% in 99.4% of the 322 (pool, antibody) pairs (pass: at least 90%: passes); over pairs, median 0.4%, 90th percentile 2.2%; unique donors per pair 2 to 8 (median 4), floor cells 314 to 45,541
+col_0              inside  over 0.95  under 0.85
+expressed_in_type                               
+False                  74        124           0
+True                   60          4          14
+pairs inside 0.85 to 0.95: 134 of 276 by the interval, 260 by the PIT
+  cell_type  cells  extremes_per_cell  same_side_pairs  same_side_null  same_side_ratio  same_side_z  opposite_pairs  opposite_null  opposite_ratio  opposite_z  spearman_high_minus_low_vs_log_ell              proteins
+     B cell  14838              4.078            5.552           4.052            1.370       79.308           3.773          4.072           0.927     -24.038                               0.087                   all
+Endothelial   8523              4.605            7.421           5.154            1.440      113.524           4.669          5.178           0.902     -24.344                               0.139                   all
+ Fibroblast  31646              4.441            6.651           4.813            1.382      238.977           4.308          4.811           0.896     -31.255                               0.189                   all
+    Myeloid  29832              5.061           11.673           6.252            1.867      621.287           4.502          6.265           0.718    -138.276                              -0.037                   all
+         NK   4106              4.000            5.190           4.014            1.293       33.207           3.416          3.797           0.900     -14.157                               0.044                   all
+     T cell  48819              3.993            5.327           3.881            1.373      153.358           3.701          3.903           0.948     -26.661                               0.039                   all
+        all 137764              4.375            7.155           4.710            1.519      565.245           4.073          4.717           0.863    -147.647                               0.072                   all
+     B cell  14838              1.330            0.898           0.448            2.003       87.261           0.273          0.366           0.747     -24.192                              -0.140 expressed in the type
+Endothelial   8523              1.809            2.173           0.788            2.758      153.679           0.214          0.702           0.305     -68.699                              -0.112 expressed in the type
+ Fibroblast  31646              1.135            0.577           0.283            2.042      114.856           0.182          0.285           0.640     -38.345                              -0.108 expressed in the type
+    Myeloid  29832              2.687            5.078           1.751            2.900      467.412           0.721          1.685           0.428    -148.601                              -0.135 expressed in the type
+         NK   4106              1.026            0.426           0.234            1.826       25.792           0.126          0.229           0.550     -16.138                              -0.252 expressed in the type
+     T cell  48819              1.463            1.166           0.534            2.183      223.509           0.290          0.448           0.646     -50.853                              -0.190 expressed in the type
+        all 137764              1.647            1.889           0.737            2.562      650.472           0.347          0.679           0.511    -168.888                              -0.147 expressed in the type
+donor checks (31 inner donors, cell types with at least 20 of their cells): expressed pairs on one side (sign test p < 0.01) for 16, on the model's own counts 24; SD of the donors' mean shift, expressed 0.116 (own counts 0.065), unexpressed 0.054 (0.011)
+l_c trend of expressed proteins (extremes high minus low against log l_c), within and between donors:
+  cell_type  cells  donors  total  within_donors  between_donors  log_ell_variance_between_donors
+     B cell  14808      26 -0.139         -0.136          -0.570                            0.501
+Endothelial   8475      27 -0.110         -0.151          -0.268                            0.492
+ Fibroblast  31644      30 -0.108         -0.014          -0.423                            0.382
+    Myeloid  29818      30 -0.135         -0.071          -0.298                            0.259
+         NK   4035      23 -0.249         -0.206          -0.279                            0.554
+     T cell  48807      29 -0.190         -0.099          -0.400                            0.550
+pass line items 1 to 4: expressed pairs under 85% 14 of 78 (at most 10), over 95% 4 (at most 5), unexpressed pairs inside by PIT 197 of 198 (at least 194), coverage per fold 0.926 to 0.942 (each within 0.85 to 0.95): not all hold
+negative own gene slopes on inner validation donors (5 fold mean): 0.025
+wrote /projects/sreynoso@xsede.org/synovial_atlas/results/phase1_cvae/inner_cvae_fixbg_combc_d24_w256_own0.1
+GPU use: mean 2% over 69 samples 5 s apart; most memory used 4131 MiB (results/phase1_cvae/logs/synatlas_p1_inner_35137655_gpu.csv)

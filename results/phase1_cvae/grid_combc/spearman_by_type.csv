@@ -1,0 +1,829 @@
+cell_type,method,protein,n_cells,spearman,expressed_in_type,run
+B cell,cvae,CD45(2D1),27323,0.47454597073728616,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD3,27323,0.04195341104250735,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD31,27323,0.7682139395419637,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD19,27323,0.4705793002933378,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD11b,27323,0.2931737147949231,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD34,27323,0.06950870821525301,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD64,27323,0.05465015564164767,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD20,27323,0.7416781614930779,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD11c,27323,0.40133233747898217,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,FR-beta,27323,0.260368507200096,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD44,27323,0.680702020026967,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD146,27323,0.09949441194446118,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,HLA-DR,27323,0.7414915097538112,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,Podoplanin,27323,-0.042410179437700965,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD45RO,27323,0.04866574545949144,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD90,27323,0.047457504012074485,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD206,27323,-0.035438248289058685,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD112,27323,0.01742344925643434,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD8a,27323,-0.016292208162340525,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD45RA,27323,0.7411619727749026,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD144,27323,-0.043178978155041736,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD4,27323,0.029690968842844657,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD141,27323,0.0057599434132758354,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD21,27323,0.6571898569243614,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,EGFR,27323,0.007251021792282194,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD278,27323,0.018948044480725408,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD279,27323,0.09386465169827853,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD27(LG.3A10),27323,0.6097057425105507,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD107a,27323,0.2427136327147824,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD127,27323,0.0008014561422155376,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD38(HIT2),27323,0.7649746239890397,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD86,27323,0.2875615210578204,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD163,27323,-0.04321350931673563,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD24,27323,0.7125348405233355,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD14,27323,-0.09472763409320684,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD1c,27323,0.4843037317742644,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD55,27323,0.5070564373097287,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD69,27323,0.4205878618667389,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD68,27323,-0.0307805922929624,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD155,27323,0.007727956735504719,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD314,27323,-0.1338002893805764,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD304,27323,0.029975341230260143,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD16,27323,-0.031915714913096006,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD195,27323,0.07381300086833427,False,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD192,27323,0.4056058605968759,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD56,27323,-0.00526484759952388,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD45(2D1),18885,0.057976236324186935,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD3,18885,-0.0008614624044247166,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD31,18885,0.2748672605420991,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD19,18885,0.01180792868762602,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD11b,18885,-0.0010844444559056103,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD34,18885,0.2726561123728271,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD64,18885,-0.03601043901484329,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD20,18885,0.057951589666824184,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD11c,18885,0.011828601418541128,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,FR-beta,18885,-0.05046274655898542,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD44,18885,0.18162621867356507,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD146,18885,0.5512492823072317,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,HLA-DR,18885,0.6052005830865409,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,Podoplanin,18885,0.08636767629372513,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD45RO,18885,-0.014044125016803603,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD90,18885,0.5628015282881551,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD206,18885,0.11224506171131197,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD112,18885,0.35744276709162337,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD8a,18885,0.006284307568501705,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD45RA,18885,-0.09692638402483508,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD144,18885,0.30404999398426125,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD4,18885,-0.058668240074084,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD141,18885,0.38832882522093043,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD21,18885,-0.013238207973245585,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,EGFR,18885,0.15120395099952416,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD278,18885,0.04315420776395143,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD279,18885,0.18833000724198415,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD27(LG.3A10),18885,0.0722076993068197,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD107a,18885,0.37275923223669416,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD127,18885,0.018156202032476084,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD38(HIT2),18885,0.1358648244233523,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD86,18885,-0.023840854021605327,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD163,18885,0.1634929627303611,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD24,18885,0.08332312163158716,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD14,18885,0.06467680963626835,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD1c,18885,-0.010280014450077287,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD55,18885,0.5915688043874789,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD69,18885,0.060499407463393114,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD68,18885,-0.013604033436324152,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD155,18885,0.34960768315124285,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD314,18885,-0.007248422664880031,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD304,18885,0.2519627606491037,True,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD16,18885,-0.04757206853059414,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD195,18885,0.0004864822162023973,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD192,18885,0.03473810762990374,False,cvae_fixbg_combc_d20_w256_own0.1
+Endothelial,cvae,CD56,18885,0.1299456559827273,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD45(2D1),61818,0.21012299970785797,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD3,61818,-0.0356574423938508,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD31,61818,0.012193910452938297,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD19,61818,0.002679799863967457,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD11b,61818,-0.0036089420240917255,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD34,61818,0.8353117909796753,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD64,61818,-0.01846242370064515,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD20,61818,0.007226593629078957,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD11c,61818,-0.04399601634992254,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,FR-beta,61818,0.13001646783372112,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD44,61818,0.6343206596707096,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD146,61818,0.21657193963376545,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,HLA-DR,61818,0.5076985570631654,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,Podoplanin,61818,0.7124034958429755,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD45RO,61818,-0.03823009293962604,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD90,61818,0.8616870069507889,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD206,61818,-0.03736056962959194,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD112,61818,0.1236383084550416,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD8a,61818,0.0369277234513644,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD45RA,61818,-0.014859846653781681,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD144,61818,0.019472949680783683,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD4,61818,-0.10840088752344165,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD141,61818,0.33285822574549645,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD21,61818,0.04920464083791958,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,EGFR,61818,0.2884780378114221,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD278,61818,0.032886088317023776,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD279,61818,0.09519432512501527,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD27(LG.3A10),61818,0.09640889881742776,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD107a,61818,0.33926065309935216,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD127,61818,0.04011087691918699,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD38(HIT2),61818,0.35825076416867435,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD86,61818,-0.023749833039792157,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD163,61818,0.11816655868961687,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD24,61818,-0.010134192643852949,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD14,61818,-0.10893917710264923,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD1c,61818,0.006737576658171906,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD55,61818,0.6281856065264043,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD69,61818,0.12809793614484255,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD68,61818,0.29647241385471473,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD155,61818,0.16079100743570976,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD314,61818,0.06233431081331713,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD304,61818,0.1274861126007988,True,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD16,61818,-0.05630979000734307,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD195,61818,-0.047696328260601016,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD192,61818,-0.0013780575879179132,False,cvae_fixbg_combc_d20_w256_own0.1
+Fibroblast,cvae,CD56,61818,0.09852345198999353,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD45(2D1),66654,0.5209847221895625,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD3,66654,0.11312079843830902,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD31,66654,0.437301972327728,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD19,66654,0.05257496702130315,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD11b,66654,0.5459988512289692,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD34,66654,0.09150516771015055,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD64,66654,0.727124325672245,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD20,66654,0.08113948697049633,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD11c,66654,0.7106849906339349,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,FR-beta,66654,0.8833538104851101,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD44,66654,0.7237617412164232,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD146,66654,0.053427045162224726,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,HLA-DR,66654,0.7105502967952855,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,Podoplanin,66654,0.25521875289175305,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD45RO,66654,0.5102656200265164,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD90,66654,0.4672360229087511,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD206,66654,0.7809100060373927,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD112,66654,0.49828412225337493,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD8a,66654,0.05974767065239027,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD45RA,66654,0.26649641332579355,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD144,66654,0.1024010420885122,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD4,66654,0.2934908331444703,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD141,66654,0.3375252726276204,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD21,66654,0.11776325249571018,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,EGFR,66654,0.12353812853764375,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD278,66654,0.1244253134278681,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD279,66654,0.19998253218748682,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD27(LG.3A10),66654,0.1565942498520425,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD107a,66654,0.6787949060236852,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD127,66654,0.19410132935371918,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD38(HIT2),66654,0.47920634234938503,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD86,66654,0.5379929499556996,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD163,66654,0.7091413614302295,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD24,66654,0.11319352916277224,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD14,66654,0.5060451576665344,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD1c,66654,0.37823344228829753,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD55,66654,0.6431581626991568,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD69,66654,0.3173177323470958,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD68,66654,0.5205642371081735,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD155,66654,0.34019543674533415,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD314,66654,0.10765282482531718,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD304,66654,0.13556413713282284,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD16,66654,0.2843005862971554,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD195,66654,0.29070052222272585,False,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD192,66654,0.6214268648329496,True,cvae_fixbg_combc_d20_w256_own0.1
+Myeloid,cvae,CD56,66654,0.1222239945796264,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD45(2D1),8039,0.38139792166445435,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD3,8039,0.05529773161316278,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD31,8039,0.27401861699038144,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD19,8039,-0.02733430934195349,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD11b,8039,0.4396593551738831,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD34,8039,0.1298500999603076,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD64,8039,0.018679528399969215,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD20,8039,0.0013545680775886167,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD11c,8039,0.5319379468131016,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,FR-beta,8039,0.15479982515173446,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD44,8039,0.8142690839626717,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD146,8039,0.013517947797894819,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,HLA-DR,8039,0.1019542284270509,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,Podoplanin,8039,-0.00999163617629437,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD45RO,8039,0.0799457833152747,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD90,8039,0.03616417971698096,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD206,8039,1.1203956337476469e-05,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD112,8039,0.022451412104842146,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD8a,8039,0.04006634635322214,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD45RA,8039,0.450585664905284,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD144,8039,0.04293014095534954,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD4,8039,0.018121464995138427,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD141,8039,0.010417033442541544,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD21,8039,0.016130074113549733,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,EGFR,8039,0.03599730376783483,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD278,8039,0.09150320874820649,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD279,8039,0.10275650278231833,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD27(LG.3A10),8039,0.2168787718603934,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD107a,8039,0.00577832276859745,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD127,8039,0.2711046483004802,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD38(HIT2),8039,0.5509101392984359,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD86,8039,-0.01925996466303676,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD163,8039,-0.023872042053923452,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD24,8039,-0.004501943403593866,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD14,8039,-0.04528815795608124,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD1c,8039,-0.01852272507723451,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD55,8039,0.5507257336549266,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD69,8039,0.5415378479924373,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD68,8039,0.009914148927659475,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD155,8039,-0.007990827692944624,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD314,8039,0.3751798496522564,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD304,8039,-0.013131199781513739,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD16,8039,0.7227748220638827,True,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD195,8039,0.07253800867275859,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD192,8039,-0.015324411402531837,False,cvae_fixbg_combc_d20_w256_own0.1
+NK,cvae,CD56,8039,0.429082361012516,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD45(2D1),87703,0.4491512373482762,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD3,87703,0.3175238382887447,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD31,87703,0.5081455290852018,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD19,87703,0.08081041953854612,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD11b,87703,0.14508474274416325,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD34,87703,0.05307894872855963,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD64,87703,0.00027202794167449656,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD20,87703,0.005873734187895636,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD11c,87703,0.09482000567913378,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,FR-beta,87703,0.11301621829653807,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD44,87703,0.6083799820261571,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD146,87703,0.18111849146541378,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,HLA-DR,87703,0.4002372528198514,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,Podoplanin,87703,0.006449604090319879,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD45RO,87703,0.6311021566216182,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD90,87703,0.0006581961829106392,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD206,87703,-0.04871431859811126,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD112,87703,-0.02730727626488693,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD8a,87703,0.6804707047582041,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD45RA,87703,0.46719049429823095,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD144,87703,0.11272827897962186,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD4,87703,0.7399961489811759,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD141,87703,0.04978417972682835,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD21,87703,0.05011064537688488,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,EGFR,87703,0.059992386362123507,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD278,87703,0.5355794203579185,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD279,87703,0.6921555794940465,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD27(LG.3A10),87703,0.5165686883336611,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD107a,87703,0.056379858363798344,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD127,87703,0.6552979599547432,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD38(HIT2),87703,0.2517928489656135,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD86,87703,-0.003035229201980898,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD163,87703,-0.0064338841430652965,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD24,87703,-0.023282866383588525,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD14,87703,-0.03124476049546048,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD1c,87703,-0.005568825053372068,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD55,87703,0.5698865097106433,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD69,87703,0.43661552637957163,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD68,87703,-0.027199369827765968,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD155,87703,-0.013156591524631552,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD314,87703,0.5478341091717699,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD304,87703,0.0192333727883008,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD16,87703,0.0056370885688324214,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD195,87703,0.48858948495260207,True,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD192,87703,0.11598836055116024,False,cvae_fixbg_combc_d20_w256_own0.1
+T cell,cvae,CD56,87703,0.005669317876588147,True,cvae_fixbg_combc_d20_w256_own0.1
+B cell,cvae,CD45(2D1),27323,0.480849755971233,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD3,27323,0.023287644830523247,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD31,27323,0.7626963907397112,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD19,27323,0.46379314850080544,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD11b,27323,0.2842876825475776,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD34,27323,0.06566414246912458,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD64,27323,0.016237021652610976,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD20,27323,0.7413970303691807,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD11c,27323,0.39668384957369535,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,FR-beta,27323,0.2636569868661969,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD44,27323,0.6869934888409551,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD146,27323,0.10407858096783858,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,HLA-DR,27323,0.7502262464615883,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,Podoplanin,27323,0.07110145103057369,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD45RO,27323,0.06274195731705091,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD90,27323,0.06988490440507442,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD206,27323,-0.056332279036368615,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD112,27323,0.02269548779915191,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD8a,27323,-0.08241726793144596,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD45RA,27323,0.7558685654703742,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD144,27323,-0.010658859405841528,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD4,27323,0.023421932065890348,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD141,27323,-0.004514217186679148,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD21,27323,0.6584124605294206,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,EGFR,27323,0.02222942032419746,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD278,27323,0.007601690017127254,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD279,27323,0.125756340060116,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD27(LG.3A10),27323,0.604753733827629,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD107a,27323,0.24408543037919486,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD127,27323,0.002874521917435558,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD38(HIT2),27323,0.7659471004734765,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD86,27323,0.2804773108797038,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD163,27323,-0.023673555368339445,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD24,27323,0.7006329824109537,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD14,27323,-0.0726285982988526,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD1c,27323,0.47527831884529115,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD55,27323,0.5073502944414864,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD69,27323,0.4196422358632292,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD68,27323,-0.021559040524481828,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD155,27323,-0.022272399817692357,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD314,27323,-0.09477041754984722,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD304,27323,0.011835109636990113,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD16,27323,-0.017523048304264488,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD195,27323,0.03106085936943056,False,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD192,27323,0.41316991913816853,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD56,27323,-0.01585666909901929,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD45(2D1),18885,0.010550950686777614,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD3,18885,0.0066856411255579885,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD31,18885,0.24936785271847872,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD19,18885,0.0146894748133989,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD11b,18885,-0.010865558243084708,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD34,18885,0.24342007095332902,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD64,18885,-0.0728503379545061,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD20,18885,0.05245076480415411,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD11c,18885,-0.016956067093880964,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,FR-beta,18885,-0.10057405309982037,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD44,18885,0.216676607304796,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD146,18885,0.5496583334429163,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,HLA-DR,18885,0.6066881675993882,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,Podoplanin,18885,0.14283147667036203,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD45RO,18885,-0.04657110808416657,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD90,18885,0.5962080171809021,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD206,18885,0.1067039269711232,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD112,18885,0.3507808015014334,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD8a,18885,-0.04476029200507013,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD45RA,18885,0.0363377323418359,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD144,18885,0.3085455852851083,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD4,18885,-0.08976936569482043,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD141,18885,0.38847019992689247,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD21,18885,0.04595140418068101,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,EGFR,18885,0.14962019451501907,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD278,18885,0.0459875736342597,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD279,18885,0.2196806626447651,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD27(LG.3A10),18885,0.11965892905039122,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD107a,18885,0.3777797246818619,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD127,18885,-0.0009968537491739657,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD38(HIT2),18885,0.12801015897389154,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD86,18885,0.0035552316826555448,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD163,18885,0.10197229250219743,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD24,18885,0.07636458548268717,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD14,18885,0.10396794834143186,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD1c,18885,0.02637848142174473,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD55,18885,0.6010562262636626,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD69,18885,0.15175247536596265,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD68,18885,-0.026266120583075158,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD155,18885,0.34733840772500907,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD314,18885,0.01617336902142253,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD304,18885,0.24393520980847488,True,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD16,18885,-0.08269759791043695,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD195,18885,-0.019632536616497293,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD192,18885,-0.02264485038091331,False,cvae_fixbg_combc_d24_w256_own0.1
+Endothelial,cvae,CD56,18885,0.13533519424454535,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD45(2D1),61818,0.19705238226605154,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD3,61818,-0.06099684996988723,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD31,61818,-0.0143543646303985,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD19,61818,0.004112325688705518,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD11b,61818,0.0635229701853641,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD34,61818,0.8381812564904391,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD64,61818,-0.0008671418975902576,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD20,61818,0.024916512119401348,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD11c,61818,-0.06163355465221386,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,FR-beta,61818,0.1077054071156127,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD44,61818,0.6358863973330591,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD146,61818,0.21798527380215973,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,HLA-DR,61818,0.5047019569405257,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,Podoplanin,61818,0.6911729780509164,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD45RO,61818,-0.030045293411665782,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD90,61818,0.863087828085866,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD206,61818,-0.06828056521299615,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD112,61818,0.124243562025099,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD8a,61818,0.030068191317263848,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD45RA,61818,-0.10998756498505477,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD144,61818,-0.03971686935879808,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD4,61818,-0.09261290465206887,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD141,61818,0.32778144717482555,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD21,61818,0.032577475304369004,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,EGFR,61818,0.27290965802485107,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD278,61818,0.012461382533489348,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD279,61818,0.0631760862821662,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD27(LG.3A10),61818,0.06157424152539732,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD107a,61818,0.3477582008282163,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD127,61818,0.03169475298740017,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD38(HIT2),61818,0.35184564021987375,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD86,61818,-0.04313668921315243,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD163,61818,0.14260538788499608,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD24,61818,-0.024462240175359015,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD14,61818,-0.12423475914404376,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD1c,61818,-0.09149147444563498,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD55,61818,0.6397592318536099,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD69,61818,0.08648807983902593,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD68,61818,0.31583225606506643,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD155,61818,0.13949970407946394,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD314,61818,0.0013825263898496198,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD304,61818,0.1020364967856278,True,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD16,61818,-0.01985485908972033,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD195,61818,-0.053399200037011894,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD192,61818,0.028361500930940545,False,cvae_fixbg_combc_d24_w256_own0.1
+Fibroblast,cvae,CD56,61818,0.07303237824871973,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD45(2D1),66654,0.5284763216744519,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD3,66654,0.08856281899868061,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD31,66654,0.44975715744140976,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD19,66654,0.04855382798558035,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD11b,66654,0.5331413952782942,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD34,66654,0.10894496346483674,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD64,66654,0.7307165357865888,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD20,66654,0.09291043660442977,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD11c,66654,0.715510734663244,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,FR-beta,66654,0.8849146116639534,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD44,66654,0.7228329234090947,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD146,66654,0.06509726269126428,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,HLA-DR,66654,0.7140675045457074,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,Podoplanin,66654,0.2581558980637439,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD45RO,66654,0.5147159128569824,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD90,66654,0.46933403879853763,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD206,66654,0.7850722530035655,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD112,66654,0.49616163720166634,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD8a,66654,0.07693930683061805,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD45RA,66654,0.25263816449871107,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD144,66654,0.078459735229676,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD4,66654,0.28788923536810146,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD141,66654,0.3579734900126611,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD21,66654,0.10670695545688035,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,EGFR,66654,0.11358153621338421,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD278,66654,0.08481366728718916,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD279,66654,0.19282321100176386,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD27(LG.3A10),66654,0.1786305558159942,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD107a,66654,0.6940639480675863,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD127,66654,0.18762598182264098,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD38(HIT2),66654,0.5029133222202053,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD86,66654,0.538712507138065,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD163,66654,0.7034859515319472,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD24,66654,0.12207861084874345,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD14,66654,0.5101676604429891,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD1c,66654,0.37574839687644257,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD55,66654,0.6432828338704004,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD69,66654,0.3287384849820407,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD68,66654,0.5346935421623931,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD155,66654,0.3368041738017106,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD314,66654,0.11563279000478933,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD304,66654,0.12816928648300357,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD16,66654,0.28392375324881397,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD195,66654,0.29054286942535595,False,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD192,66654,0.6152980772878031,True,cvae_fixbg_combc_d24_w256_own0.1
+Myeloid,cvae,CD56,66654,0.14579218692482293,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD45(2D1),8039,0.4069242373028734,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD3,8039,0.02411454069693774,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD31,8039,0.31665730030080075,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD19,8039,-0.01803187984150579,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD11b,8039,0.45304732379615037,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD34,8039,0.10575197605613758,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD64,8039,0.004335956940955631,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD20,8039,-0.020813535510361126,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD11c,8039,0.53642440260959,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,FR-beta,8039,0.0543334395859762,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD44,8039,0.8098646924138373,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD146,8039,0.02032313984926692,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,HLA-DR,8039,0.09738849514037924,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,Podoplanin,8039,0.0236911423994127,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD45RO,8039,0.09533643593011369,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD90,8039,0.030229551651496146,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD206,8039,-0.010728956717951118,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD112,8039,-0.001325849719662051,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD8a,8039,-0.013267408288173245,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD45RA,8039,0.46151234455286916,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD144,8039,0.09462099798127709,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD4,8039,0.026477909074311832,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD141,8039,0.03681649875018765,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD21,8039,-0.0008651433964029664,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,EGFR,8039,0.029044881700701995,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD278,8039,0.11561295173247234,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD279,8039,0.08638442206595248,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD27(LG.3A10),8039,0.247049779491456,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD107a,8039,0.039269967049630615,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD127,8039,0.26770214963036465,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD38(HIT2),8039,0.543260422988959,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD86,8039,0.015197592166448995,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD163,8039,0.03381076086018931,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD24,8039,-0.059548181752619354,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD14,8039,-0.06129658369643704,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD1c,8039,0.006466403610199358,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD55,8039,0.5319655440190925,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD69,8039,0.5563827262842637,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD68,8039,-0.009823156537841464,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD155,8039,0.0028107238745536892,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD314,8039,0.3803071650032477,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD304,8039,0.022623775905293794,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD16,8039,0.7256451774359858,True,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD195,8039,0.05885161473621876,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD192,8039,-0.010676174479032678,False,cvae_fixbg_combc_d24_w256_own0.1
+NK,cvae,CD56,8039,0.4915003827292614,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD45(2D1),87703,0.4507204910521743,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD3,87703,0.3299322500526728,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD31,87703,0.5137716307572634,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD19,87703,0.07970982612999042,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD11b,87703,0.149225715845607,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD34,87703,0.06035416952809389,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD64,87703,-0.006139277652906754,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD20,87703,0.02639883014328408,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD11c,87703,0.10283936394153605,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,FR-beta,87703,0.0821990428588858,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD44,87703,0.6029809993404439,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD146,87703,0.18318722997045364,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,HLA-DR,87703,0.3996560476353775,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,Podoplanin,87703,-0.006041464887536477,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD45RO,87703,0.6346804508334511,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD90,87703,-0.012334535673877432,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD206,87703,-0.04395380770335517,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD112,87703,-0.0153791018879707,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD8a,87703,0.6832203178709232,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD45RA,87703,0.4663466439329082,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD144,87703,0.08807724811145275,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD4,87703,0.7388829388602572,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD141,87703,0.06033308952387458,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD21,87703,0.03541591408761105,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,EGFR,87703,0.03218612554051031,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD278,87703,0.5338656388525823,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD279,87703,0.6886963946272392,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD27(LG.3A10),87703,0.522357589533831,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD107a,87703,0.06354527208148808,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD127,87703,0.6503460096652929,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD38(HIT2),87703,0.2519151596544879,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD86,87703,-0.0005842919098361609,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD163,87703,0.013575035016494524,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD24,87703,-0.04457521691563016,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD14,87703,-0.04569766881295491,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD1c,87703,0.02050867230117584,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD55,87703,0.5671762065731599,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD69,87703,0.43549244796209297,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD68,87703,-0.024830145294038486,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD155,87703,-0.013858539096071265,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD314,87703,0.554756173898145,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD304,87703,-0.0042733885964967196,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD16,87703,0.005162081980161157,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD195,87703,0.48253540699666253,True,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD192,87703,0.09936796617391047,False,cvae_fixbg_combc_d24_w256_own0.1
+T cell,cvae,CD56,87703,0.030061607264215234,True,cvae_fixbg_combc_d24_w256_own0.1
+B cell,cvae,CD45(2D1),27323,0.4688373304107006,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD3,27323,0.01783348388652218,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD31,27323,0.7603530291532645,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD19,27323,0.4625098534484706,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD11b,27323,0.29281801994555295,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD34,27323,0.037418931803598114,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD64,27323,0.011874637435891214,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD20,27323,0.7434597491226116,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD11c,27323,0.4019371860625416,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,FR-beta,27323,0.2639914079600277,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD44,27323,0.6857888138533274,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD146,27323,0.10373006177427875,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,HLA-DR,27323,0.7485102541721507,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,Podoplanin,27323,0.027511583190412824,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD45RO,27323,0.052268169739923515,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD90,27323,0.00986619096256863,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD206,27323,-0.04699663960572951,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD112,27323,-0.01779216540472902,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD8a,27323,-0.0480118294273855,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD45RA,27323,0.7510533978263307,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD144,27323,-0.017174201530024972,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD4,27323,0.03032700039002956,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD141,27323,0.04030840138758836,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD21,27323,0.6559759253746013,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,EGFR,27323,0.014275119213430158,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD278,27323,-0.005630993923333236,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD279,27323,0.11112550704324281,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD27(LG.3A10),27323,0.6061380926918806,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD107a,27323,0.25996704834656054,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD127,27323,0.012974973937265034,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD38(HIT2),27323,0.7658589585923711,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD86,27323,0.288147448044981,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD163,27323,-0.05341179100738385,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD24,27323,0.717017463032333,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD14,27323,-0.03989362991953488,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD1c,27323,0.4755445255555511,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD55,27323,0.5017498860267543,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD69,27323,0.40706692010743994,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD68,27323,-0.025684026574705896,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD155,27323,-0.024065120544446948,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD314,27323,-0.054731749148952874,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD304,27323,-0.0006441943656833381,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD16,27323,-0.04581668123653829,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD195,27323,0.0112520008507679,False,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD192,27323,0.4157565520109477,True,cvae_fixbg_combc_d32_w256_own0.1
+B cell,cvae,CD56,27323,-0.046060132494875755,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD45(2D1),18885,0.043777900131583745,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD3,18885,0.031956600541716285,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD31,18885,0.2961811651984929,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD19,18885,-0.02648142014795029,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD11b,18885,-0.0018008304794422426,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD34,18885,0.27162257869890355,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD64,18885,-0.056539902305580786,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD20,18885,0.04081296726409837,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD11c,18885,0.00412129035114484,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,FR-beta,18885,-0.0756134031710625,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD44,18885,0.19104455971967327,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD146,18885,0.5711189654729523,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,HLA-DR,18885,0.5853624687905136,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,Podoplanin,18885,0.10200037599758555,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD45RO,18885,-0.030706116171162513,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD90,18885,0.5873901776015744,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD206,18885,0.13136777008942385,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD112,18885,0.3735197584424069,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD8a,18885,-0.018846813536958915,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD45RA,18885,-0.15710052874854777,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD144,18885,0.30372478093457494,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD4,18885,-0.09019849134286569,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD141,18885,0.3814954789587287,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD21,18885,-0.050592704211616185,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,EGFR,18885,0.1543159757943922,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD278,18885,0.03605200655114171,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD279,18885,0.15191099984665762,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD27(LG.3A10),18885,0.09916009407976227,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD107a,18885,0.3852922679552579,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD127,18885,-0.019194812327105754,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD38(HIT2),18885,0.12606878663721063,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD86,18885,-0.040340288565955944,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD163,18885,0.11959934211853553,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD24,18885,0.08436691217366535,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD14,18885,0.11065313626529841,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD1c,18885,-0.007753168817097955,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD55,18885,0.5986278780239825,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD69,18885,0.06591803763155524,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD68,18885,-0.02765227209977267,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD155,18885,0.32426666826740597,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD314,18885,0.030719465204134908,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD304,18885,0.2752438549809911,True,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD16,18885,0.04394383568115208,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD195,18885,-0.04325384553386389,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD192,18885,0.0012395636351397038,False,cvae_fixbg_combc_d32_w256_own0.1
+Endothelial,cvae,CD56,18885,0.1405161994763727,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD45(2D1),61818,0.18225867711353919,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD3,61818,0.002071555289619418,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD31,61818,-0.009994293965053557,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD19,61818,0.008388613848707887,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD11b,61818,0.02650547591225619,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD34,61818,0.8398755723889649,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD64,61818,-0.005506631102565869,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD20,61818,0.018760346109927564,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD11c,61818,-0.05812807132760627,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,FR-beta,61818,0.10364958915058932,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD44,61818,0.645532418033404,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD146,61818,0.20057516576004472,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,HLA-DR,61818,0.5215646974305712,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,Podoplanin,61818,0.68739853632792,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD45RO,61818,-0.04744000620017507,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD90,61818,0.8641348466984763,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD206,61818,-0.07717190270539516,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD112,61818,0.12573834736014658,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD8a,61818,-0.04215536941935594,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD45RA,61818,-0.009538653904221582,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD144,61818,0.023639442067255063,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD4,61818,-0.10208406440878608,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD141,61818,0.33271976490128424,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD21,61818,0.004057480722220191,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,EGFR,61818,0.2667626809091535,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD278,61818,0.03841425658271963,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD279,61818,0.07663414746820026,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD27(LG.3A10),61818,0.08001130232523761,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD107a,61818,0.37129421592669715,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD127,61818,0.02774630705378456,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD38(HIT2),61818,0.36211704997320393,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD86,61818,-0.03697819907569053,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD163,61818,0.12387776957501531,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD24,61818,-0.00886054844491463,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD14,61818,-0.10263000857186043,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD1c,61818,-0.05612851858341884,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD55,61818,0.6371433169105418,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD69,61818,0.1447973287177956,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD68,61818,0.2868584459583111,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD155,61818,0.13617225427353338,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD314,61818,-0.027302263879375413,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD304,61818,0.09998836884348188,True,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD16,61818,0.039571516891505044,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD195,61818,-0.05555738672568385,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD192,61818,-0.004366071931378201,False,cvae_fixbg_combc_d32_w256_own0.1
+Fibroblast,cvae,CD56,61818,0.07378402770369112,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD45(2D1),66654,0.49576585204343815,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD3,66654,0.11895616061655691,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD31,66654,0.44212215185038095,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD19,66654,0.042727016159704166,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD11b,66654,0.5316742462190687,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD34,66654,0.09370030744841447,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD64,66654,0.7282553776819356,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD20,66654,0.08657076150828996,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD11c,66654,0.7020626912227773,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,FR-beta,66654,0.8857529849599468,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD44,66654,0.7166362406853836,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD146,66654,0.03792998432957861,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,HLA-DR,66654,0.7149577900125706,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,Podoplanin,66654,0.2524332399147079,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD45RO,66654,0.504696089192498,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD90,66654,0.4749752472082744,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD206,66654,0.7850913074429989,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD112,66654,0.484457772984762,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD8a,66654,0.07219478005918711,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD45RA,66654,0.2829582195375102,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD144,66654,0.1015962075094771,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD4,66654,0.28199667883620144,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD141,66654,0.32959720776634993,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD21,66654,0.11623618750868316,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,EGFR,66654,0.1452022438551168,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD278,66654,0.11737067405739873,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD279,66654,0.19085664468583735,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD27(LG.3A10),66654,0.10710852404271157,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD107a,66654,0.6961783790711658,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD127,66654,0.1905213966347254,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD38(HIT2),66654,0.4913165846110137,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD86,66654,0.5374568666226158,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD163,66654,0.703757968060473,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD24,66654,0.15657418621934294,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD14,66654,0.5055876263027186,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD1c,66654,0.3788387265874658,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD55,66654,0.6598265081776507,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD69,66654,0.33164602653446257,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD68,66654,0.5352010622274191,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD155,66654,0.33305227792673625,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD314,66654,0.10887301804833187,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD304,66654,0.1393486758854241,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD16,66654,0.29551837190883506,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD195,66654,0.289100912382565,False,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD192,66654,0.6203419660287591,True,cvae_fixbg_combc_d32_w256_own0.1
+Myeloid,cvae,CD56,66654,0.1458990816602163,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD45(2D1),8039,0.3918434657591141,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD3,8039,0.02345359889392961,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD31,8039,0.2730057828456956,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD19,8039,-0.01771077049647118,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD11b,8039,0.4471893930401345,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD34,8039,0.09730621567018186,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD64,8039,0.015690607187197093,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD20,8039,0.007715728752194129,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD11c,8039,0.5152315549445252,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,FR-beta,8039,0.16117670212367585,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD44,8039,0.8047806046501319,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD146,8039,-0.029453143141979724,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,HLA-DR,8039,0.11153638223765218,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,Podoplanin,8039,-0.05198798437993219,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD45RO,8039,0.08615567067677667,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD90,8039,-0.0020907246527570645,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD206,8039,0.014093669686400892,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD112,8039,-0.025493197784294035,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD8a,8039,0.0105629051186009,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD45RA,8039,0.4702504840407566,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD144,8039,-0.05972448855873925,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD4,8039,0.06119615071239298,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD141,8039,0.0062397615649158866,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD21,8039,0.028688246456474317,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,EGFR,8039,0.02102532016561897,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD278,8039,0.11824863986758942,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD279,8039,0.10946353161542906,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD27(LG.3A10),8039,0.2420625544636525,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD107a,8039,0.014303808649106542,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD127,8039,0.2774115480786899,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD38(HIT2),8039,0.5448951833218507,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD86,8039,0.016956862664102176,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD163,8039,0.012718476876729876,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD24,8039,0.04852533325550278,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD14,8039,-0.022689163719336904,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD1c,8039,-0.01767457349474342,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD55,8039,0.5379156480336297,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD69,8039,0.5332062773659237,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD68,8039,-0.004752213534571178,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD155,8039,0.03820679850998156,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD314,8039,0.41175019161487886,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD304,8039,0.015273546741801473,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD16,8039,0.7222558083528428,True,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD195,8039,0.058041040901131526,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD192,8039,-0.0177360963373917,False,cvae_fixbg_combc_d32_w256_own0.1
+NK,cvae,CD56,8039,0.4914917482541154,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD45(2D1),87703,0.44220245995045365,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD3,87703,0.33227334748998877,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD31,87703,0.5176878514902786,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD19,87703,0.0788039943689997,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD11b,87703,0.14840296459423094,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD34,87703,0.016524845082140468,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD64,87703,0.004896514959513169,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD20,87703,0.021826938695370297,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD11c,87703,0.10449397033988785,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,FR-beta,87703,0.10591627608120173,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD44,87703,0.602587923303762,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD146,87703,0.1705034189867571,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,HLA-DR,87703,0.40234581986957657,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,Podoplanin,87703,-0.002412760013378096,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD45RO,87703,0.6329428231233962,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD90,87703,0.01589578895528512,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD206,87703,-0.0401405396184468,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD112,87703,-0.05027109908270299,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD8a,87703,0.6799555962494765,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD45RA,87703,0.47893108401887746,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD144,87703,0.08947614992384709,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD4,87703,0.7351518809732522,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD141,87703,0.04403068559051317,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD21,87703,0.04616503729256787,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,EGFR,87703,0.0457569160389642,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD278,87703,0.5279547547365923,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD279,87703,0.691530653909286,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD27(LG.3A10),87703,0.5309306941382889,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD107a,87703,0.05452303677096082,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD127,87703,0.6549158317881417,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD38(HIT2),87703,0.24957633019927358,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD86,87703,0.011762895028587498,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD163,87703,0.021849158921419237,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD24,87703,-0.00996112509487134,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD14,87703,-0.04413899595757586,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD1c,87703,0.02244584363409145,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD55,87703,0.5511481664038825,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD69,87703,0.4308350479579769,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD68,87703,-0.04498762131148729,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD155,87703,-0.00648905048367801,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD314,87703,0.5548198886526473,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD304,87703,-0.006555370270415747,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD16,87703,0.022308435318139214,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD195,87703,0.486495059825435,True,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD192,87703,0.057754835829788874,False,cvae_fixbg_combc_d32_w256_own0.1
+T cell,cvae,CD56,87703,0.04683450454613998,True,cvae_fixbg_combc_d32_w256_own0.1

@@ -1,0 +1,224 @@
+# A per sample and protein term: design note (2026-10-31)
+
+**Status: a proposal, not adopted.** It is written for the decision of the project lead and the user. Nothing here is
+coded or run, and nothing changes in the term, the pass line or the d and lambda rule until they decide.
+
+## What it can and cannot do
+
+For a new sample (the inner and held out donors, the Xenium slides), h is integrated, not fitted. So it can only
+widen each protein's interval, never move it:
+
+- **It buys calibration, not better point predictions** for new donors. Goal 1 would change only through x being
+  trained with h beside it.
+- **Every widening counts against item 2.** d 24 centered has 4 expressed pairs above 95% now, and the line is at
+  most 5.
+
+## Why
+
+d 24 with the centered term (`cvae_fixbg_combc_d24_w256_own0.1`) fails the pass line on item 1: 14 of the 78
+expressed pairs below 85% by interval (at most 10). The sample wide offset is gone (the donors' mean PIT shift is
++0.020, against +0.018 on the model's own counts), but the spread across donors is not: around each pair's mean, the
+donors' median PIT shift has SD 0.180 in the data against 0.082 on the model's own counts. Split three ways
+(computed from Alpine's inner predictions, debugging):
+
+| Part of a donor's shift | data | model's own counts |
+|---|---|---|
+| shared by all of the donor's expressed pairs | 0.105 | 0.064 |
+| shared by the donor's pairs within one cell type | 0.051 | 0.017 |
+| protein specific, within the donor and type | 0.137 | 0.047 |
+
+The 14 failing pairs are this spread: in each, the donors' shifts spread 1.5 to 4.2 times as much as the null's,
+while within a donor the miss is mostly one sided. The pairs miss on both sides because donors are pulled in
+opposite directions, not because each donor's interval is too narrow. The protein specific part is the largest, and
+the current term, one scale per sample shared by all proteins, cannot follow it.
+
+## The term
+
+The readout's mean becomes
+
+    mean_ci = l_c bg_pool(c),i + l_c^beta_i exp(g_s + h_si) x_i(z_c),     s = s(c)
+
+with g_s the current per sample scale and h_si one value per training sample and protein, h_si ~ N(0, omega_i^2),
+omega_i learned per protein (with a floor, as tau has).
+
+## Every flat direction a constraint
+
+Each direction the likelihood cannot see is removed by construction, not left to the prior:
+
+- g_s is centered over the training samples, as now (the overall level goes to x).
+- h_si is centered over samples for each protein (a protein's level across samples goes to x_i).
+- h_si is centered over proteins for each sample (a sample's level across proteins goes to g_s).
+
+So h is double centered, h = H minus its row means minus its column means plus its grand mean, from a raw matrix H
+the optimizer moves. The loss does not depend on H's row and column offsets, as it does not on g's mean.
+
+- **Size:** per fold, 60 or 61 training samples by 46 proteins, with (60 - 1)(46 - 1) = 2,655 values free.
+- **omega_i's estimate:** each omega_i rests on about 58 of them ((60 - 1)(46 - 1) / 46). Its maximum likelihood
+  estimate runs about 2% low; the variance's runs about 4% low ((59/60)(45/46) = 0.962).
+
+The plain mean over proteins is one choice of the sample direction. With unequal omega_i, the prior's own choice
+would weight proteins by 1 / omega_i^2. With 46 proteins the difference is small, and the plain mean keeps g_s
+interpretable as the sample's average scale.
+
+Training cells take their sample's fitted g_s + h_si, with no integral, so training costs what it does now. Both
+priors enter the objective once per value, divided by the training cells, as the prior on g does now.
+
+A side effect worth knowing: a protein's between sample depth slope (beta_i times a sample's mean log l) is a sample
+by protein pattern that h can absorb. beta_i is then identified within samples, which is how step 0's within donor
+reliability reads it.
+
+## A new sample
+
+A new sample has neither g nor h, so both are integrated over their priors. Its h_i are drawn independently per
+protein from N(0, omega_i^2).
+
+That leaves one asymmetry with the training samples. A training sample's mean over proteins of g + h_si is g
+itself, since h is centered over proteins, but a new sample's mean also carries the mean of its 46 h_i. That adds
+about omega_bar^2 / 46 (omega_bar^2 the mean of the omega_i^2) to the variance of its average scale, beyond tau^2.
+This is small: under 5% of tau^2 while omega_bar stays below 1.5 tau (about 0.3), and 2% at omega_bar = tau.
+
+Centering a new sample's 46 h_i over proteins would remove it. The price is a covariance of about -omega^2 / 46
+between any two of them, a correlation of about -1/45.
+
+- **Predictive counts:** each prior draw of z also draws one g ~ N(0, tau^2), shared by the cell's proteins as now,
+  and one h_i ~ N(0, omega_i^2) per protein. That is 46 more normal draws per cell and draw, which costs nothing
+  next to the counts.
+- **The null** (the model's own counts, for the donor checks): one g and one h vector per sample, shared by all of
+  its cells, as now one log gamma per sample.
+- **Scores** (the prior draw estimate, and the importance weighted estimate that stops training, chooses d and gives
+  item 5): per cell and draw,
+
+      log p(a_c | z) = log integral N(g; 0, tau^2) prod_i F_i(g) dg,
+      F_i(g) = integral NB(a_ci | b_ci + s_ci exp(g + h)) N(h; 0, omega_i^2) dh,
+
+  with b = l bg and s = l^beta x as in `cvae.log_integral_gamma`. Given g the proteins factor, so the 46 + 1
+  dimensional integral is one outer integral over g of a product of 46 one dimensional inner integrals. The outer
+  integral is the current adaptive Gauss-Hermite over g, its peak found on sum_i log F_i(g). Each inner integral is
+  adaptive too, centered on its own peak in g + h, since an expressed protein's counts pin it tightly.
+
+## Cost per cell and draw
+
+Now: Newton steps to the peak in g (5 to 10 typically, at most 30) plus 9 nodes, each a sum of 46 NB terms, so
+about (m + 9) x 46 NB evaluations.
+
+Nested: at each of the 9 outer nodes, 46 inner integrals of k nodes after their own Newton steps (m_h, warm started
+from the neighboring node), so about 9 (m_h + k) x 46, plus the inner integrals the outer Newton steps need.
+
+- **Adaptive inner integrals** (k = 5, m_h about 5): about 6 times the current evaluations, more with the outer
+  Newton steps.
+- **Laplace inner integrals** (one Newton solve and a Gaussian, no nodes): about 3 times.
+- **A moment matched NB for F_i** (a closed form NB with the mean scaled by exp(omega_i^2 / 2) and its dispersion
+  matched): about the current cost. This is an approximation whose error would first be checked against the nested
+  integral on a toy and real counts, as the gamma integral was (`phase1/gamma_integral_check.py`).
+
+Only the scores pay this: the validation pass each epoch (32 helper and 32 prior draws per inner cell), and the
+inner checks' and held out predictions' scores. The training pass and the predictive counts do not. Memory per batch
+grows by the outer nodes times the inner ones, which batching absorbs.
+
+## What it cannot reach
+
+h_si is shared by all of a sample's cell types. It can absorb the protein specific part only where that part is the
+same across a donor's cell types. The same donor and protein's protein specific part correlates 0.42 across cell
+types (0.37 even on the model's own counts), so less than half of it looks shared across types. The rest, and the
+part shared within a donor's cell type (0.051 against 0.017), are specific to a cell type. A per sample and protein
+term cannot follow them.
+
+Reaching them would take a term per sample and cell type (60 x 6 values per fold), or per sample, cell type and
+protein (about 16,500 values, many with few cells). For a new sample, either one would still be integrated, not
+fitted, so it would widen the intervals rather than move them.
+
+## Risk: tau looks too small for new donors, and omega may too
+
+The donor wide part, which g covers, is 0.105 in the data against 0.064 on the model's own counts. Across the 31
+inner donors, the SD of their mean shift is 0.116 against 0.065. It correlates -0.43 with their mean log l (-0.08 on
+the model's own counts), and removing that line still leaves 0.106. omega would be fitted the way tau is, so it may
+come out too small too.
+
+One possible cause: in training, z comes from the helper, which sees each cell's protein, so part of a sample's shift
+can sit in z instead of g. A new donor's z comes from the prior, so there the shift shows in full.
+
+A Mac check, debugging, not reported (`phase1/inner_log_gamma_check.py`,
+`work/phase1/debug_inner_log_gamma_cvae_fixbg_combc_d24_w256_own0.1/` with its `log.txt`) estimated each inner
+sample's maximum likelihood log gamma with z from the prior. It used the run's prior draws (100 per cell, at most
+2,000 cells per sample) on a grid of log gamma, over the five folds' 36 inner sample entries (32 samples of 31
+donors; four donors are inner in two folds, and 300-0464 has two samples):
+
+| | inner samples, measured | the same cells, model's own counts |
+|---|---|---|
+| mean log gamma | +0.348 | true +0.019, estimated +0.031 |
+| SD across samples | 0.472 (by fold 0.26 to 0.63) | true 0.161, estimated 0.160 |
+| against the fold's tau (0.195 to 0.212) | 1.3 to 3.0 times by fold, 2.3 pooled | about 0.8 times (7 or 8 samples per fold) |
+
+- **The method recovers a known scale:** on the model's own counts the estimate is within 0.012 of the truth on
+  average, with a correlation of 0.998.
+- **On the measured counts it follows the samples' mean PIT shift only partly** (Pearson 0.64): log gamma = +0.30 +
+  2.75 x the mean shift. So its SD splits into 0.30 along the shift and 0.36 beside it. A sample with no PIT shift
+  still sits near +0.3, and some carry a large scale without moving the bulk of their PITs (300-0464: +1.6 and +0.97
+  with shifts of -0.075 and -0.016).
+- **What a likelihood scale may be chasing:** such a scale can be pulled by cells far above their prediction, if the
+  data's tails are heavier than the model's, while a median PIT ignores them. That tail is there (next section).
+
+A second reading that the tail cannot pull uses the PITs alone. On the model's own counts, where the truth is known,
+a sample's true log gamma = -0.007 + 2.48 x its mean PIT shift (r 0.993; the inverse fit gives 2.51), and that line
+turns the null's own shift spread (0.065) back into its true spread (0.160 against 0.161). The measured inner
+samples' mean PIT shift has SD 0.111, which the same line turns into 0.274 in log gamma.
+
+| Reading of the inner samples' spread in log gamma | value | against tau (0.206 pooled) |
+|---|---|---|
+| maximum likelihood scale, the part along the PIT shift | 0.30 | about 1.5 times |
+| PIT shift, through the null's slope | 0.27 | 1.33 times (0.71 to 1.67 by fold) |
+
+So tau is too small for new donors by about a third to a half, by both readings, less than the raw likelihood SD
+(0.47) says. omega, fitted the same way, would likely be too small as well, and a fitted omega should be checked the
+same way before its intervals are trusted.
+
+## Risk: a heavy upper tail, which a likelihood weighs by how far out it is
+
+From Alpine's inner predictions (debugging):
+
+- **Values far out:** 2.0% of the expressed cell and protein values have a randomized PIT above 0.999, which with 100
+  predictive draws means above all of them or tied with the highest. On the model's own counts it is 0.84%, near
+  what 100 draws allow for a correct model. Below 0.001 it is 0.61% against 0.59%, so the excess is all upper.
+- **Every type has it:** 1.6% to 2.8% (endothelial highest), against 0.7% to 0.9%.
+- **Part of it sits in few cells with several proteins out at once:** 2.0% of cells have 3 or more expressed proteins
+  above all draws, against 0.19% on the model's own counts, and 0.55% have 5 or more, against 0.01%.
+
+That is the pattern doublets or antibody aggregates would leave, though it may be biology. The coverage counts each
+such value as one miss (about 1.2 points of the expressed pairs' coverage), and the median PITs ignore them. But a
+likelihood fit weighs them by how far out they are, so they can pull training, tau, the scores, and omega if h is
+fitted.
+
+Sizing the cells with 3 or more expressed proteins out (Mac debugging, not reported; `phase1/tail_cells_check.py`,
+`work/phase1/debug_tail_cells_cvae_fixbg_combc_d24_w256_own0.1/` with its `log.txt`). Leaving cells out of the pass
+line is not on the table; this only sizes the effect.
+
+- **Where:** 2,794 of the 137,764 inner entries; 5.1% of myeloid cells, 3.0% of endothelial, 1.3% of T cells, 0.9%
+  of B cells, 0.7% of fibroblasts and 0.2% of NK cells. They gather in a few donors: 301-1468 (28% of its inner
+  cells), 300-0221 (26%) and 300-2660 (10%), the three donors with the largest shifts under λ = 0.1 (Mac debugging,
+  2026-10-30), all in sequencing pool 7.
+- **What comes out:** mostly the cell's own type's expressed proteins, together (CD45 with CD45RO in T and myeloid
+  cells, CD34 with CD141 in endothelial cells, CD44 with Podoplanin in fibroblasts). A protein the type does not
+  express comes out in at most 18% of a type's tail cells.
+- **Their counts against their type's median:** total counts of the 46 proteins 1.6 to 2.7 times; panel RNA about 1.0
+  to 1.2 times; depth factor 0.58 to 0.87 times. So their background reads low while their specific signal is high.
+  That leans away from doublets, which would raise the RNA and bring another lineage's markers. It fits antibody
+  aggregates or a capture difference, or biology that raises surface protein.
+- **For reading only, without them:** item 1's count falls from 14 to 7 and item 2's rises from 4 to 5. The inner
+  samples' likelihood log gamma moves little: mean +0.348 to +0.298, SD 0.472 to 0.421. So these cells carry much of
+  item 1, but not the likelihood scale's offset or most of its spread.
+
+## Choices for the decision
+
+1. Whether the tail is dealt with first, before h: by a data check (what the tail cells are), or by a heavier tailed
+   readout.
+2. Whether to add h at all, given that it only widens intervals (against item 2's margin of one pair) and reaches at
+   most the part shared across types.
+3. Whether tau, and omega with it, should be set or checked on new donors' scales rather than only fitted on training
+   samples, given the risk above.
+4. The inner integral for the scores: adaptive, Laplace, or moment matched (after a check).
+5. The sample direction's centering, for training and for a new sample: the plain mean over proteins, weighted by
+   1 / omega_i^2, or for a new sample none.
+6. Whether a cell type term should be weighed instead of, or beside, h.
+
+Nothing in the pass line, or in the d and lambda rule, would change. A run with h would be a new likelihood, recorded
+before any run, as the combined term and its centering were.
