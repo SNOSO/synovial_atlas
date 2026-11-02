@@ -693,3 +693,99 @@ On Alpine the scripts write into this folder of the code checkout
   `work/phase1/debug_inner_log_gamma_cvae_fixbg_combc_d24_w256_own0.1/`), and the cells with several expressed
   proteins above all predictive draws (`phase1/tail_cells_check.py`,
   `work/phase1/debug_tail_cells_cvae_fixbg_combc_d24_w256_own0.1/`).
+- 2026-11-02, the z check of 2026-10-30, recorded now (Mac debugging on λ = 0.1 under the current likelihood:
+  `phase1/z_donor_check.py`, committed in 4eb1516, from that run's `model.pt`; its figures are kept out of git in
+  `figures/z_check_cvae_fixbg_d24_w256_own0.1/`, its tables were written outside the repo and are not kept, and the
+  numbers are from its printed output). Within a cell type, the share of z's variance between donors, all 24
+  dimensions together, with z from RNA alone (the prior's mean, m_p): 8% to 26% among fold 0's inner donors (T cells
+  0.077 to myeloid cells 0.260), against 0.000 to 0.005 for a random grouping of the same cells; 3% to 33% among each
+  fold's inner donors, and 18% to 48% on a subsample of each fold's training cells. With the protein (the encoder's
+  mean, m_q) the share is above the null's, m_q on the model's own counts, in all 60 combinations of type, fold and
+  cells (inner or training), and the null's share is below m_p's in all 60. Per inner donor, the mean move from m_p to
+  m_q has a median norm of 0.68, against 0.33 on the null: 2.6 to 6.0 times the null's for the three largest upward
+  shifts (300-2660, 301-1468 and 300-0221) and 1.4 times for 300-0469. The protein that move decodes to tracks the
+  donor's mean PIT shift (Spearman 0.91), close to built in, since both set the donor's protein against its RNA
+  prediction. Log RNA depth explains 3% to 18% of m_p within a type on the training cells (3% to 22% on the inner
+  cells). At the donor level, on the training cells, it explains 18% to 38% of the spread of donors' mean m_p in B
+  cells, 9% to 19% in endothelial cells, 7% to 18% in NK cells and 8% to 19% in T cells, against 2% to 8% by chance;
+  it is about chance in fibroblasts (2% to 5%, against 3%) and a little above it in myeloid cells (4% to 7%, against
+  2%). The z check's rerun on the current model is held until the decision.
+- 2026-11-02, the donor effect: where the inner donors' departures from their predictions come from, read from the
+  checks so far. Labels: d 24 centered is the current model (`cvae_fixbg_combc_d24_w256_own0.1`); its donor table
+  (`inner_cvae_fixbg_combc_d24_w256_own0.1/donors_inner.csv`) and each fold's `sample_scale.csv` are Alpine's, and
+  what is computed from them on the Mac is debugging (`phase1/donor_effect_check.py`,
+  `work/phase1/debug_donor_effect_cvae_fixbg_combc_d24_w256_own0.1/` with its `log.txt`; each inner cell counted once,
+  and a donor's depth factor the median over its inner cells of ℓ_c over their type's median). λ = 0.1 is the run of
+  that name under the current likelihood, before the per sample term, read by Mac debugging on 2026-10-30
+  (`phase1/calibration_probe.py --combine`, section (d), committed in 4eb1516; its tables were not kept). The z check
+  is the entry above.
+
+  These data can't fully separate biology from handling. A donor here is almost always a single sample, so a donor
+  effect is a difference between samples, from biology, handling or both.
+
+  In z, from RNA alone, most of the donor separation is already there (the z check, λ = 0.1, Mac debugging). Part of
+  it is RNA depth, which is largely technical, though it also reflects how much RNA a cell holds: at the donor level
+  up to 38% of donors' mean RNA only z in B cells, against 2% to 8% by chance, about chance in fibroblasts and a
+  little above it in myeloid cells. The rest could be biology or other handling. Prediction already uses what the RNA
+  carries, so the misses are the part beyond it.
+
+  In the protein, beyond what the RNA predicts, it leans technical, without settling it.
+  - It is real, and larger than the model's own counts give, though on d 24 centered the sign test no longer separates
+    the two: 16 of the 31 inner donors have their expressed pairs on one side (p < 0.01), against 24 of 31 on the
+    model's own counts, which now draw one γ per sample (Alpine). The size still separates them: the donors' mean
+    shift on expressed pairs has SD 0.116, against 0.065 (Alpine). On λ = 0.1, before the term, 18 of 31 against 1 of
+    31 (Mac debugging).
+  - Background and specific signal vary separately between samples. On d 24 centered a donor's mean shift on its
+    unexpressed pairs follows its depth factor across the 31 inner donors (Spearman 0.95, Mac debugging) and is below
+    0 in 22 of them, whichever way their expressed pairs go: 300-0469 at −0.10, whose expressed pairs run lowest
+    (−0.22), and 300-0413 at −0.18, expressed +0.02 (Alpine). The expressed shift doesn't follow the depth factor;
+    donors with a low one run somewhat high (Spearman −0.37, Mac debugging; λ = 0.1: −0.41 against the median log ℓ,
+    Mac debugging). So the three largest upward shifts' unexpressed proteins moving the other way (expressed +0.22 to
+    +0.25, unexpressed −0.06 to −0.11, Alpine) doesn't single them out. It points toward staining or capture, less
+    strongly than it first read.
+  - Depth explains part of the large shifts. On d 24 centered, a least squares line of the expressed shift on the log
+    depth factor, one point per donor, takes the shifts' SD from 0.116 to 0.107 and accounts for 15% to 32% of the
+    three upward shifts' departures from the donors' mean shift (+0.020): 300-2660 15%, 300-0221 22% and 301-1468 32%
+    (Mac debugging). λ = 0.1's line, on the median log ℓ with its value as a share of the shift, gave about a quarter
+    to a third (+0.07 to +0.09, Mac debugging); redone that way on d 24 centered, 26% to 34% (+0.06 to +0.09, Mac
+    debugging).
+  - Pool 7's samples may vary more than other pools', both ways. On d 24 centered it holds four of the six standouts
+    (Alpine): the three largest upward shifts, 300-0221 (T + B), 301-1468 (OA, arthroplasty) and 300-2660 (T + F),
+    from three disease groups, and 300-0149 (−0.18), one of the three largest downward shifts. Its eight inner donors'
+    shifts have SD 0.16, against 0.02 to 0.13 in the other pools, where pools 2 and 3 hold the other two downward
+    standouts (Mac debugging, from that folder's `donors.csv`). Three inner donors drawn at random share a pool 2.3%
+    of the time (102 of the 4,495 triples; inner donors per pool 1 to 7: 6, 4, 3, 3, 6, 2 and 8, with 300-0464 in
+    pools 1 and 2; Mac debugging), but that was computed after the pattern was noticed, so it is a weak hint. Beside
+    the three upward shifts, its other five inner donors run both ways, from −0.18 (300-0149) to +0.13 on d 24
+    centered (Alpine), as from −0.18 to +0.11 on λ = 0.1 (Mac debugging), so whatever happened touched some of its
+    samples and not others.
+
+  The tail check (d 24 centered, Mac debugging from Alpine's inner predictions; `notes/per_sample_protein_term.md`)
+  points the same way. Cells with several expressed proteins above every predictive draw gather in the same three
+  donors: 28% of 301-1468's inner cells, 26% of 300-0221's and 10% of 300-2660's. Their antibody counts run 1.6 to 2.7
+  times their type's median while their panel RNA is about the same (1.0 to 1.2 times), and their low depth factor is
+  their donors'. That leans away from doublets and from antibody aggregates, toward a donor level difference between
+  background and specific staining, or biology. Leaving them out, for reading only, takes item 1 from 14 to 7 and item
+  2 from 4 to 5.
+
+  There is still room for biology.
+  - A shift shared across a donor's proteins could come from biology that changes surface protein broadly without
+    showing in the RNA, such as activation. Cell size fits poorly: bigger cells would carry more RNA, and the tail
+    cells' panel RNA is about their type's (1.0 to 1.2 times); they would also bind more background, raising the depth
+    factor, and these donors have a low one.
+  - The repeat biopsies are the one handle within a donor: three donors, each with two samples from different visits,
+    the original sequenced in pool 1 and the repeat in pool 2. Their log γ in d 24 centered's `sample_scale.csv`
+    (Alpine), across the folds that train both samples: 300-0464, BRI-635 +0.16 to +0.17 and BRI-637R +0.19 to +0.23;
+    300-0462, BRI-631 +0.25 to +0.28 and BRI-633R +0.44 to +0.54; 300-0251, BRI-627 +0.12 to +0.15 and BRI-629 −0.26
+    to −0.33. Two training samples of the same fold differ by 0.19 to 0.21 at the median (Mac debugging). Two pairs
+    keep their side of the average and one flips, so part of the scale may stay with the donor, but three pairs can't
+    settle it, and BRI-633R (179 training cells) and BRI-637R (496) are small, so their γ is less certain. Visit and
+    pool change together in all three pairs, so the two that keep their side do so across pools, and the flip could
+    come from either.
+  - Without repeat staining or spike-ins, these data can't settle it.
+
+  For the model: the per sample scale γₛ absorbs one shared shift per training sample. A new donor has no γ of its
+  own, so the model can widen its interval but not move it. The antibody depth factor, the one partial predictor of
+  the shift, exists only on CITE-seq, so it can't set a new sample's γ on Xenium. Proposed on 2026-10-30, pending the
+  project lead: if the per sample term is adopted, the main Xenium intervals leave out τ under the technical reading,
+  with τ widened intervals reported beside them.
