@@ -14,7 +14,8 @@ cells: how many per type and per donor; which proteins sit above all draws in th
 their total counts of the 46 proteins and of the panel's RNA, and their depth factor, against the median of their
 type's inner cells; and, for reading only, the pass line's item 1 count (expressed pairs below 85% by interval) and
 item 2's (above 95%) without them. Writes <out>/tail_cells.csv (the tail cells: fold, cell, sample, donor, type and
-counts), per_type.csv, per_donor.csv, proteins.csv, protein_pairs.csv and summary.json, and prints the summary.
+counts), per_type.csv, per_donor.csv (from 2026-11-02 with each donor's tail cells on the model's own counts too,
+tail_cells_null and share_null), proteins.csv, protein_pairs.csv and summary.json, and prints the summary.
 phase1/inner_log_gamma_check.py --exclude <out>/tail_cells.csv gives the inner samples' log gamma without them.
 """
 import argparse
@@ -80,6 +81,8 @@ def main():
                      "share_cells_3_or_more": float((n_hi >= 3).mean()), "share_cells_5_or_more": float((n_hi >= 5).mean())}
         if name == "measured":
             n_hi_measured, hi_all = n_hi, (P > TOP)
+        else:
+            n_hi_null = n_hi
     tail = n_hi_measured >= MIN_OUT
     obs = allc.obs
     tc = pd.DataFrame({"fold": obs["fold"].to_numpy()[tail], "cell": obs["cell"].to_numpy()[tail],
@@ -103,8 +106,11 @@ def main():
                    "share_protein_over_2x": float((f.protein_total > 2 * med[t][0]).mean()) if len(f) else np.nan})
     per_type = pd.DataFrame(pt)
     per_type.to_csv(os.path.join(args.out, "per_type.csv"), index=False)
-    per_donor = (pd.DataFrame({"donor": donor, "tail": tail}).groupby("donor")["tail"].agg(inner_entries="size", tail_cells="sum")
-                 .assign(share=lambda d: d.tail_cells / d.inner_entries).sort_values("share", ascending=False))
+    per_donor = (pd.DataFrame({"donor": donor, "tail": tail, "tail_null": n_hi_null >= MIN_OUT}).groupby("donor")
+                 .agg(inner_entries=("tail", "size"), tail_cells=("tail", "sum"), tail_cells_null=("tail_null", "sum"))
+                 .assign(share=lambda d: d.tail_cells / d.inner_entries, share_null=lambda d: d.tail_cells_null / d.inner_entries)
+                 [["inner_entries", "tail_cells", "share", "tail_cells_null", "share_null"]]
+                 .sort_values("share", ascending=False))
     per_donor.to_csv(os.path.join(args.out, "per_donor.csv"))
     # which proteins sit above all draws in the tail cells, against the type's other cells
     pr, pairs = [], []
