@@ -753,12 +753,12 @@ On Alpine the scripts write into this folder of the code checkout
     (Alpine): the three largest upward shifts, 300-0221 (T + B), 301-1468 (OA, arthroplasty) and 300-2660 (T + F),
     from three disease groups, and 300-0149 (−0.18), one of the three largest downward shifts. Its eight inner donors'
     shifts have SD 0.16, against 0.02 to 0.13 in the other pools, where pools 2 and 3 hold the other two downward
-    standouts (Mac debugging, from that folder's `donors.csv`). Three inner donors drawn at random share a pool 2.3%
-    of the time (102 of the 4,495 triples; inner donors per pool 1 to 7: 6, 4, 3, 3, 6, 2 and 8, with 300-0464 in
-    pools 1 and 2; Mac debugging), but that was computed after the pattern was noticed, so it is a weak hint. Beside
-    the three upward shifts, its other five inner donors run both ways, from −0.18 (300-0149) to +0.13 on d 24
-    centered (Alpine), as from −0.18 to +0.11 on λ = 0.1 (Mac debugging), so whatever happened touched some of its
-    samples and not others.
+    standouts (Mac debugging, from that folder's `donors.csv`). Those spreads mostly follow where the standouts sit,
+    so they add little to the count. Three inner donors drawn at random share a pool 2.3% of the time (102 of the
+    4,495 triples; inner donors per pool 1 to 7: 6, 4, 3, 3, 6, 2 and 8, with 300-0464 in pools 1 and 2; Mac
+    debugging), but that was computed after the pattern was noticed, so it is a weak hint. Beside the three upward
+    shifts, its other five inner donors run both ways, from −0.18 (300-0149) to +0.13 on d 24 centered (Alpine), as
+    from −0.18 to +0.11 on λ = 0.1 (Mac debugging), so whatever happened touched some of its samples and not others.
 
   The tail check (d 24 centered, Mac debugging from Alpine's inner predictions; `notes/per_sample_protein_term.md`)
   points the same way. Cells with several expressed proteins above every predictive draw gather in the same three
