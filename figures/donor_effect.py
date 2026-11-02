@@ -8,8 +8,8 @@ proteins above every predictive draw gather in the same three donors; (E) pool 7
 ways; (F) the repeat biopsies, the one handle within a donor, each drawn as an arrow from the original sample to its
 repeat, level on its row, in fold units. A, B, C and E show where a donor's median cell falls in its prediction, as a percentile (50 +
 100 × the donor's mean PIT shift; 50 is on target), with the range the model's own counts give across the donors as a
-gray band, as D has for its tail cells. Every panel names its source, Alpine or Mac debugging. The figure has no title
-or footer, only the key above the panels; the reading is in the record.
+gray band, as D has for its tail cells. The figure has no title, footer or source lines, only the key above the
+panels; the sources by panel are below, and the reading is in the record.
 
     python figures/donor_effect.py
 
@@ -17,7 +17,10 @@ Reads, by default: results/phase1_cvae/inner_<run>/donors_inner.csv (Alpine); ph
 work/phase1/debug_donor_effect_<run>/ (donors.csv, repeat_samples.csv, summary.json; Mac debugging from Alpine's
 files); phase1/tail_cells_check.py's folder, work/phase1/debug_tail_cells_<run>/ (per_donor.csv with each donor's
 share on the model's own counts, written from 2026-11-02; Mac debugging from Alpine's inner predictions). Writes
-figures/donor_effect.pdf, .png and .svg.
+figures/donor_effect.pdf, .png and .svg. Sources by panel: A, Alpine (donors_inner.csv); B and C, Alpine's shifts
+against the depth factor from phase1/donor_effect_check.py (Mac debugging); D, phase1/tail_cells_check.py (Mac
+debugging from Alpine's inner predictions); E, Alpine's shifts, the pools from the reference (Mac debugging); F,
+Alpine (each fold's sample_scale.csv), the pools from the reference (Mac debugging).
 """
 import argparse
 import json
@@ -65,10 +68,9 @@ def style(ax, ylabel=None, xlabel=None):
         ax.set_xlabel(xlabel, fontsize=9.5, color=GREY)
 
 
-def head(ax, letter, title, source, pad=22):
-    """A panel's letter and headline, and its source in muted text below (pad 34 leaves room for two lines)."""
-    ax.set_title(f"{letter}  {title}", loc="left", fontsize=11.5, fontweight="bold", color=INK, pad=pad)
-    ax.text(0, 1.035, source, transform=ax.transAxes, fontsize=8.5, color=MUTED, va="bottom", linespacing=1.3)
+def head(ax, letter, title):
+    """A panel's letter and headline."""
+    ax.set_title(f"{letter}  {title}", loc="left", fontsize=11.5, fontweight="bold", color=INK, pad=10)
 
 
 def donors_scatter(ax, x, y, donors):
@@ -110,7 +112,7 @@ def main():
     null_band = tuple(pct([dn.mean_shift_null.min(), dn.mean_shift_null.max()]))
 
     fig = plt.figure(figsize=(16, 10.2))
-    gs = fig.add_gridspec(2, 3, left=0.06, right=0.95, top=0.875, bottom=0.12, hspace=0.66, wspace=0.42)
+    gs = fig.add_gridspec(2, 3, left=0.06, right=0.95, top=0.885, bottom=0.12, hspace=0.55, wspace=0.42)
     keys = [Line2D([], [], marker="^", ls="", ms=9, color=DONOR[0], mec="white", label="the three largest upward shifts"),
             Line2D([], [], marker="v", ls="", ms=9, color=DONOR[0], mec="white", label="the three largest downward shifts"),
             Line2D([], [], marker="o", ls="", ms=7, color=OTHER, mec="white", label="the other 25 inner donors"),
@@ -136,8 +138,7 @@ def main():
     ax.set_xlim(-0.6, 1.6)
     ax.set_ylim(y_lo, y_hi)
     style(ax, YLAB.format("expressed"))
-    head(ax, "A", "Donors sit off their predictions more\nthan the model's own counts do",
-         "Alpine: inner checks, donors_inner.csv")
+    head(ax, "A", "Donors sit off their predictions more\nthan the model's own counts do")
 
     # B and C: the shifts against the donor's antibody depth factor
     dep = t.depth_factor.reindex(dn.index).to_numpy()
@@ -176,7 +177,7 @@ def main():
         right = col == "mean_shift"
         ax.text(0.98 if right else 0.02, 0.96, f"Spearman {rho:+.2f}".replace("-", "−"), transform=ax.transAxes,
                 ha="right" if right else "left", va="top", fontsize=10, fontweight="bold", color=INK)
-        head(ax, letter, title, "Mac debugging from Alpine's files: phase1/donor_effect_check.py")
+        head(ax, letter, title)
 
     # D: the tail cells
     ax = fig.add_subplot(gs[1, 0])
@@ -199,8 +200,7 @@ def main():
     ax.grid(axis="x", color=GRID, lw=0.8)
     ax.text(0.98, 0.03, f"the other {len(rest)} donors: {rest.share.min():.1%} to {rest.share.max():.1%}",
             transform=ax.transAxes, ha="right", fontsize=8.5, color=GREY)
-    head(ax, "D", "Tail cells gather in the same three donors",
-         "Mac debugging from Alpine's inner predictions: phase1/tail_cells_check.py", pad=34)
+    head(ax, "D", "Tail cells gather in the same three donors")
 
     # E: by sequencing pool
     ax = fig.add_subplot(gs[1, 1])
@@ -223,8 +223,7 @@ def main():
         ax.text(k + dx, pct(dn.loc[d, "mean_shift"]) - 1.2, d, fontsize=8.3, color=GREY, ha=ha, va="center")
     ax.text(len(pools) - 1 - 0.3, 79.5, ", ".join(UP), fontsize=8.3, color=GREY, ha="right", va="center")
     style(ax, YLAB.format("expressed"), "sequencing pool, with its number of inner donors")
-    head(ax, "E", "Pool 7 holds four of the six standouts,\nboth ways",
-         "Alpine shifts; pools from the reference (Mac debugging)", pad=34)
+    head(ax, "E", "Pool 7 holds four of the six standouts,\nboth ways")
 
     # F: the repeat biopsies, each donor's two samples on its row and a level arrow from the original to the repeat
     ax = fig.add_subplot(gs[1, 2])
@@ -275,8 +274,7 @@ def main():
           "train both samples")
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, lw=0.8)
-    head(ax, "F", "Repeat biopsies: two of three keep their\nside; visit and pool change together",
-         "Alpine: each fold's sample_scale.csv;\npools from the reference (Mac debugging)", pad=34)
+    head(ax, "F", "Repeat biopsies: two of three keep their\nside; visit and pool change together")
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     for ext, kw in (("pdf", {}), ("png", {"dpi": 200}), ("svg", {})):
