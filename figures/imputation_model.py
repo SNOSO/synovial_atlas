@@ -1,27 +1,35 @@
 """The imputation model in one figure, for readers outside the project, shown rather than told. Two panels share
-the same parts: training on CITE-seq (top) and prediction on Xenium (bottom). Each starts from one cell's inputs,
-drawn as data parallelograms on the left: in training the cell's RNA, its 46 antibody counts, its sequencing pool
-and its antibody depth; in prediction only the RNA, with the inputs it does not need drawn as dotted ghosts, in
-the same order. The latent space is a plane holding the clouds the encoders give. In training the teacher (helper
-encoder) gives a narrow cloud, a point drawn from it is decoded into 46 values, the likelihood turns them into
-expected counts (depth x (pool background + value)) and scores the measured counts, and the KL term pulls the
-student's (RNA encoder's) wider cloud toward the teacher's; an inset shows why the student's cloud widens (two cells
-with the same RNA and different protein). In prediction, draws from the student's cloud are decoded into a median
-and a 90% range per protein. Then the checks and the planned upgrades, each upgrade numbered like a badge on the
-part it would change. Data are white parallelograms outside the panels and model parts are inside; dashed parts
-and arrows are used only in training; purple is the training path, green prediction. Drawn in the plan figure's
-style (protein_atlas_plan_v2: the same colors, boxes and solid against dashed borders).
+the same parts: training on CITE-seq (top) and prediction (bottom). Each starts from one cell's inputs, drawn as data
+parallelograms on the left: in training the cell's RNA, its 46 antibody counts, its antibody depth, its sequencing
+pool and its sample; in prediction only the RNA, with the inputs it does not need drawn as dotted ghosts, in the same
+order. The latent space is a plane holding the clouds the networks give. In training the encoder q(z | RNA, protein)
+gives a narrow cloud, a point drawn from it is decoded into 46 values, the likelihood turns them into expected counts
+(depth x pool background + depth^beta_i x gamma_s x value, the combined term with each training sample's scale
+gamma_s, centered) and scores the measured counts, and the KL term pulls the prior network's (p(z | RNA)) wider cloud
+toward the encoder's; an inset shows why the prior's cloud widens (two cells with the same RNA and different
+protein). In prediction, draws from the prior's cloud are decoded into a median and a 90% range per protein. Then the
+checks; the donors, fold by fold, from the inner validation split, with where each role is used in the model; the
+donor effect, with D1 to D4 marking where in the model it shows; and the planned upgrades, each numbered like a badge
+on the part it would change. Data are white parallelograms outside the panels and model parts are inside; dashed
+parts and arrows are used only in training; purple is the training path, green prediction. Drawn in the plan
+figure's style (protein_atlas_plan_v2: the same colors, boxes and solid against dashed borders).
 
-    python figures/imputation_model.py
+    python figures/imputation_model.py --split work/phase1/splits_donor_k5_inner.csv
 
-Writes figures/imputation_model.pdf, .png and .svg.
+The split table has one row per fold and donor: fold, donor, role (train, inner_val or test) and stratum (OA for the
+osteoarthritis donors); any role other than inner_val or test counts as training
+(train_only_OA among them). Folds are numbered 0 to 4, as in the runs and the z figures. Writes
+figures/imputation_model.pdf, .png and .svg.
 """
+import argparse
 import os
 
 import matplotlib
 import numpy as np
+import pandas as pd
 
 matplotlib.use("Agg")
+matplotlib.rcParams["font.family"] = "DejaVu Sans"   # the same text widths, and fit checks, on every machine
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import patheffects  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
@@ -33,12 +41,16 @@ INK, GREY, FAINT = "#111111", "#555555", "#9aa1ab"
 TRAIN, PRED, BOTH = "#6a3db8", "#2e7a4f", "#555555"   # paths, for arrows and data outlines: training, prediction, both
                                                         # (the plan figure's colors for CITE-seq data and output)
 CHECK = ("#1f6a86", "#e3eef1")      # checks
-ENC = ("#2b6cb0", "#e6eef9")        # encoders (multilayer perceptrons) and the student's cloud
-LAT = ("#a66a00", "#f8efdc")        # the latent space
+ENC = ("#2b6cb0", "#e6eef9")        # networks (multilayer perceptrons) and the prior's cloud
+LAT = ("#a66a00", "#f8efdc")        # the latent space; also inner validation donors, as in figures/stage_a.py
 DEC = ("#c05621", "#fbebe2")        # the decoder
 LIK = ("#3d4f63", "#e9edf2")        # likelihoods (measurement models)
 HELD = ("#5b5b5b", "#efefef")       # off now, added only if needed
-W, H = 1500, 1600                   # drawing units (points); H is cut to the content at the end
+DONOR = ("#b3245a", "#f9e6ee")      # the donor effect: the D marks and their cards
+ROLE = {"train": TRAIN, "inner_val": LAT[0], "test": PRED}
+HIGH = ["300-0221", "300-2660", "301-1468"]   # inner donors furthest above the predictions, d 24 centered
+LOW = ["300-0469", "300-0414", "300-0149"]    # and furthest below
+W, H = 1500, 2100                   # drawing units (points); H is cut to the content at the end
 FITS = []                           # (text, left, right) of every shape's text, checked against its shape after drawing
 
 
@@ -48,11 +60,18 @@ def badge(ax, cx, cy, number, color, r=10):
     ax.text(cx, cy, str(number), fontsize=9.5, fontweight="bold", color=color, ha="center", va="center", zorder=7)
 
 
-def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, head=52, number=None, size=10.5,
+def dmark(ax, cx, cy, k):
+    """A D mark (D1 to D4): where in the model the donor effect shows, explained in its card below."""
+    ax.add_patch(FancyBboxPatch((cx - 15, cy - 9), 30, 18, boxstyle="round,pad=0,rounding_size=4", fc=DONOR[0],
+                                ec="white", lw=1.2, zorder=6))
+    ax.text(cx, cy, f"D{k}", fontsize=9, fontweight="bold", color="white", ha="center", va="center", zorder=7)
+
+
+def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, head=52, number=None, d=None, size=10.5,
         step=25, top=28):
     """A box with a tinted header (title, subtitle, tag) and lines of text, the first top below the header and
-    the rest step apart; number puts a badge before the title. A line starting "• " starts a bulleted item and
-    one starting with two spaces continues it, both indented after the bullet."""
+    the rest step apart; number puts an upgrade badge before the title, d a D mark. A line starting "• " starts a
+    bulleted item and one starting with two spaces continues it, both indented after the bullet."""
     edge, tint = color
     ls = (0, (4, 3)) if dashed else "solid"
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=9", lw=2, ec=edge, fc="white",
@@ -63,6 +82,9 @@ def box(ax, x, y, w, h, color, title, sub="", tag="", lines=(), dashed=False, he
     if number is not None:
         badge(ax, x + 27, y + 24, number, edge)
         tx = x + 44
+    if d is not None:
+        dmark(ax, x + 31, y + 24, d)
+        tx = x + 54
     FITS.append((ax.text(tx, y + 24, title, color=edge, fontsize=12.5, fontweight="bold", va="center", zorder=4),
                  x, x + w - 8))
     tag_left = x + w - 14
@@ -157,7 +179,7 @@ def funnel(ax, x, y, w, h, color, title, lines=(), widen=False, dashed=False, in
 
 
 def plane(ax, x, y, w, h, small=False):
-    """The latent space, drawn as a plane: 20 coordinates in the model, 2 of them shown."""
+    """The latent space, drawn as a plane: 24 coordinates in the model, 2 of them shown."""
     edge = LAT[0]
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=8", lw=1.6, ec=edge, fc="#fffbf3",
                                 zorder=1.2))
@@ -167,7 +189,7 @@ def plane(ax, x, y, w, h, small=False):
         ax.add_line(Line2D([x + 5, x + w - 5], [y + h * k / 3] * 2, color="#f1e7d3", lw=0.8, zorder=1.3))
     if not small:
         ax.text(x + 10, y + 13, "latent space", fontsize=9, fontweight="bold", color=edge, va="center", zorder=5)
-        ax.text(x + 86, y + 13, "2 of 20 coordinates shown", fontsize=8.5, color=GREY, va="center", zorder=5)
+        ax.text(x + 86, y + 13, "2 of 24 coordinates shown", fontsize=8.5, color=GREY, va="center", zorder=5)
 
 
 def cloud(ax, cx, cy, w, h, angle, color, dashed=False, z=3):
@@ -253,6 +275,12 @@ def panel(fig, ax, x, y, w, h, name, sub, color):
     return e + 10
 
 
+def role_chip(fig, ax, x, y, role, text):
+    """A small square in the role's color and its text; returns the right edge."""
+    ax.add_patch(Rectangle((x, y - 5), 10, 10, fc=ROLE[role], ec="none", zorder=5))
+    return key(fig, ax, x + 15, y, text, ROLE[role], bold=True, size=9)
+
+
 def legend(fig, ax, ly):
     x = 22
     ax.add_patch(Polygon(para(x, ly - 10, 44, 20, 8), closed=True, fc="white", ec=GREY, lw=1.6))
@@ -275,11 +303,52 @@ def legend(fig, ax, ly):
         arrow(ax, [(x, ly), (x + 34, ly)], col, dashed=dashed)
         x = key(fig, ax, x + 42, ly, t, col, bold=True) + 22
     badge(ax, x + 12, ly, 1, GREY)
-    x = key(fig, ax, x + 30, ly, "planned upgrade, below")
+    x = key(fig, ax, x + 30, ly, "planned upgrade") + 20
+    dmark(ax, x + 15, ly, 1)
+    x = key(fig, ax, x + 36, ly, "donor effect")
     assert x < W - 22, "the legend runs past the canvas"
 
 
+def folds(fig, ax, x0, y0, split):
+    """One row per fold, one square per donor, from the inner validation split: held out (green), inner validation
+    (amber), training (purple). The RA donors are ordered by the fold that holds them out, so each fold's held out
+    donors form a block; the 9 OA donors (right) are never held out. Triangles over a column mark the inner donors
+    furthest above (up) and below (down) the predictions. Returns the bottom edge."""
+    d = split.drop_duplicates(["fold", "donor"])
+    test_fold = d[d.role == "test"].set_index("donor").fold
+    donors = d.drop_duplicates("donor")[["donor", "stratum"]].assign(oa=lambda t: t.stratum == "OA")
+    donors["held_in"] = donors.donor.map(test_fold).fillna(99)
+    order = donors.sort_values(["oa", "held_in", "donor"]).donor.tolist()
+    roles = d.pivot(index="donor", columns="fold", values="role")
+    assert len(order) == 79 and (donors.oa.sum(), len(roles.columns)) == (9, 5)
+    pitch, w, rh, rstep = 8.5, 7.4, 12, 17
+    for k, fold in enumerate(sorted(roles.columns)):
+        y = y0 + k * rstep
+        for i, donor in enumerate(order):
+            ax.add_patch(Rectangle((x0 + i * pitch, y), w, rh, fc=ROLE.get(roles.loc[donor, fold], TRAIN), ec="none", zorder=3))
+        ax.text(x0 - 8, y + rh / 2, f"fold {k}", fontsize=8.5, color=GREY, ha="right", va="center")
+    for donors_, up in ((HIGH, True), (LOW, False)):
+        for donor in donors_:
+            cx = x0 + order.index(donor) * pitch + w / 2
+            ty = y0 - 7
+            pts = [(cx - 4, ty + 3), (cx + 4, ty + 3), (cx, ty - 4)] if up else [(cx - 4, ty - 4), (cx + 4, ty - 4),
+                                                                               (cx, ty + 3)]
+            ax.add_patch(Polygon(pts, closed=True, fc=DONOR[0], ec="none", zorder=4))
+    yb = y0 + 4 * rstep + rh + 9
+    n_ra = len(order) - int(donors.oa.sum())
+    for a, b, s in ((0, n_ra, f"{n_ra} RA donors, each held out once"), (n_ra, len(order), "9 OA, never")):
+        xa, xb = x0 + a * pitch, x0 + b * pitch - (pitch - w)
+        ax.add_line(Line2D([xa, xa, xb, xb], [yb - 4, yb, yb, yb - 4], color=GREY, lw=0.9))
+        ax.text((xa + xb) / 2, yb + 12, s, fontsize=8.5, color=GREY, ha="center", va="center")
+    return yb + 20, x0 + len(order) * pitch
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--split", default="work/phase1/splits_donor_k5_inner.csv")
+    args = ap.parse_args()
+    split = pd.read_csv(args.split)
+
     fig = plt.figure(figsize=(W / 72, H / 72))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W)
@@ -293,24 +362,27 @@ def main():
     assert right_edge(fig, ax, ax.text(22, 60, sub, fontsize=10.5, color=GREY, va="center")) < W - 22
     legend(fig, ax, 90)
 
-    # TRAINING on CITE-seq: one cell's four inputs, the teacher's cloud, a draw, the likelihood, the KL pull
+    # TRAINING on CITE-seq: one cell's five inputs, the encoder's cloud, a draw, the likelihood, the KL pull
     dy = 16                                                            # room for the header's second line
-    x = panel(fig, ax, 280, 112, 870, 304 + dy, "TRAINING", "on CITE-seq: every part learns at once, maximizing "
-              "the likelihood score minus KL (the ELBO),", TRAIN)
-    ax.text(x, 129 + dy, "with the KL's weight ramping up over the first 20 epochs", fontsize=9.5, color=GREY,
-            va="center")
+    dy2 = 48                                                           # room for the sample input
+    x = panel(fig, ax, 280, 112, 870, 304 + dy + dy2, "TRAINING", "on CITE-seq: every part learns at once, "
+              "maximizing the likelihood score minus KL (the ELBO),", TRAIN)
+    e = key(fig, ax, x, 129 + dy, "with the KL's weight ramping up over the first 20 epochs; it stops on the score of")
+    key(fig, ax, e + 4, 129 + dy, "the fold's 7 inner validation donors", LAT[0], bold=True)
+    role_chip(fig, ax, 940, 129, "train", "the fold's 58 training donors")
     ax.text(22, 129, "CITE-SEQ CELL", fontsize=10, fontweight="bold", color=GREY, va="center")
     above = set(ax.get_children())                                     # all drawn after this moves down dy
     data_shape(ax, 22, 146, 230, 50, TRAIN, "RNA", ["5,009 genes, ~1,250 counts"])
     data_shape(ax, 22, 262, 230, 50, TRAIN, "Protein", ["46 antibody counts"])
     data_shape(ax, 22, 320, 230, 40, TRAIN, "Antibody depth", ["1 number per cell"])
     data_shape(ax, 22, 368, 230, 40, TRAIN, "Pool", ["1 of 7 sequencing pools"])
-    funnel(ax, 336, 140, 128, 70, ENC, "Student", ["RNA encoder"])
-    funnel(ax, 336, 238, 128, 70, ENC, "Teacher", ["helper encoder"], dashed=True)
+    data_shape(ax, 22, 416, 230, 40, TRAIN, "Sample", ["1 of 60 or 61 training samples"])
+    funnel(ax, 336, 140, 128, 70, ENC, "Prior network", ["p(z | RNA)"])
+    funnel(ax, 336, 238, 128, 70, ENC, "Encoder", ["q(z | RNA, protein)"], dashed=True)
     plane(ax, 520, 142, 250, 168)
-    sx, sy, sw, sh, sa = 640, 196, 196, 62, 0                          # the student's cloud (diagonal Gaussians:
+    sx, sy, sw, sh, sa = 640, 196, 196, 62, 0                          # the prior's cloud (diagonal Gaussians:
                                                                        # axes along the coordinates)
-    tx, ty = 676, 266                                                  # the teacher's cloud
+    tx, ty = 676, 266                                                  # the encoder's cloud
     cloud(ax, sx, sy, sw, sh, sa, ENC[0])
     cloud(ax, tx, ty, 70, 26, sa, TRAIN, dashed=True)
     ax.add_patch(Circle((688, 263), 4.2, fc=TRAIN, ec="white", lw=0.8, zorder=6))
@@ -318,15 +390,19 @@ def main():
     funnel(ax, 820, 228, 130, 74, DEC, "Decoder", widen=True)
     bars(ax, 975, 240, 66, 46, [.55, .2, .8, .35, .95, .15, .6, .4, .7, .25, .5, .3], DEC[0])
     ax.text(1008, 230, "46 values", fontsize=8.5, color=DEC[0], ha="center", va="center", zorder=5)
-    ax.add_patch(FancyBboxPatch((880, 324), 250, 80, boxstyle="round,pad=0,rounding_size=8", lw=2, ec=LIK[0],
+    ax.add_patch(FancyBboxPatch((880, 324), 250, 124, boxstyle="round,pad=0,rounding_size=8", lw=2, ec=LIK[0],
                                 fc=LIK[1], ls=(0, (4, 3)), zorder=2))
-    label_lines(ax, 892, 337, [("Likelihood", 11, LIK[0], True), ("depth × (pool", 9, INK, False),
-                               ("background + value)", 9, INK, False), ("negative binomial around it", 9, INK, False)],
-                886, 1040, ha="left")
-    bars(ax, 1048, 344, 70, 44, [.15, .45, .8, 1, .9, .7, .5, .33, .2, .12], LIK[0], mark=6, mark_color=TRAIN)
-    ax.text(1083, 336, "measured", fontsize=8, color=TRAIN, ha="center", va="center", zorder=5)
-    badge(ax, 446, 152, 2, ENC[0])                                     # on the parts the upgrades would change
+    label_lines(ax, 892, 337, [("Likelihood", 11, LIK[0], True), ("depth × pool background", 9, INK, False),
+                               (r"+ depth$^{\beta_i}$ × $\gamma_s$ × value", 9, INK, False),
+                               ("negative binomial around it", 9, INK, False),
+                               (r"$\gamma_s$: the sample's scale,", 8.5, GREY, False),
+                               ("centered over the samples", 8.5, GREY, False)], 886, 1040, ha="left")
+    bars(ax, 1048, 372, 70, 44, [.15, .45, .8, 1, .9, .7, .5, .33, .2, .12], LIK[0], mark=6, mark_color=TRAIN)
+    ax.text(1083, 364, "measured", fontsize=8, color=TRAIN, ha="center", va="center", zorder=5)
+    badge(ax, 474, 144, 2, ENC[0])                                     # on the parts the upgrades would change
     badge(ax, sx + 70, sy - 26, 1, LAT[0])
+    dmark(ax, 452, 224, 2)                                             # where the donor effect shows
+    dmark(ax, 990, 337, 3)
 
     arrow(ax, [(246, 171), (336, 171)], TRAIN, "log(1 + count)", (256, 160), dashed=True, size=8)
     arrow(ax, [(268, 171), (268, 254), (336, 254)], TRAIN, dashed=True)
@@ -339,35 +415,38 @@ def main():
     arrow(ax, [(1008, 290), (1008, 324)], TRAIN, dashed=True)
     arrow(ax, [(242, 340), (880, 340)], TRAIN, dashed=True)
     arrow(ax, [(242, 388), (880, 388)], TRAIN, dashed=True)
+    arrow(ax, [(242, 436), (880, 436)], TRAIN, dashed=True)
 
-    # how the student learns: two cells with the same RNA and different protein
+    # how the prior learns: two cells with the same RNA and different protein
     plane(ax, 800, 140, 132, 74, small=True)
     cloud(ax, 866, 177, 120, 30, 0, ENC[0])
     for cx, cy, n in ((836, 177, "A"), (896, 177, "B")):
         cloud(ax, cx, cy, 34, 14, 0, TRAIN, dashed=True)
         ax.text(cx, cy - 13, n, fontsize=8, fontweight="bold", color=TRAIN, ha="center", va="center", zorder=6)
-    for i, t in enumerate(["Two cells, same RNA,", "different protein: the", "student's cloud widens",
+    for i, t in enumerate(["Two cells, same RNA,", "different protein: the", "prior's cloud widens",
                            "to cover both"]):
         ax.text(944, 154 + 15 * i, t, fontsize=9, color=GREY, va="center")
 
     ax.text(1168, 312, "COMPARED WITH", fontsize=10, fontweight="bold", color=GREY, va="center")
     data_shape(ax, 1168, 326, 312, 76, TRAIN, "Measured antibody counts", ["the same 46 counts as Protein"], slant=16)
     arrow(ax, [(1175, 364), (1130, 364)], TRAIN, dashed=True)           # the measured counts go in, to be scored
+    mid = set(ax.get_children())                                       # all drawn after this moves down dy2 too
 
-    # PREDICTION on Xenium: only the RNA, through the trained student and decoder
-    panel(fig, ax, 280, 436, 870, 190, "PREDICTION", "on Xenium: the trained student and decoder; no teacher, no "
-          "likelihood", PRED)
+    # PREDICTION: only the RNA, through the trained prior network and decoder
+    panel(fig, ax, 280, 436, 870, 190, "PREDICTION", "on Xenium, and on held out CITE-seq donors: the trained prior "
+          "network and decoder", PRED)
     ax.text(22, 453, "XENIUM CELL", fontsize=10, fontweight="bold", color=GREY, va="center")
     data_shape(ax, 22, 468, 230, 50, PRED, "RNA", ["same genes; medians 285, 462"])
     ghost(ax, 22, 526, 230, 28, "Protein: none")
     ghost(ax, 22, 560, 230, 28, "Antibody depth: not needed")
-    ghost(ax, 22, 594, 230, 28, "Pool: not needed")
-    funnel(ax, 336, 458, 128, 70, ENC, "Student", ["RNA encoder"])
+    ghost(ax, 22, 594, 230, 28, "Pool, sample: not needed")
+    funnel(ax, 336, 458, 128, 70, ENC, "Prior network", ["p(z | RNA)"])
     plane(ax, 520, 458, 250, 156)
+    dmark(ax, 748, 471, 1)
     py0 = 538
     cloud(ax, sx, py0, sw, sh, sa, ENC[0])
     draws(ax, sx, py0, sw, sh, sa, PRED)
-    ax.text(sx, 600, "draws from the student's cloud", fontsize=8.5, color=PRED, ha="center", va="center", zorder=5)
+    ax.text(sx, 600, "draws from the prior's cloud", fontsize=8.5, color=PRED, ha="center", va="center", zorder=5)
     funnel(ax, 820, 502, 130, 74, DEC, "Decoder", widen=True)
     arrow(ax, [(246, 493), (336, 493)], PRED, "log(1 + count)", (256, 482), size=8)
     arrow(ax, [(464, 493), (543, 530)], PRED, zorder=4)
@@ -385,7 +464,7 @@ def main():
     y4, h4, bw = 676, 194, 377
     ax.text(22, y4 - 16, "CHECKS", fontsize=10.5, fontweight="bold", color=CHECK[0], va="center")
     box(ax, 296, y4, bw, h4, CHECK, "Held out donors", "CITE-seq, never seen in training", "stage A", head=48,
-        size=9.5, step=18, top=21,
+        size=9.5, step=18, top=21, d=4,
         lines=["• No worse than totalVI within cell types", "  (90% donor interval at or above −0.03,",
                "  no type below −0.04)", "• 90% count ranges hold 85 to 95% of counts,",
                "  overall and in most (protein, cell type) pairs",
@@ -402,10 +481,70 @@ def main():
                "  protein + a share of neighbors') + weighted", "  autofluorescence + offset"])
     arrow(ax, [(1324, 618), (1324, y4)], CHECK[0])
 
+    # the donors, fold by fold, and where in the model each role is used
+    y6 = y4 + h4 + 50
+    ax.text(22, y6 - 16, "DONORS, FOLD BY FOLD", fontsize=10.5, fontweight="bold", color=GREY, va="center")
+    for i, t in enumerate(["Each fold trains its own model on", "58 donors, chooses on 7 and is", "scored on 14 it never saw.",
+                           "", "Folds numbered as in the runs", "and the z figures (0 to 4)."]):
+        ax.text(22, y6 + 12 + 17 * i, t, fontsize=9, color=GREY, va="center")
+    yb, xr = folds(fig, ax, 340, y6 + 8, split)
+    rx = xr + 34
+    rows = [("train", "58 training donors", "fit every weight and each training sample's $\\gamma_s$: TRAINING above"),
+            ("inner_val", "7 inner validation donors", "when training stops, d and λ, the pass line: D4 below"),
+            ("test", "14 held out RA donors", "scored once, at the end: CHECKS above")]
+    for i, (role, name, what) in enumerate(rows):
+        yy = y6 + 6 + 38 * i
+        role_chip(fig, ax, rx, yy, role, name)
+        FITS.append((ax.text(rx + 15, yy + 16, what, fontsize=8.5, color=GREY, va="center"), rx, W - 22))
+    for i, t in enumerate(["The 9 OA donors are all surgical (joint replacement); each fold has one among its 7 "
+                           "inner validation donors.",
+                           "6 held out RA donors are surgical too (synovectomy); none is ever inner validation."]):
+        FITS.append((ax.text(22, yb + 10 + 16 * i, t, fontsize=9, color=GREY, va="center"), 22, xr))
+    ax.add_patch(Polygon([(rx - 4, yb + 7), (rx + 4, yb + 7), (rx, yb)], closed=True, fc=DONOR[0], ec="none"))
+    ax.add_patch(Polygon([(rx + 10, yb), (rx + 18, yb), (rx + 14, yb + 7)], closed=True, fc=DONOR[0], ec="none"))
+    FITS.append((ax.text(rx + 26, yb + 4, "the inner donors furthest above and below the predictions (D4)",
+                         fontsize=8.5, color=DONOR[0], va="center"), rx, W - 22))
+    y7 = yb + 26 + 50
+
+    # the donor effect, D1 to D4, at the parts marked above
+    h7 = 200
+    ax.text(22, y7 - 16, "THE DONOR EFFECT, WHERE IT SHOWS", fontsize=10.5, fontweight="bold", color=DONOR[0],
+            va="center")
+    for i, t in enumerate(["D1 to D4 mark where in the model", "donor to donor differences show.", "",
+                           "All from the inner validation", "donors. D1 and D2: λ = 0.1, before",
+                           "the per sample scale. D3 and D4:", "d 24 centered, the chosen setting.",
+                           "τ and the pass line come from the", "runs; the rest is Mac debugging."]):
+        ax.text(22, y7 + 18 + 17 * i, t, fontsize=9, color=GREY, va="center")
+    cw = (W - 22 - 296 - 3 * 18) / 4
+    cards = [
+        ("From RNA alone", "prior network, latent space",
+         ["• Donors already differ in z from RNA", "  alone: 8% to 26% of z's variance", "  within a cell type (fold 0's inner",
+          "  donors; random groups: 0.5% at most)", "• Partly biology: disease activity, cell",
+          "  states, sequencing depth"]),
+        ("The encoder sees protein", "encoder q, training only",
+         ["• Protein moves each donor's cells further", "  in z, about twice what the model's own",
+          "  counts give (median 0.68 against 0.33)", "• Most for the three upward standouts:",
+          "  2.6 to 6 times the model's own counts", "• Prediction, from RNA alone, can't see it",
+          "• Rerun on d 24 centered: not yet run"]),
+        ("A scale per sample", "$\\gamma_s$ in the likelihood",
+         ["• Multiplies a training sample's protein", "  part; one number per sample, centered",
+          "• Its spread τ: 0.195 to 0.212 by fold", "• A new donor has no γ of its own: it is",
+          "  integrated over N(0, τ²), which widens", "  the interval but can't move it"]),
+        ("New donors vary more", "intervals for donors the model never saw",
+         ["• New donors spread 1.3 to 1.5 times τ,", "  and differ protein by protein too",
+          "• Pass line: item 1 fails, 14 of 78", "  expressed pairs under 85% (at most 10);",
+          "  the other six items hold", "• Proposed, not adopted: calibrate each",
+          "  pair's interval on the RA inner donors"]),
+    ]
+    for k, (title, sub_, lines) in enumerate(cards):
+        box(ax, 296 + k * (cw + 18), y7, cw, h7, DONOR, title, sub_, head=48, d=k + 1, size=9.5, step=18, top=21,
+            lines=lines)
+
     # planned upgrades, numbered like the badges on the parts they would change; off now; ruled out
-    y5, h5 = y4 + h4 + 50, 212
+    y5, h5 = y7 + h7 + 50, 212
     ax.text(22, y5 - 16, "PLANNED UPGRADES", fontsize=10.5, fontweight="bold", color=GREY, va="center")
-    for i, t in enumerate(["Upgrades 1 and 2 are not part of", "stage A.", "",
+    for i, t in enumerate(["Upgrades 1 and 2 are not part of", "stage A. On now: the own gene", "penalty (λ = 0.1) "
+                           "and the", "per sample scale $\\gamma_s$.", "",
                            "Ruled out as the imputation model:", "VQ-VAE or VQ-GAN, and masked token",
                            "transformers such as MaskGIT; they", "would weaken calibrated uncertainty."]):
         ax.text(22, y5 + 18 + 17 * i, t, fontsize=9, color=GREY, va="center")
@@ -423,17 +562,17 @@ def main():
                        "  hidden) helps it cope with dropped genes", "  and with other panels"])
     box(ax, 1196, y5, 284, h5, HELD, "Off now, added only if needed", "each with what would add it", head=48,
         size=9.5, step=18, top=21,
-        lines=["• Own gene penalty L_own: stage A, if the", "  λ sweep picks λ above 0",
-               "• Sohn's hybrid (coded): stage A, if", "  calibration from RNA alone falls short",
+        lines=["• Sohn's hybrid (coded): stage A, if", "  calibration from RNA alone falls short",
                "• CD45 penalty (soft): after stage B works",
                "• COMET in training (milestone 2), undecided:", "  if used, fit on 100153F1S and frozen before",
                "  PSRGEN, or one protein left out"])
 
     down = Affine2D().translate(0, dy) + ax.transData
+    down2 = Affine2D().translate(0, dy + dy2) + ax.transData
     for a in ax.get_children():
         if a not in above and isinstance(a, (Patch, Line2D, Text)):
-            a.set_transform(down)
-    height = y5 + h5 + 24 + dy                                        # cut the canvas to the content
+            a.set_transform(down if a in mid else down2)
+    height = y5 + h5 + 24 + dy + dy2                                  # cut the canvas to the content
     assert height <= H, "the content runs past the canvas"
     fig.set_size_inches(W / 72, height / 72)
     ax.set_ylim(height, 0)
