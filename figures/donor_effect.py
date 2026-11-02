@@ -6,7 +6,7 @@ antibody depth factor; (C) its shift on the proteins its cells make does not, an
 part of the largest shifts. The bottom row gives clues to the cause, strongest first: (D) the cells with several
 proteins above every predictive draw gather in the same three donors; (E) pool 7 holds four of the six standouts, both
 ways; (F) the repeat biopsies, the one handle within a donor, each drawn as an arrow from the original sample to its
-repeat, in fold units. A, B, C and E show where a donor's median cell falls in its prediction, as a percentile (50 +
+repeat, level on its row, in fold units. A, B, C and E show where a donor's median cell falls in its prediction, as a percentile (50 +
 100 × the donor's mean PIT shift; 50 is on target), with the range the model's own counts give across the donors as a
 gray band, as D has for its tail cells. Every panel names its source, Alpine or Mac debugging. The figure has no title
 or footer, only the key above the panels; the reading is in the record.
@@ -42,7 +42,7 @@ SAMPLE = "#2b6cb0"                                  # the repeat biopsies' sampl
 BAND = dict(color="#c3c9d1", alpha=0.35, lw=0)      # the range the model's own counts give
 UP = ["300-0221", "300-2660", "301-1468"]           # the three largest upward shifts on d 24 centered
 DOWN = ["300-0469", "300-0414", "300-0149"]         # and the three largest downward
-YLAB = "where the donor's median cell falls\nin its prediction (percentile)"
+YLAB = "where the donor's median cell falls\nin its prediction (percentile),\n{} proteins"           # expressed or unexpressed
 
 
 def pct(shift):
@@ -110,7 +110,7 @@ def main():
     null_band = tuple(pct([dn.mean_shift_null.min(), dn.mean_shift_null.max()]))
 
     fig = plt.figure(figsize=(16, 10.2))
-    gs = fig.add_gridspec(2, 3, left=0.06, right=0.95, top=0.875, bottom=0.12, hspace=0.66, wspace=0.34)
+    gs = fig.add_gridspec(2, 3, left=0.06, right=0.95, top=0.875, bottom=0.12, hspace=0.66, wspace=0.42)
     keys = [Line2D([], [], marker="^", ls="", ms=9, color=DONOR[0], mec="white", label="the three largest upward shifts"),
             Line2D([], [], marker="v", ls="", ms=9, color=DONOR[0], mec="white", label="the three largest downward shifts"),
             Line2D([], [], marker="o", ls="", ms=7, color=OTHER, mec="white", label="the other 25 inner donors"),
@@ -135,7 +135,7 @@ def main():
     ax.set_xticks([0, 1], ["measured", "the model's own counts\n(one γ drawn per sample)"])
     ax.set_xlim(-0.6, 1.6)
     ax.set_ylim(y_lo, y_hi)
-    style(ax, YLAB)
+    style(ax, YLAB.format("expressed"))
     head(ax, "A", "Donors sit off their predictions more\nthan the model's own counts do",
          "Alpine: inner checks, donors_inner.csv")
 
@@ -156,7 +156,8 @@ def main():
         ax.minorticks_off()
         ax.set_xlim(x_lo, x_hi)
         rho = spearmanr(y, dep)[0]
-        style(ax, YLAB, "donor's antibody depth factor (low = less background binding)")
+        style(ax, YLAB.format("expressed" if col == "mean_shift" else "unexpressed"),
+              "donor's antibody depth factor (low = less background binding)")
         ax.grid(axis="x", color=GRID, lw=0.8)
         if col == "mean_shift":
             line = summ["line_log_depth_factor"]
@@ -193,7 +194,7 @@ def main():
     ax.set_xlim(0, 0.33)
     ax.set_ylim(-0.7, len(top) + 0.45)
     ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
-    style(ax, None, "share of the donor's cells with 3 or more\nproteins far above their prediction")
+    style(ax, None, "share of the donor's cells with 3 or more expressed\nproteins far above their prediction")
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, lw=0.8)
     ax.text(0.98, 0.03, f"the other {len(rest)} donors: {rest.share.min():.1%} to {rest.share.max():.1%}",
@@ -221,46 +222,52 @@ def main():
         k = next(i for i, p in enumerate(pools) if p in str(t.loc[d, "pool"]).split())
         ax.text(k + dx, pct(dn.loc[d, "mean_shift"]) - 1.2, d, fontsize=8.3, color=GREY, ha=ha, va="center")
     ax.text(len(pools) - 1 - 0.3, 79.5, ", ".join(UP), fontsize=8.3, color=GREY, ha="right", va="center")
-    style(ax, YLAB, "sequencing pool, with its number of inner donors")
+    style(ax, YLAB.format("expressed"), "sequencing pool, with its number of inner donors")
     head(ax, "E", "Pool 7 holds four of the six standouts,\nboth ways",
          "Alpine shifts; pools from the reference (Mac debugging)", pad=34)
 
-    # F: the repeat biopsies, original above and repeat below on each donor's row, an arrow from one to the other
+    # F: the repeat biopsies, each donor's two samples on its row and a level arrow from the original to the repeat
     ax = fig.add_subplot(gs[1, 2])
     order = ["300-0464", "300-0462", "300-0251"]
-    rows = [1.7 * i for i in range(len(order))]
-    off = 0.2                                                     # the original sits off above its row, the repeat below
+    rows = [1.4 * i for i in range(len(order))]
     gamma = np.exp(rep.log_gamma.to_numpy())
+    g_lo, g_hi = gamma.min() / 1.05, gamma.max() * 1.05
+    ax.set_xscale("log")
+    ax.set_xlim(g_lo, g_hi)
+    ax.set_ylim(-1.3, rows[-1] + 1.3)
+    ends = {}
     for yi, d in zip(rows, order):
         g = rep[rep.donor == d]
-        ends = {}
-        for s, gs_ in g.groupby("sample"):
+        mids = g.groupby("sample").log_gamma.median().sort_values()
+        for j, (s, mid) in enumerate(mids.items()):              # the left sample's label below, the right one's above
+            gs_ = g[g["sample"] == s]
             original = str(gs_["pool"].iloc[0]) == "1"
-            ys = yi + (off if original else -off)
-            lo, hi, mid = (float(np.exp(v)) for v in (gs_.log_gamma.min(), gs_.log_gamma.max(), gs_.log_gamma.median()))
-            ax.plot([lo, hi], [ys, ys], color=SAMPLE, lw=1.4, solid_capstyle="round", zorder=3)
-            ax.scatter(mid, ys, s=70, facecolor=SAMPLE if original else "white", edgecolor=SAMPLE, lw=1.8, zorder=5)
-            ax.text(mid, ys + (0.17 if original else -0.17), f"{s}, {int(gs_.training_cells.iloc[0])} cells", ha="center",
-                    va="bottom" if original else "top", fontsize=8, color=GREY)
-            ends["original" if original else "repeat"] = (mid, ys)
-        ax.annotate("", xy=ends["repeat"], xytext=ends["original"], zorder=4,
-                    arrowprops=dict(arrowstyle="-|>", color=SAMPLE, lw=1.3, shrinkA=5, shrinkB=6, mutation_scale=10))
+            ax.plot(np.exp([gs_.log_gamma.min(), gs_.log_gamma.max()]), [yi, yi], color=SAMPLE, lw=1.4,
+                    solid_capstyle="round", zorder=3)
+            ax.scatter(np.exp(mid), yi, s=70, facecolor=SAMPLE if original else "white", edgecolor=SAMPLE, lw=1.8,
+                       zorder=4)
+            ax.text(np.exp(mid), yi + (0.2 if j else -0.2), f"{s}, {int(gs_.training_cells.iloc[0])} cells", ha="center",
+                    va="bottom" if j else "top", fontsize=8, color=GREY)
+            ends[d, "original" if original else "repeat"] = (float(np.exp(mid)), yi)
+    for d in order:                       # edge to edge; where the markers touch (300-0464), a short arrow over them
+        a, b = ends[d, "original"], ends[d, "repeat"]
+        gap_pt = abs(float(np.diff(ax.transData.transform([a, b])[:, 0])[0])) * 72 / fig.dpi
+        shrink = min(5.5, max(0.0, (gap_pt - 7) / 2))
+        ax.annotate("", xy=b, xytext=a, zorder=5, arrowprops=dict(arrowstyle="-|>", color=SAMPLE, lw=1.3, shrinkA=shrink,
+                    shrinkB=shrink, mutation_scale=10 if gap_pt > 20 else 7))
     ax.axvline(1, color="#b8bcc4", lw=1, zorder=1)
     gap = summ["median_gap_two_training_samples_by_fold"]
     fold = float(np.exp(np.median(list(gap.values()))))
-    x0, yb = 0.76, -1.05                                          # a scale bar in fold units, in the empty bottom left
+    x0, yb = 0.76, -0.95                                          # a scale bar in fold units, in the empty bottom left
     ax.annotate("", xy=(x0, yb), xytext=(x0 * fold, yb),
                 arrowprops=dict(arrowstyle="|-|", color=INK, lw=1.2, mutation_scale=4))
     ax.text(x0 * fold * 1.03, yb, "two random training samples of a fold:\nabout {:.1f} fold apart at the median".format(
             fold), ha="left", va="center", fontsize=8.5, color=INK, linespacing=1.3)
-    ax.set_xscale("log")
-    g_lo, g_hi = gamma.min() / 1.05, gamma.max() * 1.05
     fticks = [v for v in (0.75, 1.0, 1.25, 1.5, 1.75) if g_lo < v < g_hi]
     ax.set_xticks(fticks, [f"×{v:g}" for v in fticks])
     ax.minorticks_off()
     ax.set_xlim(g_lo, g_hi)
     ax.set_yticks(rows, order)
-    ax.set_ylim(-1.4, rows[-1] + 1.5)
     keys = [Line2D([], [], marker="o", ls="", ms=8, color=SAMPLE, label="original, pool 1"),
             Line2D([], [], marker="o", ls="", ms=8, mfc="white", mec=SAMPLE, mew=1.8, label="repeat, pool 2")]
     ax.legend(handles=keys, loc="upper right", frameon=False, fontsize=8.5, labelcolor=GREY, handletextpad=0.2)
