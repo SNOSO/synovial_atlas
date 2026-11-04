@@ -36,12 +36,14 @@ the fewest items failing, then the fewest expressed pairs outside 85% to 95%, th
 widens everything cannot win). Writes <out>/contest.csv (per entry and pair: coverage on the donors left out, the
 shares below and above, donor weighted coverage, the width ratio), donors.csv (per entry and donor left out: coverage
 over its expressed pairs), calibration.csv (each entry's cutoffs per pair from all RA inner donors) and summary.json
-(the reproduction check, plain by measure, items per entry, the flags, the pick, tau's factors).
+(the reproduction check, plain by measure, items per entry, the flags, the calibration donors per type counted by
+entries, the rule, and by unique cells, the pick, tau's factors).
 
 --stage heldout runs only with --recorded naming the commit that recorded the method, the pick and the held out pass
-line: it must exist, be an ancestor of the code that runs and have changed README.md (asked of git, or without git, as
-in Alpine's code pack, of CODE_VERSION's readme_commits, which slurm/pack_code.sh writes from git log HEAD --
-README.md). Per fold, the held out donors are predicted again as train_cvae.py predicted them, with the same check
+line: it must exist, be an ancestor of the code that runs, come after this note's commit (NOTE_COMMIT is its
+ancestor) and add the line MARKER to README.md (asked of git; without git, as in Alpine's code pack, of
+CODE_VERSION's conformal_records, the commits slurm/pack_code.sh finds the same way). Per fold, the held out donors
+are predicted again as train_cvae.py predicted them, with the same check
 against predictions.h5ad (values compared, no coverage), then the picked entry's cutoffs from <calibration>/
 calibration.csv are applied to their exact PITs: per pair coverage, items 1 to 4 as above with expressed from the held
 out cells' measured CLR (as goal3_report.py), plain's cutoffs under the same measure beside it, per pair coverage
@@ -75,14 +77,17 @@ MIN_DONORS = 20                                   # calibration donors repeated 
 STORED = [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"), ("in90", "cvae_in90"),
           ("width90", "cvae_width90"), ("crps", "cvae_crps")]
 TOP = 1 - 1e-12                                   # a cutoff at or above this leaves the upper side open
+NOTE_COMMIT = "dcb9f55"                           # the commit of notes/conformal_calibration.md and this code
+MARKER = "### Conformal calibration: recorded"    # the README.md line the recording commit adds (slurm/pack_code.sh too)
 COLUMNS = ["entry", "cell_type", "protein", "expressed_in_type", "entries", "below", "above", "coverage"]
 
 
 def recorded_commit(commit):
     """The held out stage's guard: the commit that recorded the method and the pass line exists, is an ancestor of the
-    code that runs and changed README.md. git answers where the repository is (the Mac); in Alpine's code pack, which
-    has no git, CODE_VERSION's readme_commits line does (slurm/pack_code.sh: git log HEAD -- README.md, so every commit
-    on it is an ancestor of the packed commit and changed README.md). Returns the full hash, or exits."""
+    code that runs, comes after NOTE_COMMIT (an ancestor of it) and adds the line MARKER to README.md. git answers where
+    the repository is (the Mac); in Alpine's code pack, which has no git, CODE_VERSION's conformal_records line does,
+    the commits that slurm/pack_code.sh finds the same way (git log --ancestry-path NOTE_COMMIT..HEAD -- README.md,
+    those whose README.md diff adds MARKER). Returns the full hash, or exits."""
     root = os.path.dirname(HERE)
     git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True)
     if not commit:
@@ -99,18 +104,23 @@ def recorded_commit(commit):
         full = r.stdout.strip()
         if git("merge-base", "--is-ancestor", full, "HEAD").returncode:
             raise SystemExit(f"--recorded {commit}: not an ancestor of HEAD")
+        if git("merge-base", "--is-ancestor", NOTE_COMMIT, full).returncode:
+            raise SystemExit(f"--recorded {commit}: it does not come after {NOTE_COMMIT}, the note's commit")
         if "README.md" not in git("show", "--name-only", "--format=", full).stdout.split("\n"):
             raise SystemExit(f"--recorded {commit}: it did not change README.md")
+        added = git("show", "--format=", "--unified=0", full, "--", "README.md").stdout.split("\n")
+        if "+" + MARKER not in added:
+            raise SystemExit(f"--recorded {commit}: its README.md diff does not add the line {MARKER!r}")
         return full
     path = os.path.join(root, "CODE_VERSION")
     lines = open(path).read().splitlines() if os.path.exists(path) else []
-    listed = next((ln.split()[1:] for ln in lines if ln.startswith("readme_commits")), None)
+    listed = next((ln.split()[1:] for ln in lines if ln.startswith("conformal_records")), None)
     if listed is None:
-        raise SystemExit(f"--recorded {commit}: no git here and no readme_commits in {path}; repack the code with "
+        raise SystemExit(f"--recorded {commit}: no git here and no conformal_records in {path}; repack the code with "
                          "slurm/pack_code.sh")
     match = [h for h in listed if h.startswith(commit)]
     if len(commit) < 7 or len(match) != 1:
-        raise SystemExit(f"--recorded {commit}: not a commit that changed README.md in the packed code's history")
+        raise SystemExit(f"--recorded {commit}: not among the packed code's conformal records {listed}")
     return match[0]
 
 
@@ -260,7 +270,8 @@ def predict_fold(args, ctx, k, which, scales, width_cells=0):
         idx = np.sort(np.random.default_rng([args.seed, k]).choice(idx, args.max_cells, replace=False))
         stored = stored[a.obs_names[idx].astype(str)]
     assert (stored.obs_names.astype(str) == a.obs_names[idx].astype(str)).all(), f"fold {k}: {name} holds other cells"
-    obs = a.obs.iloc[idx][["cell_type", "donor", "stratum", "sample"]].astype(str).assign(fold=k).reset_index(drop=True)
+    obs = (a.obs.iloc[idx][["cell_type", "donor", "stratum", "sample"]].astype(str)
+           .assign(fold=k, cell=a.obs_names[idx].astype(str)).reset_index(drop=True))
     mask = None
     if width_cells:
         rng = np.random.default_rng([args.seed, k, 7])
@@ -350,9 +361,18 @@ def contest(args, ctx):
     np.add.at(cnt, (ti, di), 1.0)
     big = cnt >= args.min_cells                                       # the (type, donor) pairs that calibrate
     big_e = big[ti, di]
+    uni = np.zeros_like(cnt)                                          # the same counted once per cell, for the log
+    first = ~pd.Series(obs.cell.to_numpy()[ra]).duplicated().to_numpy()
+    np.add.at(uni, (ti[first], di[first]), 1.0)
+    counts = {"entries": dict(zip(types, big.sum(1).astype(int).tolist())),
+              "unique_cells": dict(zip(types, (uni >= args.min_cells).sum(1).astype(int).tolist())),
+              "only_through_two_folds": {types[t]: {donors[j]: {"entries": int(cnt[t, j]), "unique_cells": int(uni[t, j])}
+                                                    for j in np.flatnonzero(big[t] & (uni[t] < args.min_cells))}
+                                         for t in range(len(types)) if (big[t] & (uni[t] < args.min_cells)).any()}}
     T.log(f"{len(donors)} RA inner donors, {int(ra.sum()):,} entries, {int(E.sum())} expressed pairs (on the RA inner "
-          f"cells); calibration donors with at least {args.min_cells} cells per type: "
-          f"{dict(zip(types, big.sum(1).astype(int).tolist()))}")
+          f"cells); calibration donors with at least {args.min_cells} cells per type, by entries (the rule) "
+          f"{counts['entries']}, by unique cells {counts['unique_cells']}; only through two folds "
+          f"{counts['only_through_two_folds']}")
 
     # tau: per factor, the inside counts per cell type and donor, so any set of calibration donors scores at once
     inside_c = {}
@@ -462,7 +482,7 @@ def contest(args, ctx):
                "min_cells": args.min_cells, "reproduction": {str(k): v for k, v in check.items()},
                "exact_vs_stored_pit": exact_vs_stored, "plain_by_measure": plain_measures,
                "ra_inner_donors": len(donors), "ra_inner_entries": int(ra.sum()), "expressed_pairs": int(E.sum()),
-               "calibration_donors_per_type": dict(zip(types, big.sum(1).astype(int).tolist())),
+               "calibration_donors_per_type": counts,
                "rounds_under_min_donors": flags, "items": items, "information": info,
                "width_ratio_median_expressed": width_summary, "pick": pick,
                "tau_factor_by_donor_left_out": choice, "tau_factor_all_donors": c_all, "fold_tau": taus,

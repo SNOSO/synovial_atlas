@@ -63,6 +63,10 @@ stored PIT, and as the recorded pass line scores it. Each is given on the RA don
     as one with 3,000. Repeated subsampling would also draw one of its cells as often as anyone's.
   - **Flags:** rounds with fewer than 20 calibration donors are flagged, since repeated subsampling can't place a 5%
     tail with fewer. With NK at 21, none should be.
+  - **NK by the other count:** counting entries, as the rule and the donor checks do, NK has 21 calibration donors.
+    One of them, 300-0529, qualifies only through its two folds: it is inner in folds 0 and 4 with 17 NK cells, so
+    34 entries. Counting each cell once, NK would have 20, so a round leaving out one of them would have 19 and be
+    flagged. The other types come out the same either way. `summary.json` logs both counts per type.
   - **Scoring:** every RA inner cell is scored, whatever its donor's count.
   - **Why RA only:** the 4 OA inner donors are left out because OA donors are never test donors, so all 70 held out
     donors are RA.
@@ -110,7 +114,12 @@ entry that only widens every range, so it was changed before anything was record
 - **Donors:** the 70 held out donors, each predicted by the fold that never trained on it. The picked entry's cutoffs
   come from all the calibrating RA inner donors.
 - **Guard:** the stage runs only when given the commit that recorded the method, the pick and this pass line. That
-  commit must exist, be an ancestor of the code that runs and have changed README.md.
+  commit must:
+  - exist and be an ancestor of the code that runs;
+  - come after this note's commit, dcb9f55, which must be its ancestor;
+  - add to README.md the exact line `### Conformal calibration: recorded`, which the record carries as its heading.
+
+  So an older README commit, or a later README edit without that line, can't open it.
 - **Pass line (proposed):** items 1 to 4 as above, with expressed pairs from the held out cells' measured CLR, as
   `goal3_report.py` defines them.
 - **Beside it:** plain under the same measure, goal 3 as written (not yet run on this setting), each pair's coverage
@@ -158,9 +167,10 @@ The project lead left these decisions to the user on 2026-11-04.
 - `phase1/conformal_check.py --stage contest` (inner donors) and `--stage heldout --recorded <commit>`. Both
   re-predict a fold's cells with the run's seed and check every stored output against `inner_predictions.h5ad` or
   `predictions.h5ad`, entry by entry.
-  - **The held out guard** refuses to run unless the commit exists, is an ancestor of the code that runs and changed
-    README.md. On the Mac it asks git. Alpine's code pack has no git, so there it reads `CODE_VERSION`'s
-    `readme_commits` line, which `slurm/pack_code.sh` now writes from `git log HEAD -- README.md`.
+  - **The held out guard** (`NOTE_COMMIT`, `MARKER`) refuses to run unless the commit meets the conditions above. On
+    the Mac it asks git. Alpine's code pack has no git, so there it reads `CODE_VERSION`'s `conformal_records` line.
+    `slurm/pack_code.sh` writes that line the same way: from `git log --ancestry-path dcb9f55..HEAD -- README.md`, the
+    commits whose README.md diff adds the marker line.
   - **`--min-cells`** lowers the 20 cell rule, for crash checks on a few cells only.
 - `slurm/conformal_check.sbatch`, on the 80 GB A100 with 8 CPUs for the CDF. The held out stage also runs
   `phase1/goal3_report.py`.
