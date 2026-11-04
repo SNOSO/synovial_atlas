@@ -3,8 +3,9 @@
 **Status: a proposal, not adopted.** It is written for the user's decision: the project lead left these decisions to
 the user on 2026-11-04, and the delegation is recorded with its date when the method goes into the README. The code
 exists and has passed crash checks on the Mac on a few hundred cells per fold. The full laptop contest (Mac debugging)
-runs on the code as committed with this note, and its results go into a later commit. Nothing is recorded in the
-README, nothing has run on Alpine, and no held out donor's coverage has been looked at. The term, the pass line and the
+ran on the code as committed in dcb9f55. Its results, read after the rules were committed, are in "The laptop
+contest" below. Nothing is recorded in the README, nothing has run on Alpine, and no held out donor's coverage has
+been looked at. The term, the pass line and the
 d and λ rule are unchanged until the user decides.
 
 ## Why
@@ -147,6 +148,64 @@ Corrections to the survey this note started from:
 - **A PIT score needs the exact predictive CDF** here, as above.
 - **The τ rule wasn't defined anywhere.** It is defined above from the calibration donors, so it competes on the same
   footing.
+
+## The laptop contest (Mac debugging, read after the rules were committed)
+
+The full contest ran on the Mac (`--device mps`, 8 CDF threads, 858 s). It ran on the code as committed in dcb9f55, and
+its results were read only after dcb9f55 and 7e38708; 7e38708 changes the guard and the counts' log, not the contest.
+It is in `work/phase1/debug_conformal_cvae_fixbg_combc_d24_w256_own0.1/` with `log.txt`. A first full run, on the code
+before dcb9f55, was moved unread to `work/_superseded/debug_conformal_20261104_precommit/`. These numbers are
+debugging; the reported contest is Alpine's.
+
+- **Not bit for bit on the Mac.** The Mac's batch check found the device path differing in 14,244 values and used the
+  host path. With the Mac's arithmetic the count draws drift from Alpine's stored ones. Identical shares by output:
+  in90 97.2%, width90 23.2%, the PIT 1.9%, and median, q05, q95 and CRPS none. The entry by entry check can only
+  be judged on Alpine.
+- **The recorded pass line comes out as the Mac's earlier rescoring did.** On all 31 donors, as recorded: 14 of 78
+  expressed pairs below 85%, 5 above 95%, 3 unexpressed pairs outside, and folds at 0.926 to 0.942. Alpine's record
+  has 4 above 95% and 197 unexpressed pairs inside; Myeloid CD1c sits at 0.950 and reads over the line on the Mac.
+- **Expressed pairs on the RA inner cells: 80,** against 78 on all 31 donors.
+- **Plain on the RA donors, by measure:**
+  - by interval: 10 below 85%, 4 above 95%, 126 of 196 unexpressed outside;
+  - by exact PIT: 14, 0 and 7;
+  - by the count draw PIT, the stored kind, here from the Mac's own draws: 14, 0 and 3.
+
+  The two PITs differ only by the count draws' noise. On the unexpressed pairs the exact one puts more outside, 7
+  against 3.
+- **No round fell under 20 calibration donors.**
+
+The contest, on the 27 RA inner donors, each left out in turn, over 80 expressed and 196 unexpressed pairs:
+
+| Entry | Expressed below 85% | Above 95% | Unexpressed outside | Folds | Items 1 to 4 | Median width ratio |
+|---|---|---|---|---|---|---|
+| plain | 14 | 0 | 7 | 0.900 to 0.915 | fail | 1.000 |
+| CDF pooling | 1 | 0 | 2 | 0.893 to 0.912 | hold | 1.123 |
+| repeated subsampling | 0 | 80 | 196 | 0.976 to 0.982 | fail | 2.026 |
+| one τ rule | 6 | 7 | 8 | 0.909 to 0.925 | fail | 1.113 |
+
+The information beside the items:
+
+| Entry | Donor weighted: below 85%, above 95% | Donors' coverage over expressed pairs: lowest, median | Donors below 0.80 |
+|---|---|---|---|
+| plain | 17, 0 | 0.683, 0.884 | 11% |
+| CDF pooling | 0, 0 | 0.719, 0.902 | 7% |
+| repeated subsampling | 0, 80 | 0.882, 0.980 | 0% |
+| one τ rule | 5, 3 | 0.734, 0.904 | 4% |
+
+- **The pick by the rule is CDF pooling,** the only entry that meets items 1 to 4.
+  - **Its one expressed pair below 85%** is NK CD314, at 0.848. Plain's 14 run from 0.722 (endothelial CD144) to
+    0.847.
+  - **Its cutoffs** from all RA inner donors, over the expressed pairs:
+    - The lower cutoff has median 0.0495, ranging from 0.007 to 0.102.
+    - The upper cutoff has median 0.967, ranging from 0.909 to 0.992. Mostly the upper tail reaches further.
+    - It narrows both sides in 119 of the 276 pairs and widens both in 47.
+  - **Its ranges** are 1.12 times plain's at the median over expressed pairs (0.81 to 1.59).
+  - **Its lowest donor** is 300-0221 at 0.719 (0.683 under plain), then 300-2660 at 0.797.
+- **Repeated subsampling overcovers.** Coverage is about 0.98, with ranges about twice as wide. Dunn et al.'s
+  simulations show it overcovering at small numbers of groups too, though by up to 0.05 rather than about 0.08.
+- **The τ rule took 2.0, the top of its grid, in every round.** The grid bounded it, but it already fails item 2 at
+  2.0, with 7 above 95%, and a larger factor only widens further. One widening for all pairs misses on both sides:
+  6 pairs stay below 85% while 7 go above 95%.
 
 ## Decisions for the user
 
