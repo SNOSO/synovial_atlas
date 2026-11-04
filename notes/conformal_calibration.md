@@ -1,0 +1,166 @@
+# Conformal calibration of new donors' ranges: design note (2026-11-04)
+
+**Status: a proposal, not adopted.** It is written for the user's decision: the project lead left these decisions to
+the user on 2026-11-04, and the delegation is recorded with its date when the method goes into the README. The code
+exists and has passed crash checks on the Mac on a few hundred cells per fold. The full laptop contest (Mac debugging)
+runs on the code as committed with this note, and its results go into a later commit. Nothing is recorded in the
+README, nothing has run on Alpine, and no held out donor's coverage has been looked at. The term, the pass line and the
+d and λ rule are unchanged until the user decides.
+
+## Why
+
+d 24 centered (`cvae_fixbg_combc_d24_w256_own0.1`) fails its pass line on item 1: 14 of the 78 expressed pairs below
+85% by interval on the inner donors (Alpine). Donors vary more than the model allows, and the model can't see which
+way a new donor runs. It predicts from RNA alone, and the depth factor, the one partial predictor of a donor's shift,
+exists only on CITE-seq. So no change to the predictions can put a new donor's protein in the right place. What can be
+fixed is the ranges' promise: a range that says 90% should catch 90% of new donors' cells. Conformal calibration sizes
+each cell type and protein's range from the misses it actually sees on donors the model never trained on.
+
+## What it can and cannot do
+
+- **It changes ranges, not predictions.** Each pair's cutoffs move outward, or inward where the range is wider than it
+  needs to be, within the model's own predictive distribution. The model, its point predictions and goal 1 don't
+  change, and nothing is retrained.
+- **Its promise is on average over new donors**, not for each one. A donor like 300-0221, whose cells run above
+  prediction in 41 of its 48 expressed pairs, can still be caught less often than promised.
+- **It holds for donors like the ones it is tuned on,** AMP's RA donors. On PsA tissue it is an assumption, and COMET
+  can check ranks on its 10 shared proteins but not ranges.
+- **The adjustment is itself uncertain:** 21 to 26 donors per pair is a small calibration set.
+
+## The method
+
+### Score: the exact randomized PIT
+
+For each cell and protein, the randomized PIT of its measured count under the model's predictive for a new sample: 100
+prior draws of z, each with its own log γ from N(0, τ²), and the NB readout. It is computed exactly from the
+predictive mixture (`cvae.mixture_cdf`, the mean over the draws of the NB CDF), on the same draws as the stored
+predictions, not from one count per draw as `cvae_pit` is. That matters for two reasons (Mac debugging, from Alpine's
+inner predictions):
+
+- **The stored PITs can't place a 5% tail.** A cell beyond all 100 count draws sits at PIT 0 or 1. That is 2.3% of
+  the expressed pairs' entries at the median and 8.3% for endothelial CD144, and for NK CD16 5.6% are above all draws.
+- **Counts are discrete.** "By interval" counts ties at an interval's edges as inside. On the RA inner donors, 123 of
+  the 198 unexpressed pairs read over 95% that way, against none by the stored PIT (`cvae_pit`). Expressed, 10 read
+  below 85% by interval against 14 by the stored PIT. The randomized PIT treats a count's edges as a continuous
+  variable would, so every item below uses it, in its exact form.
+
+**The measure and the population change, and the change came after seeing numbers.** The recorded pass line scores
+items 1, 2 and 4 by interval and item 3 by the stored PIT, over all 31 inner donors. Here all four items use the exact
+PIT over the 27 RA donors. The switch was made after seeing the interval and stored PIT numbers above. The contest
+therefore reports plain, the model's own 90%, beside the entries under each measure: by interval, by exact PIT, by the
+stored PIT, and as the recorded pass line scores it. Each is given on the RA donors and on all 31.
+
+### Tails, pairs and donors
+
+- **Separate tails:** a lower and an upper cutoff per pair, each aiming at 5% missed, so the range keeps equal tails.
+- **One calibration per pair** (Mondrian): each of the 276 cell type and protein pairs gets its own cutoffs.
+- **Whose cells calibrate:** a pair calibrates on the RA inner donors with at least 20 cells of its type. Cells are
+  counted as the donor checks count them: each fold's inner cells pooled over the five folds, so a donor inner in two
+  folds counts both.
+  - That is 21 to 26 of the 27 RA inner donors (Mac count): NK 21, B and endothelial 23, and fibroblast, myeloid
+    and T 26. A round that leaves out one of them has one fewer.
+  - **Why the rule:** CDF pooling weights every donor equally, so without it a donor with 3 cells would weigh as much
+    as one with 3,000. Repeated subsampling would also draw one of its cells as often as anyone's.
+  - **Flags:** rounds with fewer than 20 calibration donors are flagged, since repeated subsampling can't place a 5%
+    tail with fewer. With NK at 21, none should be.
+  - **Scoring:** every RA inner cell is scored, whatever its donor's count.
+  - **Why RA only:** the 4 OA inner donors are left out because OA donors are never test donors, so all 70 held out
+    donors are RA.
+- **The donor is the exchangeable unit,** since a donor's cells share its offset. Dunn, Wasserman and Ramdas (JASA
+  2023, vol. 118) give two ways to calibrate over groups, and the contest below measures both.
+
+### The contest, on the inner donors only
+
+Each entry is calibrated on 26 RA inner donors and scored on the one left out, for every donor in turn, so each
+entry's result on the inner donors is out of sample.
+
+| Entry | Each pair's cutoffs |
+|---|---|
+| plain | 0.05 and 0.95, no change |
+| CDF pooling | the 5% and 95% quantiles of the calibration donors' PIT CDFs averaged, each donor weighted 1/k |
+| repeated subsampling | B = 100 draws of one cell per calibration donor; a PIT is inside on each side when the conformal p-value averaged over the draws is at least 0.05 (order statistics of the draws' values pooled) |
+| one τ rule | 0.05 and 0.95 under a predictive with τ scaled by one factor c for all pairs, the smallest of 1.0, 1.2, 1.33, 1.5, 1.75 and 2.0 with the fewest expressed pairs below 85% on the calibration donors |
+
+The items, on the donors left out, with coverage as the share of a pair's exact PITs inside its cutoffs, over the cells
+pooled. Expressed pairs are defined as in `inner_checks.py` but computed on the RA inner cells, so their number may
+differ from 78; the contest reports it.
+
+1. At most 10 expressed pairs below 85%.
+2. At most 5 expressed pairs above 95%.
+3. At most 4 unexpressed pairs outside 85% to 95%.
+4. Every fold's coverage within 85% to 95%.
+
+**Beside the items, for information only:**
+- each pair's coverage weighted equally by donor, over the left out donors with at least 20 cells of the type;
+- each left out donor's coverage over its expressed pairs.
+
+The items count cells pooled over the donors left out, while the calibration aims at a new donor. These two show
+whether the two readings differ. The items stay as written.
+
+**The pick:** among the entries that meet items 1 to 4, the narrowest ranges, by the median over expressed pairs of
+each pair's median width ratio against plain. Widths are count intervals from the predictive mixture's quantiles
+(`cvae.mixture_quantile`) on 20 RA inner cells per cell type and fold, with cutoffs from all the calibrating RA inner
+donors. If no entry
+meets the items: the fewest items failing, then the fewest expressed pairs outside 85% to 95%, then the width. The
+plan first said the fewest expressed pairs below 85%, then the width. The Mac smoke test showed that rule can pick an
+entry that only widens every range, so it was changed before anything was recorded.
+
+### The held out check, run once after the records
+
+- **Donors:** the 70 held out donors, each predicted by the fold that never trained on it. The picked entry's cutoffs
+  come from all the calibrating RA inner donors.
+- **Guard:** the stage runs only when given the commit that recorded the method, the pick and this pass line. That
+  commit must exist, be an ancestor of the code that runs and have changed README.md.
+- **Pass line (proposed):** items 1 to 4 as above, with expressed pairs from the held out cells' measured CLR, as
+  `goal3_report.py` defines them.
+- **Beside it:** plain under the same measure, goal 3 as written (not yet run on this setting), each pair's coverage
+  weighted equally by donor, and each held out donor's coverage over its expressed pairs.
+- **No retuning:** nothing is tuned on it. If it fails, the next step is a decision, not a retune.
+
+## Which conformal variants, and why
+
+| Question | In this note | Later | Left out |
+|---|---|---|---|
+| How the calibration data is used | split conformal: inner donors calibrate, held out donors check | CV+ (Barber et al. 2021) on all 70 RA donors' out of fold predictions for the final Xenium ranges, which means predicting Xenium with all five fold models | full conformal (it refits per point) |
+| What score | the PIT under the model's own predictive, with separate tails (the asymmetric form of distributional conformal prediction, Chernozhukov, Wüthrich and Zhu 2021) | conformal predictive systems, if every PIT level needs calibrating | absolute residuals (counts span about 250 fold); quantile regression shifts on the count scale |
+| Who the promise is for | each pair (Mondrian), donors as the unit (Dunn et al.; also Lee, Barber and Willett 2023) | conditional guarantees over overlapping groups (Gibbs, Cherian and Candès 2023), for goal 5's depth bins | marginal coverage over all cells, which would hide the failing pairs |
+| Shift to PsA | a stated assumption | | weighted conformal (it covers covariate shift only), robust conformal (its size is arbitrary), adaptive conformal (Xenium gives no protein feedback) |
+| Beyond coverage | | conformal selection for positive calls (Jin and Candès 2023; Lee and Ren 2025 for grouped data), for aim 2 | |
+
+Corrections to the survey this note started from:
+
+- **Repeated subsampling's guarantee is 1 − 2α** (Dunn et al., Theorems 6 and 10), so 80% for a 90% target, though
+  their simulations land near 90% and overcover at small numbers of groups. Its sets are nontrivial only from about 20
+  groups per 5% tail, which 21 to 26 donors per pair just clear.
+- **CDF pooling's guarantee is asymptotic in the number of groups,** and their simulations show it undercovering at
+  about 35 groups or fewer. With 21 to 26 donors per pair, which of the two holds up is an empirical question, which is
+  why the contest measures it.
+- **A PIT score needs the exact predictive CDF** here, as above.
+- **The τ rule wasn't defined anywhere.** It is defined above from the calibration donors, so it competes on the same
+  footing.
+
+## Decisions for the user
+
+The project lead left these decisions to the user on 2026-11-04.
+
+1. Whether to adopt conformal calibration for new donors' ranges, with the contest's pick.
+2. The held out pass line and its measure (the exact randomized PIT for all four items).
+3. Later, separately: the Xenium ranges. That covers the CV+ refit on all 70 RA donors, and what a calibrated range
+   means on Xenium, whose output is the background free value at γ = 1 without counting noise. It also covers plain
+   against widened.
+
+## Code
+
+- `synatlas/cvae.py`: `mixture_cdf`, `randomized_pit`, `mixture_quantile`, and `predict(exact_pit, tau_scales,
+  parts_rows)`, all off by default. With them on, every existing output is unchanged; on the Mac all standard outputs
+  came out identical on 3,000 of fold 0's inner cells. `mixture_cdf` matches `scipy.stats.nbinom` exactly and splits
+  the draws over up to 8 threads without changing a value.
+- `phase1/conformal_check.py --stage contest` (inner donors) and `--stage heldout --recorded <commit>`. Both
+  re-predict a fold's cells with the run's seed and check every stored output against `inner_predictions.h5ad` or
+  `predictions.h5ad`, entry by entry.
+  - **The held out guard** refuses to run unless the commit exists, is an ancestor of the code that runs and changed
+    README.md. On the Mac it asks git. Alpine's code pack has no git, so there it reads `CODE_VERSION`'s
+    `readme_commits` line, which `slurm/pack_code.sh` now writes from `git log HEAD -- README.md`.
+  - **`--min-cells`** lowers the 20 cell rule, for crash checks on a few cells only.
+- `slurm/conformal_check.sbatch`, on the 80 GB A100 with 8 CPUs for the CDF. The held out stage also runs
+  `phase1/goal3_report.py`.

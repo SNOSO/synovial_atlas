@@ -497,8 +497,63 @@ def crps_samples(draws, obs):
     return t1 - t2
 
 
+def cdf_threads():
+    """Threads for mixture_cdf: the CPUs this process may use (its affinity, so a Slurm allocation), at most 8."""
+    import os
+    n = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+    return max(1, min(8, n))
+
+
+def mixture_cdf(mean, theta, y, threads=None):
+    """The predictive mixture's CDF at counts y (cells x proteins): the mean over the draws (mean: draws x cells x
+    proteins) of NB(y | mean_s, theta), numpy's NB with p = theta / (theta + mean), whose CDF is I_p(theta, y + 1);
+    0 below 0. In float64; the draws are split over threads, which leaves every value as one thread computes it."""
+    from concurrent.futures import ThreadPoolExecutor
+    from scipy.special import betainc
+    mean = np.asarray(mean, dtype=np.float64)
+    th = np.broadcast_to(np.asarray(theta, dtype=np.float64), mean.shape)
+    y = np.broadcast_to(np.asarray(y, dtype=np.float64), mean.shape[1:])
+    b, p = np.maximum(y, 0.0)[None] + 1.0, th / (th + mean)
+    n = min(threads or cdf_threads(), mean.shape[0])
+    if n > 1:
+        cuts = [(c[0], c[-1] + 1) for c in np.array_split(np.arange(mean.shape[0]), n)]
+        with ThreadPoolExecutor(n) as ex:
+            cdf = np.concatenate(list(ex.map(lambda c: betainc(th[c[0]:c[1]], b, p[c[0]:c[1]]), cuts)))
+    else:
+        cdf = betainc(th, b, p)
+    return np.where(y < 0, 0.0, cdf.mean(0))
+
+
+def randomized_pit(mean, theta, obs, v):
+    """The randomized PIT of the counts obs under the predictive mixture, F(obs - 1) + v (F(obs) - F(obs - 1)), with v
+    uniform on [0, 1) per cell and protein: exact for the mixture, with no count draws, so it reaches beyond them."""
+    lo = mixture_cdf(mean, theta, obs - 1.0)
+    return lo + v * (mixture_cdf(mean, theta, obs) - lo)
+
+
+def mixture_quantile(mean, theta, q, max_doublings=40):
+    """The predictive mixture's q quantile per cell and protein, the smallest count y with F(y) >= q (q < 1, broadcast
+    to cells x proteins), by bisection over counts."""
+    q = np.broadcast_to(np.asarray(q, dtype=np.float64), np.shape(mean)[1:])
+    assert (q < 1).all(), "a quantile level of 1 has no finite count"
+    lo = np.full(q.shape, -1.0)                                    # F(lo) < q throughout
+    hi = np.ceil(4 * np.asarray(mean, dtype=np.float64).max(0) + 50)
+    for _ in range(max_doublings):
+        short = mixture_cdf(mean, theta, hi) < q
+        if not short.any():
+            break
+        hi = np.where(short, 2 * hi, hi)
+    while (hi - lo > 1).any():
+        mid = np.floor((lo + hi) / 2)
+        ok = mixture_cdf(mean, theta, mid) >= q
+        open_ = hi - lo > 1
+        hi, lo = np.where(open_ & ok, mid, hi), np.where(open_ & ~ok, mid, lo)
+    return hi
+
+
 @torch.no_grad()
-def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32, null=None):
+def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32, null=None, exact_pit=False,
+            tau_scales=(), parts_rows=None):
     """Prediction from RNA alone for the cells idx: S draws of z from the prior, decoded. Returns the
     median and the 5th and 95th percentiles of x per protein; with calibrate, also the count level
     checks against the cells' measured ADT (predictive counts NB(ell (bg + x_s), theta), one per
@@ -509,7 +564,14 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
     theta)), on a generator of its own, while the two log likelihood estimates integrate gamma inside each
     draw (CVAE.evaluate); the median and percentiles stay those of x itself. null: counts in place of the measured ones
     (idx's cells by proteins, from simulate), whose randomized PITs against the same predictive counts are
-    returned as pit_null, on a generator of their own, so no other output changes."""
+    returned as pit_null, on a generator of their own, so no other output changes.
+    For conformal calibration (2026-11-04), none of which changes another output either: exact_pit adds pit_exact, the
+    randomized PIT under the predictive mixture of the same draws' NB means (randomized_pit, its tie breaks on a
+    generator of their own); tau_scales adds pit_exact_c<c> for each factor c, the same with every new sample's log
+    gamma scaled by c (the same z, gamma and tie break draws); parts_rows, a mask over idx, returns those cells' readout
+    parts, parts_bg (ell bg, cells x proteins), parts_spec (the protein part at gamma = 1, cells x draws x proteins)
+    and parts_g (each draw's log gamma over tau, cells x draws), from which the mean at any tau scale is rebuilt as
+    parts_bg + parts_spec exp(c tau parts_g)."""
     model.eval()
     dev = data.device
     gen = torch.Generator().manual_seed(seed)
@@ -517,7 +579,12 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
     gen_g = torch.Generator().manual_seed(seed + 11)
     rng = np.random.default_rng(seed)
     rng_null = np.random.default_rng([seed, 31])
-    out = {k: [] for k in ["median", "q05", "q95", "pit", "in90", "width90", "crps", "pred_ll", "elbo", "iw_ll", "pit_null"]}
+    rng_exact = np.random.default_rng([seed, 41])
+    assert not tau_scales or model.n_samples, "tau scales need the per sample term"
+    extra = ((["pit_exact"] + [f"pit_exact_c{c:g}" for c in tau_scales]) if exact_pit else []) + \
+        (["parts_bg", "parts_spec", "parts_g"] if parts_rows is not None else [])
+    out = {k: [] for k in ["median", "q05", "q95", "pit", "in90", "width90", "crps", "pred_ll", "elbo", "iw_ll", "pit_null"]
+           + extra}
     theta = model.theta().cpu().numpy()
     start = 0
     for b in batches(idx, batch):
@@ -547,6 +614,18 @@ def predict(model, data, idx, S=100, seed=0, batch=1024, calibrate=True, n_iw=32
         out["in90"].append((obs >= lo) & (obs <= hi))
         out["width90"].append(hi - lo)
         out["crps"].append(crps_samples(cnt, obs))
+        if exact_pit:
+            v = rng_exact.random(obs.shape)
+            out["pit_exact"].append(randomized_pit(mean, theta, obs, v))
+            for c in tau_scales:
+                mc = model.mean(x, ell, pool, c * model.tau() * g).cpu().numpy()
+                out[f"pit_exact_c{c:g}"].append(randomized_pit(mc, theta, obs, v))
+        if parts_rows is not None and np.asarray(parts_rows)[rows].any():
+            keep = torch.from_numpy(np.flatnonzero(np.asarray(parts_rows)[rows])).to(dev)
+            bgp = model.mean(torch.zeros_like(x[0]), ell, pool, None)              # ell bg
+            out["parts_bg"].append(bgp[keep].cpu().numpy())
+            out["parts_spec"].append((model.mean(x, ell, pool, None) - bgp)[:, keep].transpose(0, 1).cpu().numpy())
+            out["parts_g"].append((g[:, keep].T if g is not None else torch.zeros((len(keep), S))).cpu().numpy())
         if null is not None:
             a0 = np.asarray(null[rows], dtype=np.float64)
             below, equal = (cnt < a0[None]).sum(0), (cnt == a0[None]).sum(0)
