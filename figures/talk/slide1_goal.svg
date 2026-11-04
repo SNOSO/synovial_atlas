@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-04T13:30:00.899301</dc:date>
+    <dc:date>2026-11-04T13:48:55.692941</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -32,32 +32,32 @@ z
    <g id="patch_2">
     <path d="M 224.82 70.956 
 Q 242.955 70.956 259.287224 70.956 
-" clip-path="url(#pfb51ae8f20)" style="fill: none; stroke: #6a3db8; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: none; stroke: #6a3db8; stroke-width: 2; stroke-linecap: round"/>
     <path d="M 250.287224 64.956 
 L 259.287224 70.956 
 L 250.287224 76.956 
 z
-" clip-path="url(#pfb51ae8f20)" style="fill: #6a3db8; stroke: #6a3db8; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: #6a3db8; stroke: #6a3db8; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="patch_3">
     <path d="M 422.91 70.956 
 Q 441.045 70.956 457.377224 70.956 
-" clip-path="url(#pfb51ae8f20)" style="fill: none; stroke: #2e7a4f; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: none; stroke: #2e7a4f; stroke-width: 2; stroke-linecap: round"/>
     <path d="M 448.377224 64.956 
 L 457.377224 70.956 
 L 448.377224 76.956 
 z
-" clip-path="url(#pfb51ae8f20)" style="fill: #2e7a4f; stroke: #2e7a4f; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: #2e7a4f; stroke: #2e7a4f; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="patch_4">
     <path d="M 567.99 170.748 
 Q 567.99 152.73 567.99 136.514776 
-" clip-path="url(#pfb51ae8f20)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: #1f6a86; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: #3d4f63; stroke-width: 2; stroke-linecap: round"/>
     <path d="M 561.99 145.514776 
 L 567.99 136.514776 
 L 573.99 145.514776 
 z
-" clip-path="url(#pfb51ae8f20)" style="fill: #1f6a86; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: #1f6a86; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: #3d4f63; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: #3d4f63; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="patch_5">
     <path d="M 20.034 131.94 
@@ -70,7 +70,7 @@ Q 9.99 9.972 9.99 19.9512
 L 9.99 121.9608 
 Q 9.99 131.94 20.034 131.94 
 z
-" clip-path="url(#pfb51ae8f20)" style="fill: #efe9f8; stroke: #6a3db8; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: #efe9f8; stroke: #6a3db8; stroke-width: 1.8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 273.924 115.308 
@@ -83,7 +83,7 @@ Q 263.88 26.604 263.88 36.5832
 L 263.88 105.3288 
 Q 263.88 115.308 273.924 115.308 
 z
-" clip-path="url(#pfb51ae8f20)" style="fill: #e6eef9; stroke: #2b6cb0; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: #2e7a4f; stroke: #2e7a4f; stroke-width: 1.8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 472.014 131.94 
@@ -96,7 +96,7 @@ Q 461.97 9.972 461.97 19.9512
 L 461.97 121.9608 
 Q 461.97 131.94 472.014 131.94 
 z
-" clip-path="url(#pfb51ae8f20)" style="fill: #e5f2ea; stroke: #2e7a4f; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: #e3f1e8; stroke: #2e7a4f; stroke-width: 1.8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_8">
     <path d="M 472.014 242.82 
@@ -109,54 +109,54 @@ Q 461.97 173.52 461.97 183.4992
 L 461.97 232.8408 
 Q 461.97 242.82 472.014 242.82 
 z
-" clip-path="url(#pfb51ae8f20)" style="fill: #e3eef1; stroke: #1f6a86; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#p2ff80d8c81)" style="fill: #e9edf2; stroke: #3d4f63; stroke-width: 1.8; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
-    <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #6a3db8" x="23.94" y="38.446069" transform="rotate(-0 23.94 38.446069)">AMP synovial CITE-seq</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #6a3db8" x="24.498" y="38.5056" transform="rotate(-0 24.498 38.5056)">AMP synovial CITE-seq</text>
    </g>
    <g id="text_2">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="23.94" y="66.919556" transform="rotate(-0 23.94 66.919556)">314,011 cells, 79 donors</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #1f2328" x="24.498" y="66.813619" transform="rotate(-0 24.498 66.813619)">314,011 cells, 79 donors</text>
    </g>
    <g id="text_3">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="23.94" y="89.095556" transform="rotate(-0 23.94 89.095556)">RNA and 46 surface</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #1f2328" x="24.498" y="88.989619" transform="rotate(-0 24.498 88.989619)">RNA and 46 surface</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="23.94" y="111.271556" transform="rotate(-0 23.94 111.271556)">proteins in every cell</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #1f2328" x="24.498" y="111.083587" transform="rotate(-0 24.498 111.083587)">proteins in every cell</text>
    </g>
    <g id="text_5">
-    <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #2b6cb0" x="277.83" y="49.592662" transform="rotate(-0 277.83 49.592662)">The model</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #ffffff" x="278.388" y="49.6011" transform="rotate(-0 278.388 49.6011)">The model</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="277.83" y="78.007556" transform="rotate(-0 277.83 78.007556)">learns protein</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #ffffff" x="278.388" y="77.901619" transform="rotate(-0 278.388 77.901619)">learns protein</text>
    </g>
    <g id="text_7">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="277.83" y="100.183556" transform="rotate(-0 277.83 100.183556)">from RNA</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #ffffff" x="278.388" y="100.077619" transform="rotate(-0 278.388 100.077619)">from RNA</text>
    </g>
    <g id="text_8">
-    <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #2e7a4f" x="475.92" y="38.504662" transform="rotate(-0 475.92 38.504662)">PsA Xenium, 2 slides</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #2e7a4f" x="476.478" y="38.5131" transform="rotate(-0 476.478 38.5131)">PsA Xenium, 2 slides</text>
    </g>
    <g id="text_9">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="475.92" y="66.919556" transform="rotate(-0 475.92 66.919556)">845,573 cells, RNA only</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #1f2328" x="476.478" y="66.752369" transform="rotate(-0 476.478 66.752369)">845,573 cells, RNA only</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="475.92" y="89.095556" transform="rotate(-0 475.92 89.095556)">46 proteins per cell,</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #1f2328" x="476.478" y="89.0104" transform="rotate(-0 476.478 89.0104)">46 proteins per cell,</text>
    </g>
    <g id="text_11">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="475.92" y="111.271556" transform="rotate(-0 475.92 111.271556)">each with a 90% range</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #1f2328" x="476.478" y="111.1689" transform="rotate(-0 476.478 111.1689)">each with a 90% range</text>
    </g>
    <g id="text_12">
-    <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #1f6a86" x="475.92" y="197.894662" transform="rotate(-0 475.92 197.894662)">COMET, same sections</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #3d4f63" x="476.478" y="197.9031" transform="rotate(-0 476.478 197.9031)">COMET, same sections</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #111111" x="475.92" y="226.309556" transform="rotate(-0 475.92 226.309556)">measures 10 of the 46</text>
+    <text style="font-size: 14px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #1f2328" x="476.478" y="226.203619" transform="rotate(-0 476.478 226.203619)">measures 10 of the 46</text>
    </g>
    <g id="text_14">
-    <text style="font-style: italic; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #1f6a86" x="577.476" y="156.594387" transform="rotate(-0 577.476 156.594387)">checks</text>
+    <text style="font-style: italic; font-size: 13.5px; font-family: 'Arial', 'DejaVu Sans'; text-anchor: start; fill: #3d4f63" x="577.476" y="156.497161" transform="rotate(-0 577.476 156.497161)">checks</text>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="pfb51ae8f20">
+  <clipPath id="p2ff80d8c81">
    <rect x="7.2" y="7.2" width="669.6" height="238.392"/>
   </clipPath>
  </defs>

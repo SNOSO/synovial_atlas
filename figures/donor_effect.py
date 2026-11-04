@@ -115,7 +115,7 @@ def main():
     gs = fig.add_gridspec(2, 3, left=0.06, right=0.95, top=0.885, bottom=0.12, hspace=0.55, wspace=0.42)
     keys = [Line2D([], [], marker="^", ls="", ms=9, color=DONOR[0], mec="white", label="the three largest upward shifts"),
             Line2D([], [], marker="v", ls="", ms=9, color=DONOR[0], mec="white", label="the three largest downward shifts"),
-            Line2D([], [], marker="o", ls="", ms=7, color=OTHER, mec="white", label="the other 25 inner donors"),
+            Line2D([], [], marker="o", ls="", ms=7, color=OTHER, mec="white", label="the other 25 validation donors"),
             Patch(label="the model's own counts", **BAND)]
     fig.legend(handles=keys, loc="upper left", bbox_to_anchor=(0.055, 0.995), ncol=4, frameon=False, fontsize=9.5,
                handletextpad=0.4, columnspacing=1.8, labelcolor=GREY)
@@ -222,7 +222,7 @@ def main():
         k = next(i for i, p in enumerate(pools) if p in str(t.loc[d, "pool"]).split())
         ax.text(k + dx, pct(dn.loc[d, "mean_shift"]) - 1.2, d, fontsize=8.3, color=GREY, ha=ha, va="center")
     ax.text(len(pools) - 1 - 0.3, 79.5, ", ".join(UP), fontsize=8.3, color=GREY, ha="right", va="center")
-    style(ax, YLAB.format("expressed"), "sequencing pool, with its number of inner donors")
+    style(ax, YLAB.format("expressed"), "sequencing pool, with its number of validation donors")
     head(ax, "E", "Pool 7 holds four of the six standouts,\nboth ways")
 
     # F: the repeat biopsies, each donor's two samples on its row and a level arrow from the original to the repeat
