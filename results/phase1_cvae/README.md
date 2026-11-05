@@ -710,7 +710,8 @@ On Alpine the scripts write into this folder of the code checkout
   cells). At the donor level, on the training cells, it explains 18% to 38% of the spread of donors' mean m_p in B
   cells, 9% to 19% in endothelial cells, 7% to 18% in NK cells and 8% to 19% in T cells, against 2% to 8% by chance;
   it is about chance in fibroblasts (2% to 5%, against 3%) and a little above it in myeloid cells (4% to 7%, against
-  2%). The z check's rerun on the current model is held until the decision.
+  2%). The z check's rerun on the current model was held until the decision; it ran on 2026-11-05 at the user's
+  request (the entry of that date).
 - 2026-11-02, the donor effect: where the inner donors' departures from their predictions come from, read from the
   checks so far. Labels: d 24 centered is the current model (`cvae_fixbg_combc_d24_w256_own0.1`); its donor table
   (`inner_cvae_fixbg_combc_d24_w256_own0.1/donors_inner.csv`) and each fold's `sample_scale.csv` are Alpine's, and
@@ -824,3 +825,47 @@ On Alpine the scripts write into this folder of the code checkout
   on all 31, 14 of 78, 4 and 1, with folds at 0.926 to 0.942, as recorded. The Mac's debugging contest of 2026-11-04
   (the note) gave the same table and information. The method, the pick and the held out pass line are recorded in
   the main README's section "Conformal calibration: recorded".
+- 2026-11-05, the z check rerun on d 24 centered (`cvae_fixbg_combc_d24_w256_own0.1`), held in the entries of
+  2026-10-30 and 2026-11-02 until the decision and run now at the user's request (Mac debugging:
+  `phase1/z_donor_check.py --views` from all five folds' `model.pt`, as committed with this entry, which names the
+  model in the figures' titles and reads the PIT shifts from Alpine's
+  `inner_cvae_fixbg_combc_d24_w256_own0.1/donors_inner.csv`; it ran with this change before the commit, and its
+  diff is kept with `log.txt`, the tables and the 21 figures in
+  `work/phase1/debug_z_check_cvae_fixbg_combc_d24_w256_own0.1/`; the figures are also kept out of git in
+  `figures/z_check_cvae_fixbg_combc_d24_w256_own0.1/`). The cells are λ = 0.1's check's (both runs at seed 0 on the
+  default inner split: each fold's inner donors and the same 30,000 training cells), and the four donors marked are
+  the same, which are also d 24 centered's four largest mean PIT shifts (Alpine). With the term, the null's counts
+  take one log γ per inner sample, drawn from N(0, τ²), and each training sample's fitted γ. Against λ = 0.1's
+  check (the entry of 2026-11-02, Mac debugging; its share table as printed on 2026-10-30, which that entry's
+  numbers come from, is kept beside the rerun as `lambda0.1_donor_share_of_z_2026-10-30.txt`):
+
+  | | λ = 0.1, before the per sample term | d 24 centered |
+  |---|---|---|
+  | Donor share of z within a type, RNA alone (m_p), each fold's inner donors | 3% to 33% | 3% to 35% |
+  | Same, fold 0's inner donors | 8% (T cells) to 26% (myeloid) | 7% (T cells) to 26% (fibroblasts) |
+  | Same, training sample | 18% to 48% | 16% to 47% |
+  | With the protein (m_q), the share above the null's | 60 of 60 | 58 of 60 |
+  | Inner donors' median move from m_p to m_q | 0.68, null 0.33 | 0.68, null 0.41 |
+  | The three largest upward shifts' move, times the null's | 2.6 to 6.0 | 2.1 to 5.1 |
+  | 300-0469's move, times the null's | 1.4 | 2.0 |
+  | Decoded move against the donor's mean PIT shift (Spearman) | 0.91 | 0.88 |
+  | Log RNA depth's share of m_p within a type, training cells (inner cells) | 3% to 18% (3% to 22%) | 3% to 17% (2% to 23%) |
+  | Log RNA depth's share of the spread of donors' mean m_p, B cells (chance about 3%) | 18% to 38% | 19% to 40% |
+
+  - With the protein the donor share falls on the training sample, in 24 of the 30 rows of type and fold (it rises
+    in T cells and in fold 4's B cells), and rises on the inner cells, in 23 of 30. The 2026-11-02 entry didn't
+    record this comparison, but λ = 0.1's printed table has it: 24 of 30 on the training sample, the same rows, and
+    20 of 30 on the inner cells, with one more tied at three decimals. So the fall on the training sample isn't the
+    per sample term's doing.
+  - The null moves more than before, a median of 0.41 against 0.33, since its counts now carry one γ per inner
+    sample; 5 of the 31 inner donors move less than their null.
+  - The two of the 60 where m_q's share is not above the null's are fold 1's inner B and T cells. Per dimension,
+    m_q's share between the inner donors is above the null's on 21 to 24 of the 24 dimensions per fold.
+  - The random grouping's share stays near 0: 0.000 to 0.008 on the inner cells, up to 0.033 on the training
+    sample's smaller groups. At the donor level, log RNA depth explains 9% to 16% in endothelial cells, 8% to 19% in
+    NK cells and 8% to 16% in T cells, against 2% to 8% by chance; it is about chance in fibroblasts (2% to 5%,
+    against 3%) and a little above it in myeloid cells (4% to 7%, against 2%), as on λ = 0.1.
+
+  So with the per sample term the picture is the one λ = 0.1 gave: most of the donor separation in z is already in
+  the RNA alone, part of it RNA depth, and a new donor's protein still pulls z away from its RNA prediction, most in
+  the same four donors.

@@ -19,7 +19,8 @@ sample effect the model itself has. Prints:
   - per inner donor, the norm of its cells' mean m_q - m_p (and the null's), and the same difference read through the
     decoder: the mean over its cells of log x(m_q) / x(m_p) over the proteins its cell's type expresses (the inner checks'
     flags); across the inner donors of the folds run, their Spearman correlations with the donor's mean PIT shift on
-    expressed proteins and its median log l_c (--donors, phase1/calibration_probe.py's per donor table).
+    expressed proteins and its median log l_c (--donors, phase1/calibration_probe.py's per donor table, or
+    phase1/inner_checks.py's donors_inner.csv, which has the mean PIT shift and no log l_c).
 Beside the donor shares of m_p: the share of m_p's variance that a line in the cell's log RNA depth (its counts on the
 panel, which the RNA network reads without library size normalization) explains, over cells and over donors' means (each
 donor's median depth), with a random line's expected share over the donors. With --figures: for each cell type (--types,
@@ -32,7 +33,8 @@ folds (--view-fold, else the first), per cell type the UMAP once per training do
 type in the sample and the UMAP colored by log RNA depth and by log l_c, and for all cells the UMAP colored by cell type,
 log RNA depth and log l_c and once per donor, inner and training (the inner donors' cells drawn at the training sample's
 rate); and for every fold run, each dimension's share of its variance within cell type that lies between the inner donors
-(m_p, m_q and the null, pooled over types), above each inner donor's mean m_q - m_p along it, measured and null.
+(m_p, m_q and the null, pooled over types), above each inner donor's mean m_q - m_p along it, measured and null. The
+figures' titles name the model as --name gives it (the run by default).
 """
 import argparse
 import os
@@ -165,7 +167,7 @@ def figures(rows, types, highlight, out, cache):
         hs = [handles[dn][0] for dn in order] + [plt.Line2D([], [], marker="o", ls="", color="#BDBDBD", markersize=4)]
         ls = [handles[dn][1] for dn in order] + ["the fold's other inner donors and a sample of its training cells"]
         fig.legend(hs, ls, loc="upper center", ncol=3, frameon=False, fontsize=9.5, markerscale=1.6, bbox_to_anchor=(0.5, 0.965))
-        fig.suptitle(f"{cells(t)}: the latent z from RNA alone and from RNA and protein (lambda 0.1 model), each highlighted "
+        fig.suptitle(f"{cells(t)}: the latent z from RNA alone and from RNA and protein ({rows[0]['name']}), each highlighted "
                      f"donor in the fold where it is an inner donor", fontsize=12, x=0.01, ha="left", y=0.998)
         fig.tight_layout(rect=(0, 0, 1, 0.92))
         path = os.path.join(out, f"z_donors_{slug(t)}.png")
@@ -272,7 +274,7 @@ def donor_views(rows, types, shift, highlight, out, cache):
                                     title=f"fold {row['fold']} inner donors", title_fontsize=10, alignment="left")
             for text, dn in zip(leg.get_texts(), order):
                 text.set_fontweight("bold" if dn in highlight else "normal")
-        lines = [f"{cells(t)}: the latent z from RNA alone and from RNA and protein (λ = 0.1 model), each fold's inner "
+        lines = [f"{cells(t)}: the latent z from RNA alone and from RNA and protein ({rows[0]['name']}), each fold's inner "
                  f"donors in their own colors over a sample of its training cells in gray",
                  "Inner donors in order of their mean PIT shift on expressed proteins (the donor's median PIT minus "
                  "0.5; positive: counts above the model's prediction); * the four largest shifts, either sign"]
@@ -310,7 +312,7 @@ def train_multiples(row, types, out, cache, min_cells, per_row=6):
                 if j == 0:
                     ax.set_title(f"{dn}, {int(count[dn])} cells", loc="left", fontsize=8, color=INK, pad=2)
         top = header(fig, [f"{cells(t)}, fold {row['fold']}: each training donor's cells in color over the fold's other "
-                           f"{cells(t, False)} in gray, on the UMAP of z (λ = 0.1 model)",
+                           f"{cells(t, False)} in gray, on the UMAP of z ({row['name']})",
                            f"In each pair, left the prior mean (RNA alone), right the encoder mean (RNA and protein); training "
                            f"donors with at least {min_cells} of these cells in the fold's sample of {row['train_n']:,} training cells"],
                      room=0.15)
@@ -373,7 +375,7 @@ def all_donor_multiples(row, shift, highlight, out, cache, min_cells, per_row=8)
                 ax.set_title(title, loc="left", fontsize=8, color=INK, pad=2,
                              fontweight="bold" if dn in order and dn in highlight else "normal")
     top = header(fig, [f"All cells, fold {row['fold']}: each donor's cells in color over the fold's other cells in gray, on "
-                       f"the UMAP of z with every cell type embedded together (λ = 0.1 model)",
+                       f"the UMAP of z with every cell type embedded together ({row['name']})",
                        f"In each pair, left the prior mean (RNA alone), right the encoder mean (RNA and protein). First row: "
                        f"the cell types, then the fold's {len(order)} inner donors in order of their mean PIT shift (* the four "
                        f"largest shifts).",
@@ -420,7 +422,7 @@ def depth_views(row, types, out, cache):
                 ax.set_title(f"{t}, {name}: {short}", fontsize=10.5, loc="left", color=INK)
             log_colorbar(fig, sc, fig.add_subplot(gs[r, 4 * b + 2]), lo, hi, ticks, label)
     top = header(fig, [f"Fold {row['fold']}: the UMAP of z for each cell type, embedded on its own (the fold's inner donors and "
-                       f"its training sample, λ = 0.1 model), colored by RNA depth and by the depth factor ℓ",
+                       f"its training sample, {row['name']}), colored by RNA depth and by the depth factor ℓ",
                        "RNA depth: the cell's counts on the panel genes, which the RNA network reads without library size "
                        "normalization; ℓ: the cell's antibody depth factor; colors from the 1st to the 99th percentile"], room=0.3)
     fig.subplots_adjust(left=0.01, right=0.97, top=top, bottom=0.01)
@@ -464,7 +466,7 @@ def all_cells_view(row, out, cache):
             frame(ax, um)
             ax.set_title(f"{name}: {short}", fontsize=10.5, loc="left", color=INK)
         log_colorbar(fig, sc, fig.add_subplot(gs[r, 2]), lo, hi, ticks, label)
-    top = header(fig, [f"All cells, fold {row['fold']}: the UMAP of z with every cell type embedded together (λ = 0.1 model)",
+    top = header(fig, [f"All cells, fold {row['fold']}: the UMAP of z with every cell type embedded together ({row['name']})",
                        "The fold's inner donors and its training sample, colored by cell type, by RNA depth and by the depth "
                        "factor ℓ; each type's name sits on its cells' center",
                        "RNA depth: the cell's counts on the panel genes, which the RNA network reads without library size "
@@ -575,7 +577,7 @@ def dimension_views(rows, shift, highlight, out, min_cells):
         ax2.set_xlabel("z dimension of this fold's model, in order of the encoder mean's donor share", color=INK)
         cb = fig.colorbar(im, cax=fig.add_subplot(gs[1:, 1]), extend="both")
         cb.set_label("mean shift along the dimension (z units)", color=INK)
-        top = header(fig, [f"Fold {k}: each dimension of z among the fold's {len(order)} inner donors (λ = 0.1 model)",
+        top = header(fig, [f"Fold {k}: each dimension of z among the fold's {len(order)} inner donors ({row['name']})",
                            "Top: the share of each dimension's variance within cell type that lies between the inner donors "
                            f"(cells of donors with at least {min_cells} of the type, pooled over types)",
                            "Bottom: donors in order of their mean PIT shift on expressed proteins (median PIT minus 0.5); "
@@ -592,12 +594,14 @@ def main():
     ap.add_argument("--folds", type=int, nargs="+", default=[0])
     ap.add_argument("--train-cells", type=int, default=30000, help="seeded sample of the fold's training cells")
     ap.add_argument("--min-cells", type=int, default=20)
-    ap.add_argument("--donors", default="", help="phase1/calibration_probe.py's donors.csv (mean_shift, median_log_ell)")
+    ap.add_argument("--donors", default="", help="phase1/calibration_probe.py's donors.csv (mean_shift, median_log_ell) "
+                                                 "or phase1/inner_checks.py's donors_inner.csv (mean_shift)")
     ap.add_argument("--highlight", nargs="*", default=["300-0221", "301-1468", "300-2660", "300-0469"])
     ap.add_argument("--figures", action="store_true")
     ap.add_argument("--views", action="store_true", help="the inner donor, training donor, depth and dimension views")
     ap.add_argument("--view-fold", type=int, default=None, help="the fold of the training donor and depth views")
     ap.add_argument("--types", nargs="*", default=None, help="the cell types of the per type figures (default: every type)")
+    ap.add_argument("--name", default="", help="the model's name in the figures' titles (default: the run)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     import torch
@@ -667,7 +671,8 @@ def main():
         flagged = [d_ for d_ in args.highlight if d_ in set(donor_all[groups["inner validation cells"]])]
         if args.figures or args.views:
             both = np.concatenate([groups["inner validation cells"], groups["training cells (sample)"]])
-            rows.append({"fold": k, "inner_flagged": flagged, "ct": ct_all[both], "donor": donor_all[both],
+            rows.append({"fold": k, "name": args.name or args.run, "inner_flagged": flagged, "ct": ct_all[both],
+                         "donor": donor_all[both],
                          "inner": np.arange(len(both)) < len(groups["inner validation cells"]), "train_n": len(tr_idx),
                          "train_total": int(tr.sum()), "inner_donors": sorted(set(donor_all[groups["inner validation cells"]])),
                          "log_depth": log_depth[both], "log_ell": np.log(data.ell[both]).astype(np.float64),
@@ -699,12 +704,12 @@ def main():
         from scipy.stats import spearmanr
         dd = pd.read_csv(args.donors, index_col=0)
         g = pdn.groupby("donor")[["norm_mean_mq_minus_mp", "norm_null", "decoded_log_ratio_expressed"]].mean().join(
-            dd[["mean_shift", "median_log_ell"]], how="inner")
+            dd[[c for c in ("mean_shift", "median_log_ell") if c in dd]], how="inner")     # donors_inner.csv: no log l
         print(f"\nper inner donor ({len(g)} donors, folds {args.folds}): Spearman correlations")
         for col in ("norm_mean_mq_minus_mp", "decoded_log_ratio_expressed"):
             print(f"  {col}: with the mean PIT shift {spearmanr(g[col], g.mean_shift).statistic:.3f}, "
-                  f"with |mean shift| {spearmanr(g[col], g.mean_shift.abs()).statistic:.3f}, "
-                  f"with median log l {spearmanr(g[col], g.median_log_ell).statistic:.3f}")
+                  f"with |mean shift| {spearmanr(g[col], g.mean_shift.abs()).statistic:.3f}"
+                  + (f", with median log l {spearmanr(g[col], g.median_log_ell).statistic:.3f}" if "median_log_ell" in g else ""))
         print(f"  norm of the mean m_q - m_p against the null's: median {g.norm_mean_mq_minus_mp.median():.3f} against "
               f"{g.norm_null.median():.3f}")
         show = [d for d in args.highlight if d in g.index]
