@@ -144,7 +144,7 @@ entry that only widens every range, so it was changed before anything was record
   - `--min-cells` other than 20;
   - an `--out` that already holds `heldout_summary.json`, since the stage runs once;
   - a calibration whose `summary.json` shows anything but a full cuda contest of this run at the default settings
-    (device, folds, `max_cells`, `min_cells`, B, the τ grid, `width_cells`).
+    (device, folds, `max_cells`, `min_cells`, B, the τ grid, `width_cells`, seed).
 
   Without these, a run on the Mac or on a subsample would look at held out coverage.
 - **Pass line (proposed):** items 1 to 4 as above, on the 43 donors' cells. The expressed pairs are one set for both

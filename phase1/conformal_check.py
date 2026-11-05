@@ -95,7 +95,7 @@ LIMITS = {"expressed_below_85": 10, "expressed_above_95": 5, "unexpressed_outsid
 MIN_CELLS = 20                                    # cells of a type for a donor to calibrate, as the donor checks
 MIN_DONORS = 20                                   # calibration donors repeated subsampling needs per 5% tail
 CONTEST_DEFAULTS = {"folds": [0, 1, 2, 3, 4], "max_cells": 0, "min_cells": MIN_CELLS, "B": 100,
-                    "tau_grid": list(TAU_GRID), "width_cells": 20}  # a full contest, as its summary.json records it
+                    "tau_grid": list(TAU_GRID), "width_cells": 20, "seed": 0}  # a full contest, as summary.json has it
 STORED = [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"), ("in90", "cvae_in90"),
           ("width90", "cvae_width90"), ("crps", "cvae_crps")]
 TOP = 1 - 1e-12                                   # a cutoff at or above this leaves the upper side open
@@ -613,7 +613,7 @@ def contest(args, ctx):
     cal.to_csv(os.path.join(args.out, "calibration.csv"), index=False)
     summary = {"run": args.run, "stage": "contest", "folds": args.folds, "device": str(ctx["dev"]),
                "max_cells": args.max_cells, "B": args.B, "tau_grid": list(args.tau_grid), "width_cells": args.width_cells,
-               "min_cells": args.min_cells, "reproduction": {str(k): v for k, v in check.items()},
+               "min_cells": args.min_cells, "seed": args.seed, "reproduction": {str(k): v for k, v in check.items()},
                "exact_vs_stored_pit": exact_vs_stored, "plain_by_measure": plain_measures,
                "ra_inner_donors": len(donors), "ra_inner_entries": int(ra.sum()), "expressed_pairs": int(E.sum()),
                "calibration_donors_per_type": counts,
@@ -747,7 +747,7 @@ def main():
     ap.add_argument("--tau-grid", type=float, nargs="+", default=list(TAU_GRID))
     ap.add_argument("--width-cells", type=int, default=CONTEST_DEFAULTS["width_cells"],
                     help="RA inner cells per cell type and fold for range widths")
-    ap.add_argument("--seed", type=int, default=0, help="subsampling draws and the width cells")
+    ap.add_argument("--seed", type=int, default=CONTEST_DEFAULTS["seed"], help="subsampling draws and the width cells")
     ap.add_argument("--min-cells", type=int, default=MIN_CELLS,
                     help="cells of a type for a donor to calibrate: the rule is 20, as the donor checks; lower only to "
                          "debug on a few cells")

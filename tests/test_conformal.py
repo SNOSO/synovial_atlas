@@ -274,7 +274,7 @@ def test_full_contest_takes_a_full_cuda_contest():
 
 @pytest.mark.parametrize("changes", [{"run": "other"}, {"stage": "heldout"}, {"device": "mps"}, {"device": "cpu"},
                                      {"folds": [0]}, {"max_cells": 300}, {"min_cells": 1}, {"B": 50}, {"B": None},
-                                     {"tau_grid": [1.0, 2.0]}, {"width_cells": 0}],
+                                     {"tau_grid": [1.0, 2.0]}, {"width_cells": 0}, {"seed": 1}],
                          ids=lambda c: "{}={}".format(*next(iter(c.items()))))
 def test_full_contest_refuses(changes):
     (key, value), = changes.items()
