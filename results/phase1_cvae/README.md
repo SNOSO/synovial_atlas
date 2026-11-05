@@ -900,3 +900,14 @@ On Alpine the scripts write into this folder of the code checkout
   "most pairs" is not met; the PIT is close to flat in each type (distance from flat 0.039 to 0.052, outer bins
   17.5% to 20.3% against 20%); by randomized PIT, as information, 264 inside, none above and 12 below. The
   calibration doesn't change goal 3, which scores the model's own ranges.
+- 2026-11-05, stage A's decision, the user's (the project lead left it to the user that day): stage A goes ahead
+  with d 24 centered (`cvae_fixbg_combc_d24_w256_own0.1`), with new donors' ranges from the conformal calibration
+  (the entries above). Item 1 of its own pass line stays failed as recorded (14 of 78, the entry of 2026-10-31), and
+  the pass line is not changed. A fix replaces d 24 centered only if that fix, recorded in advance, passes the
+  combined term's full pass line on the validation donors, item 1 included, with no parameter of the fix, such as τ,
+  fitted or chosen on the validation donors (early stopping and the choice of d and λ on them, as in every run, are
+  allowed); the held runs are then redone on it.
+  Recorded in the main README's stage A section, "Decision (2026-11-05)", with the
+  reason, what the two extra seeds report (accuracy only; the reported ranges stay the recorded run's calibrated
+  ones) and the held commands as they would run: the seeds, then, once the checks of `inner_e500` are in, the stress
+  test and the scores against totalVI. Nothing is submitted yet.

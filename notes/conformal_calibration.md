@@ -11,7 +11,7 @@ Both runs are in the results README's entries of 2026-11-05, and the result foll
 pieces are tested on made up data (`tests/test_conformal.py`). The full laptop contest (Mac debugging) ran on the
 code as committed in dcb9f55; its results, read after the rules were committed, are in "The laptop contest" below.
 The Xenium ranges are still to be decided (decision 3 below). The term, its pass line and the d and λ rule are
-unchanged until the user decides.
+unchanged, and stage A goes ahead with d 24 centered (the user's decision of 2026-11-05, under the decisions below).
 
 ## Why
 
@@ -272,6 +272,10 @@ The project lead left these decisions to the user on 2026-11-04.
 Items 1 and 2 are recorded in the README on 2026-11-05, in its section "Conformal calibration: recorded": CDF
 pooling, the contest's pick, tested once on the held out donors by the pass line above. That check passed the same
 day (job 35268342). Item 3 is open.
+
+On 2026-11-05 the project lead also left stage A's own decision to the user, who decided that stage A goes ahead
+with d 24 centered and these calibrated ranges, its item 1 staying failed as recorded (the README's stage A section,
+"Decision (2026-11-05)").
 
 ## Code
 
