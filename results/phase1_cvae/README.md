@@ -869,3 +869,34 @@ On Alpine the scripts write into this folder of the code checkout
   So with the per sample term the picture is the one λ = 0.1 gave: most of the donor separation in z is already in
   the RNA alone, part of it RNA depth, and a new donor's protein still pulls z away from its RNA prediction, most in
   the same four donors.
+- 2026-11-05, the conformal held out check (`logs/synatlas_p1_conformal_35268342.out`, its `.err` empty; from
+  2d74c82's code pack with `--recorded 2d74c82`; `conformal_cvae_fixbg_combc_d24_w256_own0.1/heldout.csv` and
+  `heldout_summary.json`, and goal 3 as written in `goal3_cvae_fixbg_combc_d24_w256_own0.1/`). Run once, on cuda at
+  the contest's settings, after the guard found the record in 2d74c82 and both contest files' SHA256 as it lists
+  them (`heldout_summary.json` repeats both). Each fold's held out cells, predicted again, matched every stored
+  output exactly (270,422 cells, 87,075,884 entries; 708 s). The expressed pairs are one set from all 70 held out
+  donors' measured CLR, as `goal3_report.py` defines it: 83 expressed and 193 unexpressed. The pass line is scored on
+  the 43 held out donors that are not RA inner donors in any fold (166,591 cells); those with at least 20 cells per
+  type: B cell 37, endothelial 40, fibroblast 39, myeloid 43, NK 33 and T cell 43 (of all 70: 60, 63, 65, 69, 53 and
+  69).
+
+  | Reading | Expressed below 85% | Above 95% | Unexpressed outside | Folds | Items 1 to 4 | Donors' coverage, lowest and median |
+  |---|---|---|---|---|---|---|
+  | pass line: the 43 donors, CDF pooling | 1 | 0 | 3 | 0.891 to 0.914 | hold | 0.774, 0.902 |
+  | the 43 donors, plain | 12 | 0 | 15 | 0.902 to 0.922 | fail | 0.745, 0.889 |
+  | all 70, CDF pooling | 0 | 0 | 0 | 0.894 to 0.908 | hold | 0.761, 0.905 |
+  | all 70, plain | 11 | 0 | 2 | 0.903 to 0.913 | fail | 0.703, 0.887 |
+
+  The pass line holds. Its one expressed pair below 85% is NK CD45(2D1) (0.825), and its three unexpressed pairs
+  outside are all just over 95%: fibroblast CD141 (0.951), T cell CD163 (0.951) and fibroblast CD163 (0.954).
+  Plain's 12 on the 43 run from 0.763 (endothelial CD144) to 0.8498 (endothelial CD141), and its 15 unexpressed
+  pairs outside are all above 95% (0.9501 to 0.9594); on all 70, plain's 11 run from 0.752 (endothelial CD144) to
+  0.844 (myeloid CD45(2D1)), and its 2 unexpressed pairs outside are NK CD144 (0.953) and T cell CD64 (0.954). The
+  lowest donors over their expressed pairs: on the 43, 300-0310 (0.774) and 300-1881 (0.799) under CDF pooling, and
+  300-1881 (0.745) and 300-0310 (0.754) under plain; on all 70, 300-0221, a calibrating donor, under both (0.761 and
+  0.703). Donors below 0.80: on the 43, 2 under CDF pooling and 3 under plain; on all 70, 4 and 6. Goal 3 as
+  written, on all 70 donors and the model's own ranges by interval: overall coverage 0.933 (0.929 to 0.937 per
+  fold); 136 of 276 pairs inside 85% to 95%, 130 above (125 of them unexpressed) and 10 below (all expressed), so
+  "most pairs" is not met; the PIT is close to flat in each type (distance from flat 0.039 to 0.052, outer bins
+  17.5% to 20.3% against 20%); by randomized PIT, as information, 264 inside, none above and 12 below. The
+  calibration doesn't change goal 3, which scores the model's own ranges.

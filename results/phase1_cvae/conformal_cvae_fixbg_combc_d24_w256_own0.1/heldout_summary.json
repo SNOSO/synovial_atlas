@@ -1,0 +1,1065 @@
+{
+ "run": "cvae_fixbg_combc_d24_w256_own0.1",
+ "stage": "heldout",
+ "debug_inner": false,
+ "recorded": "2d74c82fbf2aa333f51c1e060c760c761ed114f9",
+ "calibration": "/projects/sreynoso@xsede.org/synovial_atlas/results/phase1_cvae/conformal_cvae_fixbg_combc_d24_w256_own0.1",
+ "calibration_sha256": {
+  "calibration.csv": "0338b8eb79914b343dc300b895bf94c679fd2d643273d2e79f1cafe03e18129e",
+  "summary.json": "14a0b69df440812624fccfe24b053727beb4506624067d5effe9b32cd9287347"
+ },
+ "pick": "pool",
+ "tau_factor": 2.0,
+ "folds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "expressed_pairs": 83,
+ "device": "cuda",
+ "max_cells": 0,
+ "min_cells": 20,
+ "reproduction": {
+  "0": {
+   "median": {
+    "entries": 1915992,
+    "identical": 1915992,
+    "max_abs_diff": 0.0
+   },
+   "q05": {
+    "entries": 1915992,
+    "identical": 1915992,
+    "max_abs_diff": 0.0
+   },
+   "q95": {
+    "entries": 1915992,
+    "identical": 1915992,
+    "max_abs_diff": 0.0
+   },
+   "pit": {
+    "entries": 1915992,
+    "identical": 1915992,
+    "max_abs_diff": 0.0
+   },
+   "in90": {
+    "entries": 1915992,
+    "identical": 1915992,
+    "max_abs_diff": 0.0
+   },
+   "width90": {
+    "entries": 1915992,
+    "identical": 1915992,
+    "max_abs_diff": 0.0
+   },
+   "crps": {
+    "entries": 1915992,
+    "identical": 1915992,
+    "max_abs_diff": 0.0
+   }
+  },
+  "1": {
+   "median": {
+    "entries": 2312420,
+    "identical": 2312420,
+    "max_abs_diff": 0.0
+   },
+   "q05": {
+    "entries": 2312420,
+    "identical": 2312420,
+    "max_abs_diff": 0.0
+   },
+   "q95": {
+    "entries": 2312420,
+    "identical": 2312420,
+    "max_abs_diff": 0.0
+   },
+   "pit": {
+    "entries": 2312420,
+    "identical": 2312420,
+    "max_abs_diff": 0.0
+   },
+   "in90": {
+    "entries": 2312420,
+    "identical": 2312420,
+    "max_abs_diff": 0.0
+   },
+   "width90": {
+    "entries": 2312420,
+    "identical": 2312420,
+    "max_abs_diff": 0.0
+   },
+   "crps": {
+    "entries": 2312420,
+    "identical": 2312420,
+    "max_abs_diff": 0.0
+   }
+  },
+  "2": {
+   "median": {
+    "entries": 2730974,
+    "identical": 2730974,
+    "max_abs_diff": 0.0
+   },
+   "q05": {
+    "entries": 2730974,
+    "identical": 2730974,
+    "max_abs_diff": 0.0
+   },
+   "q95": {
+    "entries": 2730974,
+    "identical": 2730974,
+    "max_abs_diff": 0.0
+   },
+   "pit": {
+    "entries": 2730974,
+    "identical": 2730974,
+    "max_abs_diff": 0.0
+   },
+   "in90": {
+    "entries": 2730974,
+    "identical": 2730974,
+    "max_abs_diff": 0.0
+   },
+   "width90": {
+    "entries": 2730974,
+    "identical": 2730974,
+    "max_abs_diff": 0.0
+   },
+   "crps": {
+    "entries": 2730974,
+    "identical": 2730974,
+    "max_abs_diff": 0.0
+   }
+  },
+  "3": {
+   "median": {
+    "entries": 2659950,
+    "identical": 2659950,
+    "max_abs_diff": 0.0
+   },
+   "q05": {
+    "entries": 2659950,
+    "identical": 2659950,
+    "max_abs_diff": 0.0
+   },
+   "q95": {
+    "entries": 2659950,
+    "identical": 2659950,
+    "max_abs_diff": 0.0
+   },
+   "pit": {
+    "entries": 2659950,
+    "identical": 2659950,
+    "max_abs_diff": 0.0
+   },
+   "in90": {
+    "entries": 2659950,
+    "identical": 2659950,
+    "max_abs_diff": 0.0
+   },
+   "width90": {
+    "entries": 2659950,
+    "identical": 2659950,
+    "max_abs_diff": 0.0
+   },
+   "crps": {
+    "entries": 2659950,
+    "identical": 2659950,
+    "max_abs_diff": 0.0
+   }
+  },
+  "4": {
+   "median": {
+    "entries": 2820076,
+    "identical": 2820076,
+    "max_abs_diff": 0.0
+   },
+   "q05": {
+    "entries": 2820076,
+    "identical": 2820076,
+    "max_abs_diff": 0.0
+   },
+   "q95": {
+    "entries": 2820076,
+    "identical": 2820076,
+    "max_abs_diff": 0.0
+   },
+   "pit": {
+    "entries": 2820076,
+    "identical": 2820076,
+    "max_abs_diff": 0.0
+   },
+   "in90": {
+    "entries": 2820076,
+    "identical": 2820076,
+    "max_abs_diff": 0.0
+   },
+   "width90": {
+    "entries": 2820076,
+    "identical": 2820076,
+    "max_abs_diff": 0.0
+   },
+   "crps": {
+    "entries": 2820076,
+    "identical": 2820076,
+    "max_abs_diff": 0.0
+   }
+  }
+ },
+ "calibrating_donors": [
+  "300-0143",
+  "300-0149",
+  "300-0151",
+  "300-0221",
+  "300-0309",
+  "300-0392",
+  "300-0408",
+  "300-0410",
+  "300-0413",
+  "300-0414",
+  "300-0416",
+  "300-0417",
+  "300-0464",
+  "300-0469",
+  "300-0489",
+  "300-0502",
+  "300-0504",
+  "300-0507",
+  "300-0529",
+  "300-1880",
+  "300-1930",
+  "300-1933",
+  "300-2601",
+  "300-2658",
+  "300-2660",
+  "300-2666",
+  "300-2669"
+ ],
+ "readings": {
+  "pass_line": {
+   "what": "items 1 to 4: the held out donors that are not RA inner donors in any fold",
+   "donors": 43,
+   "entries": 166591,
+   "expressed_pairs": 83,
+   "donors_with_min_cells_per_type": {
+    "B cell": 37,
+    "Endothelial": 40,
+    "Fibroblast": 39,
+    "Myeloid": 43,
+    "NK": 33,
+    "T cell": 43
+   },
+   "items": {
+    "pool": {
+     "expressed_pairs": 83,
+     "expressed_below_85": 1,
+     "expressed_above_95": 0,
+     "unexpressed_pairs": 193,
+     "unexpressed_outside": 3,
+     "fold_coverage": {
+      "0": 0.8941163536107846,
+      "1": 0.9106302551696486,
+      "2": 0.9058394111821284,
+      "3": 0.8912910922587487,
+      "4": 0.9137913828089781
+     },
+     "item1": true,
+     "item2": true,
+     "item3": true,
+     "item4": true,
+     "items_1_to_4": true
+    },
+    "plain": {
+     "expressed_pairs": 83,
+     "expressed_below_85": 12,
+     "expressed_above_95": 0,
+     "unexpressed_pairs": 193,
+     "unexpressed_outside": 15,
+     "fold_coverage": {
+      "0": 0.9025861996058964,
+      "1": 0.9174421325797042,
+      "2": 0.9149098385159973,
+      "3": 0.9023100375234522,
+      "4": 0.9220642165527795
+     },
+     "item1": false,
+     "item2": true,
+     "item3": false,
+     "item4": true,
+     "items_1_to_4": false
+    }
+   },
+   "donor_coverage_expressed": {
+    "pool": {
+     "donors": 43,
+     "min": 0.7735014952541932,
+     "p10": 0.8433205997501839,
+     "median": 0.9018993292797592,
+     "share_below_0.80": 0.046511627906976744
+    },
+    "plain": {
+     "donors": 43,
+     "min": 0.7447337295824413,
+     "p10": 0.8121269673550935,
+     "median": 0.888969468416854,
+     "share_below_0.80": 0.06976744186046512
+    }
+   },
+   "per_donor": {
+    "300-0144": {
+     "calibrated": false,
+     "entries": 2520,
+     "coverage_expressed_pool": 0.911864797831228,
+     "coverage_expressed_plain": 0.900703697294803
+    },
+    "300-0145": {
+     "calibrated": false,
+     "entries": 576,
+     "coverage_expressed_pool": 0.8989325459913695,
+     "coverage_expressed_plain": 0.8801953213717919
+    },
+    "300-0150": {
+     "calibrated": false,
+     "entries": 3340,
+     "coverage_expressed_pool": 0.9018993292797592,
+     "coverage_expressed_plain": 0.8938130759104871
+    },
+    "300-0171": {
+     "calibrated": false,
+     "entries": 6709,
+     "coverage_expressed_pool": 0.929910911175796,
+     "coverage_expressed_plain": 0.9156390579518391
+    },
+    "300-0172": {
+     "calibrated": false,
+     "entries": 5046,
+     "coverage_expressed_pool": 0.9166778410995642,
+     "coverage_expressed_plain": 0.8977204156889038
+    },
+    "300-0173": {
+     "calibrated": false,
+     "entries": 9103,
+     "coverage_expressed_pool": 0.9285995953777046,
+     "coverage_expressed_plain": 0.9121918184000274
+    },
+    "300-0174": {
+     "calibrated": false,
+     "entries": 7827,
+     "coverage_expressed_pool": 0.9114393234330109,
+     "coverage_expressed_plain": 0.8912637073604985
+    },
+    "300-0175": {
+     "calibrated": false,
+     "entries": 7200,
+     "coverage_expressed_pool": 0.9015803385636353,
+     "coverage_expressed_plain": 0.8859081791425304
+    },
+    "300-0176": {
+     "calibrated": false,
+     "entries": 1299,
+     "coverage_expressed_pool": 0.8581078078478425,
+     "coverage_expressed_plain": 0.8475758787717194
+    },
+    "300-0183": {
+     "calibrated": false,
+     "entries": 3374,
+     "coverage_expressed_pool": 0.9132655748064669,
+     "coverage_expressed_plain": 0.9075780715150877
+    },
+    "300-0223": {
+     "calibrated": false,
+     "entries": 5655,
+     "coverage_expressed_pool": 0.9069450113709254,
+     "coverage_expressed_plain": 0.901020467665753
+    },
+    "300-0226": {
+     "calibrated": false,
+     "entries": 768,
+     "coverage_expressed_pool": 0.886390749747637,
+     "coverage_expressed_plain": 0.8509681563733138
+    },
+    "300-0228": {
+     "calibrated": false,
+     "entries": 2140,
+     "coverage_expressed_pool": 0.8983939980071508,
+     "coverage_expressed_plain": 0.8919758513568958
+    },
+    "300-0235": {
+     "calibrated": false,
+     "entries": 2644,
+     "coverage_expressed_pool": 0.9366144668158091,
+     "coverage_expressed_plain": 0.9344021874223216
+    },
+    "300-0251": {
+     "calibrated": false,
+     "entries": 1994,
+     "coverage_expressed_pool": 0.8931052912880812,
+     "coverage_expressed_plain": 0.866413053730311
+    },
+    "300-0302": {
+     "calibrated": false,
+     "entries": 4299,
+     "coverage_expressed_pool": 0.8075492555531246,
+     "coverage_expressed_plain": 0.8042214110521285
+    },
+    "300-0307": {
+     "calibrated": false,
+     "entries": 6932,
+     "coverage_expressed_pool": 0.866303204050012,
+     "coverage_expressed_plain": 0.8580010108458791
+    },
+    "300-0310": {
+     "calibrated": false,
+     "entries": 950,
+     "coverage_expressed_pool": 0.7735014952541932,
+     "coverage_expressed_plain": 0.7541282017943051
+    },
+    "300-0411": {
+     "calibrated": false,
+     "entries": 6711,
+     "coverage_expressed_pool": 0.9230421404387193,
+     "coverage_expressed_plain": 0.8930332072392002
+    },
+    "300-0415": {
+     "calibrated": false,
+     "entries": 9721,
+     "coverage_expressed_pool": 0.9063622658455222,
+     "coverage_expressed_plain": 0.8853444957659738
+    },
+    "300-0418": {
+     "calibrated": false,
+     "entries": 4645,
+     "coverage_expressed_pool": 0.9273095906802054,
+     "coverage_expressed_plain": 0.9240689345719841
+    },
+    "300-0453": {
+     "calibrated": false,
+     "entries": 999,
+     "coverage_expressed_pool": 0.8881650380021715,
+     "coverage_expressed_plain": 0.8831361792102406
+    },
+    "300-0460": {
+     "calibrated": false,
+     "entries": 2930,
+     "coverage_expressed_pool": 0.8744068403617155,
+     "coverage_expressed_plain": 0.8769809293580446
+    },
+    "300-0462": {
+     "calibrated": false,
+     "entries": 1109,
+     "coverage_expressed_pool": 0.8701525746980292,
+     "coverage_expressed_plain": 0.8424454333545243
+    },
+    "300-0488": {
+     "calibrated": false,
+     "entries": 6490,
+     "coverage_expressed_pool": 0.909559302704464,
+     "coverage_expressed_plain": 0.8864654610622352
+    },
+    "300-0491": {
+     "calibrated": false,
+     "entries": 4382,
+     "coverage_expressed_pool": 0.9370047603838725,
+     "coverage_expressed_plain": 0.9176590470106919
+    },
+    "300-0501": {
+     "calibrated": false,
+     "entries": 9031,
+     "coverage_expressed_pool": 0.8874520471507289,
+     "coverage_expressed_plain": 0.8807281858129316
+    },
+    "300-0506": {
+     "calibrated": false,
+     "entries": 8244,
+     "coverage_expressed_pool": 0.9446784564585937,
+     "coverage_expressed_plain": 0.9261910475922508
+    },
+    "300-0531": {
+     "calibrated": false,
+     "entries": 2258,
+     "coverage_expressed_pool": 0.8073215181849397,
+     "coverage_expressed_plain": 0.759356593856475
+    },
+    "300-0532": {
+     "calibrated": false,
+     "entries": 957,
+     "coverage_expressed_pool": 0.9150905432595573,
+     "coverage_expressed_plain": 0.8919229663696464
+    },
+    "300-1879": {
+     "calibrated": false,
+     "entries": 6044,
+     "coverage_expressed_pool": 0.9188666918185749,
+     "coverage_expressed_plain": 0.9059471993963542
+    },
+    "300-1881": {
+     "calibrated": false,
+     "entries": 3971,
+     "coverage_expressed_pool": 0.7988262243049421,
+     "coverage_expressed_plain": 0.7447337295824413
+    },
+    "300-1883": {
+     "calibrated": false,
+     "entries": 7971,
+     "coverage_expressed_pool": 0.9162702697878644,
+     "coverage_expressed_plain": 0.9038473552221756
+    },
+    "300-1929": {
+     "calibrated": false,
+     "entries": 607,
+     "coverage_expressed_pool": 0.889202172096909,
+     "coverage_expressed_plain": 0.8643483709273183
+    },
+    "300-1934": {
+     "calibrated": false,
+     "entries": 1284,
+     "coverage_expressed_pool": 0.8482258606616412,
+     "coverage_expressed_plain": 0.8489940942046382
+    },
+    "300-2600": {
+     "calibrated": false,
+     "entries": 2348,
+     "coverage_expressed_pool": 0.9247434753513273,
+     "coverage_expressed_plain": 0.9020466205665849
+    },
+    "300-2651": {
+     "calibrated": false,
+     "entries": 318,
+     "coverage_expressed_pool": 0.8420942845223196,
+     "coverage_expressed_plain": 0.8045473508552358
+    },
+    "300-2657": {
+     "calibrated": false,
+     "entries": 322,
+     "coverage_expressed_pool": 0.9250880771370295,
+     "coverage_expressed_plain": 0.9208232894492862
+    },
+    "300-2662": {
+     "calibrated": false,
+     "entries": 874,
+     "coverage_expressed_pool": 0.9005729204438321,
+     "coverage_expressed_plain": 0.888969468416854
+    },
+    "300-2663": {
+     "calibrated": false,
+     "entries": 2588,
+     "coverage_expressed_pool": 0.8542944422079614,
+     "coverage_expressed_plain": 0.8573255345852376
+    },
+    "300-2665": {
+     "calibrated": false,
+     "entries": 6339,
+     "coverage_expressed_pool": 0.8994079957122323,
+     "coverage_expressed_plain": 0.8775671790873877
+    },
+    "300-2668": {
+     "calibrated": false,
+     "entries": 3325,
+     "coverage_expressed_pool": 0.9328536658268927,
+     "coverage_expressed_plain": 0.9458132285750886
+    },
+    "300-2671": {
+     "calibrated": false,
+     "entries": 747,
+     "coverage_expressed_pool": 0.92006237006237,
+     "coverage_expressed_plain": 0.9053014553014553
+    }
+   }
+  },
+  "all": {
+   "what": "information: all the held out donors, the calibrating ones marked",
+   "donors": 70,
+   "entries": 270422,
+   "expressed_pairs": 83,
+   "donors_with_min_cells_per_type": {
+    "B cell": 60,
+    "Endothelial": 63,
+    "Fibroblast": 65,
+    "Myeloid": 69,
+    "NK": 53,
+    "T cell": 69
+   },
+   "items": {
+    "pool": {
+     "expressed_pairs": 83,
+     "expressed_below_85": 0,
+     "expressed_above_95": 0,
+     "unexpressed_pairs": 193,
+     "unexpressed_outside": 0,
+     "fold_coverage": {
+      "0": 0.8944437137524582,
+      "1": 0.9040870603091133,
+      "2": 0.9056940856998272,
+      "3": 0.8952574296509332,
+      "4": 0.9080723356391813
+     },
+     "item1": true,
+     "item2": true,
+     "item3": true,
+     "item4": true,
+     "items_1_to_4": true
+    },
+    "plain": {
+     "expressed_pairs": 83,
+     "expressed_below_85": 11,
+     "expressed_above_95": 0,
+     "unexpressed_pairs": 193,
+     "unexpressed_outside": 2,
+     "fold_coverage": {
+      "0": 0.9030309103587071,
+      "1": 0.910847077952967,
+      "2": 0.9111452544037402,
+      "3": 0.905827177202579,
+      "4": 0.9133229033543777
+     },
+     "item1": false,
+     "item2": true,
+     "item3": true,
+     "item4": true,
+     "items_1_to_4": false
+    }
+   },
+   "donor_coverage_expressed": {
+    "pool": {
+     "donors": 70,
+     "min": 0.7611037611037611,
+     "p10": 0.8417509522190935,
+     "median": 0.9050310350371187,
+     "share_below_0.80": 0.05714285714285714
+    },
+    "plain": {
+     "donors": 70,
+     "min": 0.7034587034587034,
+     "p10": 0.804514756874925,
+     "median": 0.8868599293789727,
+     "share_below_0.80": 0.08571428571428572
+    }
+   },
+   "per_donor": {
+    "300-0143": {
+     "calibrated": true,
+     "entries": 3545,
+     "coverage_expressed_pool": 0.8966238809189947,
+     "coverage_expressed_plain": 0.8786538668967749
+    },
+    "300-0144": {
+     "calibrated": false,
+     "entries": 2520,
+     "coverage_expressed_pool": 0.911864797831228,
+     "coverage_expressed_plain": 0.900703697294803
+    },
+    "300-0145": {
+     "calibrated": false,
+     "entries": 576,
+     "coverage_expressed_pool": 0.8989325459913695,
+     "coverage_expressed_plain": 0.8801953213717919
+    },
+    "300-0149": {
+     "calibrated": true,
+     "entries": 2080,
+     "coverage_expressed_pool": 0.9018765219882539,
+     "coverage_expressed_plain": 0.9029078928520269
+    },
+    "300-0150": {
+     "calibrated": false,
+     "entries": 3340,
+     "coverage_expressed_pool": 0.9018993292797592,
+     "coverage_expressed_plain": 0.8938130759104871
+    },
+    "300-0151": {
+     "calibrated": true,
+     "entries": 986,
+     "coverage_expressed_pool": 0.9267935578330894,
+     "coverage_expressed_plain": 0.9145174006081765
+    },
+    "300-0171": {
+     "calibrated": false,
+     "entries": 6709,
+     "coverage_expressed_pool": 0.929910911175796,
+     "coverage_expressed_plain": 0.9156390579518391
+    },
+    "300-0172": {
+     "calibrated": false,
+     "entries": 5046,
+     "coverage_expressed_pool": 0.9166778410995642,
+     "coverage_expressed_plain": 0.8977204156889038
+    },
+    "300-0173": {
+     "calibrated": false,
+     "entries": 9103,
+     "coverage_expressed_pool": 0.9285995953777046,
+     "coverage_expressed_plain": 0.9121918184000274
+    },
+    "300-0174": {
+     "calibrated": false,
+     "entries": 7827,
+     "coverage_expressed_pool": 0.9114393234330109,
+     "coverage_expressed_plain": 0.8912637073604985
+    },
+    "300-0175": {
+     "calibrated": false,
+     "entries": 7200,
+     "coverage_expressed_pool": 0.9015803385636353,
+     "coverage_expressed_plain": 0.8859081791425304
+    },
+    "300-0176": {
+     "calibrated": false,
+     "entries": 1299,
+     "coverage_expressed_pool": 0.8581078078478425,
+     "coverage_expressed_plain": 0.8475758787717194
+    },
+    "300-0183": {
+     "calibrated": false,
+     "entries": 3374,
+     "coverage_expressed_pool": 0.9132655748064669,
+     "coverage_expressed_plain": 0.9075780715150877
+    },
+    "300-0221": {
+     "calibrated": true,
+     "entries": 357,
+     "coverage_expressed_pool": 0.7611037611037611,
+     "coverage_expressed_plain": 0.7034587034587034
+    },
+    "300-0223": {
+     "calibrated": false,
+     "entries": 5655,
+     "coverage_expressed_pool": 0.9069450113709254,
+     "coverage_expressed_plain": 0.901020467665753
+    },
+    "300-0226": {
+     "calibrated": false,
+     "entries": 768,
+     "coverage_expressed_pool": 0.886390749747637,
+     "coverage_expressed_plain": 0.8509681563733138
+    },
+    "300-0228": {
+     "calibrated": false,
+     "entries": 2140,
+     "coverage_expressed_pool": 0.8983939980071508,
+     "coverage_expressed_plain": 0.8919758513568958
+    },
+    "300-0235": {
+     "calibrated": false,
+     "entries": 2644,
+     "coverage_expressed_pool": 0.9366144668158091,
+     "coverage_expressed_plain": 0.9344021874223216
+    },
+    "300-0251": {
+     "calibrated": false,
+     "entries": 1994,
+     "coverage_expressed_pool": 0.8931052912880812,
+     "coverage_expressed_plain": 0.866413053730311
+    },
+    "300-0302": {
+     "calibrated": false,
+     "entries": 4299,
+     "coverage_expressed_pool": 0.8075492555531246,
+     "coverage_expressed_plain": 0.8042214110521285
+    },
+    "300-0307": {
+     "calibrated": false,
+     "entries": 6932,
+     "coverage_expressed_pool": 0.866303204050012,
+     "coverage_expressed_plain": 0.8580010108458791
+    },
+    "300-0309": {
+     "calibrated": true,
+     "entries": 2184,
+     "coverage_expressed_pool": 0.8808564231738035,
+     "coverage_expressed_plain": 0.8507556675062973
+    },
+    "300-0310": {
+     "calibrated": false,
+     "entries": 950,
+     "coverage_expressed_pool": 0.7735014952541932,
+     "coverage_expressed_plain": 0.7541282017943051
+    },
+    "300-0392": {
+     "calibrated": true,
+     "entries": 5648,
+     "coverage_expressed_pool": 0.8794017576974404,
+     "coverage_expressed_plain": 0.8485158156701973
+    },
+    "300-0408": {
+     "calibrated": true,
+     "entries": 924,
+     "coverage_expressed_pool": 0.9234511375017885,
+     "coverage_expressed_plain": 0.900629560738303
+    },
+    "300-0410": {
+     "calibrated": true,
+     "entries": 8341,
+     "coverage_expressed_pool": 0.9052285306506075,
+     "coverage_expressed_plain": 0.8794949002680406
+    },
+    "300-0411": {
+     "calibrated": false,
+     "entries": 6711,
+     "coverage_expressed_pool": 0.9230421404387193,
+     "coverage_expressed_plain": 0.8930332072392002
+    },
+    "300-0413": {
+     "calibrated": true,
+     "entries": 1351,
+     "coverage_expressed_pool": 0.9106059047423105,
+     "coverage_expressed_plain": 0.8872543976957104
+    },
+    "300-0414": {
+     "calibrated": true,
+     "entries": 8040,
+     "coverage_expressed_pool": 0.9087773301344438,
+     "coverage_expressed_plain": 0.9033543071839211
+    },
+    "300-0415": {
+     "calibrated": false,
+     "entries": 9721,
+     "coverage_expressed_pool": 0.9063622658455222,
+     "coverage_expressed_plain": 0.8853444957659738
+    },
+    "300-0416": {
+     "calibrated": true,
+     "entries": 9638,
+     "coverage_expressed_pool": 0.9048335394236298,
+     "coverage_expressed_plain": 0.8633109390629061
+    },
+    "300-0417": {
+     "calibrated": true,
+     "entries": 2725,
+     "coverage_expressed_pool": 0.946836488513117,
+     "coverage_expressed_plain": 0.9391206068377926
+    },
+    "300-0418": {
+     "calibrated": false,
+     "entries": 4645,
+     "coverage_expressed_pool": 0.9273095906802054,
+     "coverage_expressed_plain": 0.9240689345719841
+    },
+    "300-0453": {
+     "calibrated": false,
+     "entries": 999,
+     "coverage_expressed_pool": 0.8881650380021715,
+     "coverage_expressed_plain": 0.8831361792102406
+    },
+    "300-0460": {
+     "calibrated": false,
+     "entries": 2930,
+     "coverage_expressed_pool": 0.8744068403617155,
+     "coverage_expressed_plain": 0.8769809293580446
+    },
+    "300-0462": {
+     "calibrated": false,
+     "entries": 1109,
+     "coverage_expressed_pool": 0.8701525746980292,
+     "coverage_expressed_plain": 0.8424454333545243
+    },
+    "300-0464": {
+     "calibrated": true,
+     "entries": 4623,
+     "coverage_expressed_pool": 0.9140772661979285,
+     "coverage_expressed_plain": 0.8841007031072806
+    },
+    "300-0469": {
+     "calibrated": true,
+     "entries": 266,
+     "coverage_expressed_pool": 0.8386609614900579,
+     "coverage_expressed_plain": 0.8064434935816763
+    },
+    "300-0488": {
+     "calibrated": false,
+     "entries": 6490,
+     "coverage_expressed_pool": 0.909559302704464,
+     "coverage_expressed_plain": 0.8864654610622352
+    },
+    "300-0489": {
+     "calibrated": true,
+     "entries": 4784,
+     "coverage_expressed_pool": 0.8994517530589274,
+     "coverage_expressed_plain": 0.8700545826424776
+    },
+    "300-0491": {
+     "calibrated": false,
+     "entries": 4382,
+     "coverage_expressed_pool": 0.9370047603838725,
+     "coverage_expressed_plain": 0.9176590470106919
+    },
+    "300-0501": {
+     "calibrated": false,
+     "entries": 9031,
+     "coverage_expressed_pool": 0.8874520471507289,
+     "coverage_expressed_plain": 0.8807281858129316
+    },
+    "300-0502": {
+     "calibrated": true,
+     "entries": 290,
+     "coverage_expressed_pool": 0.8443947303007706,
+     "coverage_expressed_plain": 0.7994034302759135
+    },
+    "300-0504": {
+     "calibrated": true,
+     "entries": 7944,
+     "coverage_expressed_pool": 0.9183374539347856,
+     "coverage_expressed_plain": 0.906218220833139
+    },
+    "300-0506": {
+     "calibrated": false,
+     "entries": 8244,
+     "coverage_expressed_pool": 0.9446784564585937,
+     "coverage_expressed_plain": 0.9261910475922508
+    },
+    "300-0507": {
+     "calibrated": true,
+     "entries": 4980,
+     "coverage_expressed_pool": 0.877541067761807,
+     "coverage_expressed_plain": 0.8303131416837782
+    },
+    "300-0529": {
+     "calibrated": true,
+     "entries": 449,
+     "coverage_expressed_pool": 0.9428702010968921,
+     "coverage_expressed_plain": 0.929006703229738
+    },
+    "300-0531": {
+     "calibrated": false,
+     "entries": 2258,
+     "coverage_expressed_pool": 0.8073215181849397,
+     "coverage_expressed_plain": 0.759356593856475
+    },
+    "300-0532": {
+     "calibrated": false,
+     "entries": 957,
+     "coverage_expressed_pool": 0.9150905432595573,
+     "coverage_expressed_plain": 0.8919229663696464
+    },
+    "300-1879": {
+     "calibrated": false,
+     "entries": 6044,
+     "coverage_expressed_pool": 0.9188666918185749,
+     "coverage_expressed_plain": 0.9059471993963542
+    },
+    "300-1880": {
+     "calibrated": true,
+     "entries": 2323,
+     "coverage_expressed_pool": 0.9287127034358047,
+     "coverage_expressed_plain": 0.9122117992766727
+    },
+    "300-1881": {
+     "calibrated": false,
+     "entries": 3971,
+     "coverage_expressed_pool": 0.7988262243049421,
+     "coverage_expressed_plain": 0.7447337295824413
+    },
+    "300-1883": {
+     "calibrated": false,
+     "entries": 7971,
+     "coverage_expressed_pool": 0.9162702697878644,
+     "coverage_expressed_plain": 0.9038473552221756
+    },
+    "300-1929": {
+     "calibrated": false,
+     "entries": 607,
+     "coverage_expressed_pool": 0.889202172096909,
+     "coverage_expressed_plain": 0.8643483709273183
+    },
+    "300-1930": {
+     "calibrated": true,
+     "entries": 10648,
+     "coverage_expressed_pool": 0.914428170077621,
+     "coverage_expressed_plain": 0.8942178494886345
+    },
+    "300-1933": {
+     "calibrated": true,
+     "entries": 7370,
+     "coverage_expressed_pool": 0.9294688775842347,
+     "coverage_expressed_plain": 0.9182623899113711
+    },
+    "300-1934": {
+     "calibrated": false,
+     "entries": 1284,
+     "coverage_expressed_pool": 0.8482258606616412,
+     "coverage_expressed_plain": 0.8489940942046382
+    },
+    "300-2600": {
+     "calibrated": false,
+     "entries": 2348,
+     "coverage_expressed_pool": 0.9247434753513273,
+     "coverage_expressed_plain": 0.9020466205665849
+    },
+    "300-2601": {
+     "calibrated": true,
+     "entries": 252,
+     "coverage_expressed_pool": 0.8492809734513275,
+     "coverage_expressed_plain": 0.8105641592920354
+    },
+    "300-2651": {
+     "calibrated": false,
+     "entries": 318,
+     "coverage_expressed_pool": 0.8420942845223196,
+     "coverage_expressed_plain": 0.8045473508552358
+    },
+    "300-2657": {
+     "calibrated": false,
+     "entries": 322,
+     "coverage_expressed_pool": 0.9250880771370295,
+     "coverage_expressed_plain": 0.9208232894492862
+    },
+    "300-2658": {
+     "calibrated": true,
+     "entries": 556,
+     "coverage_expressed_pool": 0.9412241119981488,
+     "coverage_expressed_plain": 0.9288441513363416
+    },
+    "300-2660": {
+     "calibrated": true,
+     "entries": 303,
+     "coverage_expressed_pool": 0.7984098486791485,
+     "coverage_expressed_plain": 0.7535265452680174
+    },
+    "300-2662": {
+     "calibrated": false,
+     "entries": 874,
+     "coverage_expressed_pool": 0.9005729204438321,
+     "coverage_expressed_plain": 0.888969468416854
+    },
+    "300-2663": {
+     "calibrated": false,
+     "entries": 2588,
+     "coverage_expressed_pool": 0.8542944422079614,
+     "coverage_expressed_plain": 0.8573255345852376
+    },
+    "300-2665": {
+     "calibrated": false,
+     "entries": 6339,
+     "coverage_expressed_pool": 0.8994079957122323,
+     "coverage_expressed_plain": 0.8775671790873877
+    },
+    "300-2666": {
+     "calibrated": true,
+     "entries": 9327,
+     "coverage_expressed_pool": 0.9103848842837423,
+     "coverage_expressed_plain": 0.9002443994287388
+    },
+    "300-2668": {
+     "calibrated": false,
+     "entries": 3325,
+     "coverage_expressed_pool": 0.9328536658268927,
+     "coverage_expressed_plain": 0.9458132285750886
+    },
+    "300-2669": {
+     "calibrated": true,
+     "entries": 3897,
+     "coverage_expressed_pool": 0.8927452661108081,
+     "coverage_expressed_plain": 0.8654406607963844
+    },
+    "300-2671": {
+     "calibrated": false,
+     "entries": 747,
+     "coverage_expressed_pool": 0.92006237006237,
+     "coverage_expressed_plain": 0.9053014553014553
+    }
+   }
+  }
+ },
+ "seconds": 708
+}

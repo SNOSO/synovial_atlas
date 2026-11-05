@@ -1,0 +1,98 @@
+host c3gpu-a9-u29-1  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 35268342 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  commit 2d74c82 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available True
+arguments: --run cvae_fixbg_combc_d24_w256_own0.1 --stage heldout --recorded 2d74c82
+name, memory.total [MiB]
+NVIDIA A100 80GB PCIe, 81920 MiB
+[     23s] cvae_fixbg_combc_d24_w256_own0.1: folds [0, 1, 2, 3, 4], device cuda, split default; batches: device (the same bits as the host path on 3 batches of random rows); CDF threads 8
+[     23s] recorded in 2d74c82fbf2aa333f51c1e060c760c761ed114f9; SHA256 calibration.csv 0338b8eb79914b343dc300b895bf94c679fd2d643273d2e79f1cafe03e18129e, summary.json 14a0b69df440812624fccfe24b053727beb4506624067d5effe9b32cd9287347, as the record lists
+[    138s] fold 0: 41,652 heldout cells predicted again in 112s; stored outputs identical in 13,411,944 of 13,411,944 entries
+[    271s] fold 1: 50,270 heldout cells predicted again in 131s; stored outputs identical in 16,186,940 of 16,186,940 entries
+[    428s] fold 2: 59,369 heldout cells predicted again in 154s; stored outputs identical in 19,116,818 of 19,116,818 entries
+[    576s] fold 3: 57,825 heldout cells predicted again in 146s; stored outputs identical in 18,619,650 of 18,619,650 entries
+[    728s] fold 4: 61,306 heldout cells predicted again in 149s; stored outputs identical in 19,740,532 of 19,740,532 entries
+[    731s] pass line on 43 of the 70 held out donors, those not RA inner donors in any fold (27 RA inner donors calibrated); of the 43, with at least 20 cells, per cell type: {'B cell': 37, 'Endothelial': 40, 'Fibroblast': 39, 'Myeloid': 43, 'NK': 33, 'T cell': 43}
+pass_line, pool        expressed below 85% 1 of 83 (at most 10), above 95% 0 (at most 5), unexpressed outside 3 of 193 (at most 4), folds 0.891 to 0.914; items 1 to 4 hold; donors' coverage over expressed pairs 0.774 to 0.902 (min to median)
+pass_line, plain       expressed below 85% 12 of 83 (at most 10), above 95% 0 (at most 5), unexpressed outside 15 of 193 (at most 4), folds 0.902 to 0.922; items 1 to 4 fail; donors' coverage over expressed pairs 0.745 to 0.889 (min to median)
+all, pool              expressed below 85% 0 of 83 (at most 10), above 95% 0 (at most 5), unexpressed outside 0 of 193 (at most 4), folds 0.894 to 0.908; items 1 to 4 hold; donors' coverage over expressed pairs 0.761 to 0.905 (min to median)
+all, plain             expressed below 85% 11 of 83 (at most 10), above 95% 0 (at most 5), unexpressed outside 2 of 193 (at most 4), folds 0.903 to 0.913; items 1 to 4 fail; donors' coverage over expressed pairs 0.703 to 0.887 (min to median)
+wrote /projects/sreynoso@xsede.org/synovial_atlas/results/phase1_cvae/conformal_cvae_fixbg_combc_d24_w256_own0.1/heldout.csv and heldout_summary.json
+{
+ "run": "cvae_fixbg_combc_d24_w256_own0.1",
+ "folds": 5,
+ "held_out_cells": 270422,
+ "pairs": 276,
+ "overall_coverage90": 0.9334,
+ "coverage90_by_fold": [
+  0.9315,
+  0.9312,
+  0.9373,
+  0.9292,
+  0.9368
+ ],
+ "by_interval": {
+  "all": {
+   "inside": 136,
+   "above": 130,
+   "below": 10
+  },
+  "expressed": {
+   "inside": 68,
+   "above": 5,
+   "below": 10
+  },
+  "not_expressed": {
+   "inside": 68,
+   "above": 125,
+   "below": 0
+  }
+ },
+ "by_pit_information_only": {
+  "all": {
+   "inside": 264,
+   "above": 0,
+   "below": 12
+  },
+  "expressed": {
+   "inside": 71,
+   "above": 0,
+   "below": 12
+  },
+  "not_expressed": {
+   "inside": 193,
+   "above": 0,
+   "below": 0
+  }
+ },
+ "pairs_expressed": 83,
+ "pit_flatness_all_proteins": {
+  "B cell": {
+   "tv_from_flat": 0.0425,
+   "outer_share": 0.1763
+  },
+  "Endothelial": {
+   "tv_from_flat": 0.0466,
+   "outer_share": 0.1868
+  },
+  "Fibroblast": {
+   "tv_from_flat": 0.0488,
+   "outer_share": 0.1746
+  },
+  "Myeloid": {
+   "tv_from_flat": 0.0478,
+   "outer_share": 0.203
+  },
+  "NK": {
+   "tv_from_flat": 0.0516,
+   "outer_share": 0.1756
+  },
+  "T cell": {
+   "tv_from_flat": 0.0389,
+   "outer_share": 0.1776
+  }
+ }
+}
+pairs below 85% by interval: CD144 in Endothelial 0.757 (PIT inside 0.754, low 0.160, high 0.086); CD16 in NK 0.829 (PIT inside 0.801, low 0.085, high 0.113); CD146 in Endothelial 0.833 (PIT inside 0.838, low 0.094, high 0.068); CD45RO in T cell 0.837 (PIT inside 0.831, low 0.079, high 0.089); CD141 in Endothelial 0.837 (PIT inside 0.840, low 0.092, high 0.068); CD45(2D1) in Myeloid 0.841 (PIT inside 0.848, low 0.085, high 0.067); CD163 in Myeloid 0.845 (PIT inside 0.828, low 0.111, high 0.061); CD14 in Myeloid 0.845 (PIT inside 0.840, low 0.094, high 0.066); CD11b in Myeloid 0.847 (PIT inside 0.843, low 0.097, high 0.060); CD45(2D1) in NK 0.850 (PIT inside 0.859, low 0.077, high 0.064)
+wrote /projects/sreynoso@xsede.org/synovial_atlas/results/phase1_cvae/goal3_cvae_fixbg_combc_d24_w256_own0.1
+GPU use: mean 1% over 150 samples 5 s apart; most memory used 2601 MiB (results/phase1_cvae/logs/synatlas_p1_conformal_35268342_gpu.csv)

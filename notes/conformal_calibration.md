@@ -1,16 +1,17 @@
 # Conformal calibration of new donors' ranges: design note (2026-11-04)
 
 **Status: recorded in the README on 2026-11-05, with Alpine's pick and the held out pass line; the held out check
-has not run.** The project lead left these decisions to the user on 2026-11-04, and the README's record (its section
-"Conformal calibration: recorded") carries the delegation with its date. The contest ran on Alpine on 2026-11-05 (job
-35266116, from 1783bc0's code pack; the results README's entry of that date) and picked CDF pooling, the only entry
-that met items 1 to 4. The code's pieces are tested on made up data (`tests/test_conformal.py`). The held out stage
-has never run end to end: its code has run only on inner donors (`--debug-inner`), and it has never predicted a held
-out cell. The full laptop contest (Mac debugging) ran on the code as committed in dcb9f55; its results, read after the
-rules were committed, are in "The laptop contest" below. No calibrated coverage of held out donors exists. What
-exists of their coverage is the model's own 90% coverage per fold (the training logs, `gap.json`) and per sequencing
-pool and cell type (`pool_background_cvae_fixbg_combc_d24_w256_own0.1/coverage_by_pool.csv`), none of it by donor.
-The term, its pass line and the d and λ rule are unchanged until the user decides.
+ran once the same day and passed.** The project lead left these decisions to the user on 2026-11-04, and the README's
+record (its section "Conformal calibration: recorded") carries the delegation with its date. The contest ran on
+Alpine on 2026-11-05 (job 35266116, from 1783bc0's code pack) and picked CDF pooling, the only entry that met items 1
+to 4. The held out check ran on Alpine the same day (job 35268342, from 2d74c82's pack, `--recorded 2d74c82`). On the
+43 donors that score the pass line, CDF pooling meets items 1 to 4: 1 expressed pair below 85%, none above 95%, 3
+unexpressed pairs outside and folds at 0.891 to 0.914. Plain fails items 1 and 3 on the same donors, with 12 and 15.
+Both runs are in the results README's entries of 2026-11-05, and the result follows the README's record. The code's
+pieces are tested on made up data (`tests/test_conformal.py`). The full laptop contest (Mac debugging) ran on the
+code as committed in dcb9f55; its results, read after the rules were committed, are in "The laptop contest" below.
+The Xenium ranges are still to be decided (decision 3 below). The term, its pass line and the d and λ rule are
+unchanged until the user decides.
 
 ## Why
 
@@ -240,7 +241,7 @@ The information beside the items:
 
 - **The pick by the rule is CDF pooling,** the only entry that meets items 1 to 4.
   - **Its one expressed pair below 85%** is NK CD314, at 0.848. Plain's 14 run from 0.722 (endothelial CD144) to
-    0.847.
+    0.847 (0.846 on Alpine).
   - **Its cutoffs** from all RA inner donors, over the expressed pairs:
     - The lower cutoff has median 0.0495, ranging from 0.007 to 0.102.
     - The upper cutoff has median 0.967, ranging from 0.909 to 0.992. Mostly the upper tail reaches further.
@@ -269,7 +270,8 @@ The project lead left these decisions to the user on 2026-11-04.
    against widened.
 
 Items 1 and 2 are recorded in the README on 2026-11-05, in its section "Conformal calibration: recorded": CDF
-pooling, the contest's pick, tested once on the held out donors by the pass line above. Item 3 is open.
+pooling, the contest's pick, tested once on the held out donors by the pass line above. That check passed the same
+day (job 35268342). Item 3 is open.
 
 ## Code
 
