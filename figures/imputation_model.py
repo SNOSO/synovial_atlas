@@ -511,21 +511,19 @@ def main():
     ax.text(22, y7 - 16, "THE DONOR EFFECT, WHERE IT SHOWS", fontsize=10.5, fontweight="bold", color=DONOR[0],
             va="center")
     for i, t in enumerate(["D1 to D4 mark where in the model", "donor to donor differences show.", "",
-                           "All from the inner validation", "donors. D1 and D2: λ = 0.1, before",
-                           "the per sample scale. D3 and D4:", "d 24 centered, the chosen setting.",
+                           "All from the inner validation", "donors, all four on d 24 centered,", "the chosen setting.",
                            "τ and the pass line come from the", "runs; the rest is Mac debugging."]):
         ax.text(22, y7 + 18 + 17 * i, t, fontsize=9, color=GREY, va="center")
     cw = (W - 22 - 296 - 3 * 18) / 4
     cards = [
         ("From RNA alone", "prior network, latent space",
-         ["• Donors already differ in z from RNA", "  alone: 8% to 26% of z's variance", "  within a cell type (fold 0's inner",
-          "  donors; random groups: 0.5% at most)", "• Partly biology: disease activity, cell",
+         ["• Donors already differ in z from RNA", "  alone: 3% to 35% of z's variance", "  within a cell type (each fold's inner",
+          "  donors; random groups: 0.8% at most)", "• Partly biology: disease activity, cell",
           "  states, sequencing depth"]),
         ("The encoder sees protein", "encoder q, training only",
-         ["• Protein moves each donor's cells further", "  in z, about twice what the model's own",
-          "  counts give (median 0.68 against 0.33)", "• Most for the three upward standouts:",
-          "  2.6 to 6 times the model's own counts", "• Prediction, from RNA alone, can't see it",
-          "• Rerun on d 24 centered: not yet run"]),
+         ["• Protein moves each donor's cells further", "  in z, 1.7 times what the model's own",
+          "  counts give (median 0.68 against 0.41)", "• Most for the three upward standouts:",
+          "  2.1 to 5.1 times the model's own counts", "• Prediction, from RNA alone, can't see it"]),
         ("A scale per sample", "$\\gamma_s$ in the likelihood",
          ["• Multiplies a training sample's protein", "  part; one number per sample, centered",
           "• Its spread τ: 0.195 to 0.212 by fold", "• A new donor has no γ of its own: it is",
