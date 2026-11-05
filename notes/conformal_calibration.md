@@ -1,15 +1,16 @@
 # Conformal calibration of new donors' ranges: design note (2026-11-04)
 
-**Status: a proposal, not adopted.** It is written for the user's decision: the project lead left these decisions to
-the user on 2026-11-04, and the delegation is recorded with its date when the method goes into the README. The code
-exists, its pieces are tested on made up data (`tests/test_conformal.py`), and it has passed crash checks on the Mac
-on a few hundred cells per fold. The held out stage has never run end to end: its code has run only on inner donors
-(`--debug-inner`), and it has never predicted a held out cell. The full laptop contest (Mac debugging) ran on the code
-as committed in dcb9f55. Its results, read after the rules were committed, are in "The laptop contest" below. Nothing
-is recorded in the README and nothing has run on Alpine. No calibrated coverage of held out donors exists. What exists
-of their coverage is the model's own 90% coverage per fold (the training logs, `gap.json`) and per sequencing pool and
-cell type (`pool_background_cvae_fixbg_combc_d24_w256_own0.1/coverage_by_pool.csv`), none of it by donor. The term,
-the pass line and the d and λ rule are unchanged until the user decides.
+**Status: recorded in the README on 2026-11-05, with Alpine's pick and the held out pass line; the held out check
+has not run.** The project lead left these decisions to the user on 2026-11-04, and the README's record (its section
+"Conformal calibration: recorded") carries the delegation with its date. The contest ran on Alpine on 2026-11-05 (job
+35266116, from 1783bc0's code pack; the results README's entry of that date) and picked CDF pooling, the only entry
+that met items 1 to 4. The code's pieces are tested on made up data (`tests/test_conformal.py`). The held out stage
+has never run end to end: its code has run only on inner donors (`--debug-inner`), and it has never predicted a held
+out cell. The full laptop contest (Mac debugging) ran on the code as committed in dcb9f55; its results, read after the
+rules were committed, are in "The laptop contest" below. No calibrated coverage of held out donors exists. What
+exists of their coverage is the model's own 90% coverage per fold (the training logs, `gap.json`) and per sequencing
+pool and cell type (`pool_background_cvae_fixbg_combc_d24_w256_own0.1/coverage_by_pool.csv`), none of it by donor.
+The term, its pass line and the d and λ rule are unchanged until the user decides.
 
 ## Why
 
@@ -147,9 +148,10 @@ entry that only widens every range, so it was changed before anything was record
     (device, folds, `max_cells`, `min_cells`, B, the τ grid, `width_cells`, seed).
 
   Without these, a run on the Mac or on a subsample would look at held out coverage.
-- **Pass line (proposed):** items 1 to 4 as above, on the 43 donors' cells. The expressed pairs are one set for both
-  readings, from all 70 held out donors' measured CLR, as `goal3_report.py` defines it on the same cells. So the two
-  readings differ only in which donors are scored, and the labels come from measured protein, not the cutoffs.
+- **Pass line (recorded in the README on 2026-11-05):** items 1 to 4 as above, on the 43 donors' cells. The expressed
+  pairs are one set for both readings, from all 70 held out donors' measured CLR, as `goal3_report.py` defines it on
+  the same cells. So the two readings differ only in which donors are scored, and the labels come from measured
+  protein, not the cutoffs.
 - **Beside it:** the same items on all 70 held out donors, plain under the same measure, goal 3 as written (not yet
   run on this setting), each pair's coverage weighted equally by donor, and each held out donor's coverage over its
   expressed pairs, the 27 marked.
@@ -198,7 +200,8 @@ The full contest ran on the Mac (`--device mps`, 8 CDF threads, 858 s). It ran o
 its results were read only after dcb9f55 and 7e38708; 7e38708 changes the guard and the counts' log, not the contest.
 It is in `work/phase1/debug_conformal_cvae_fixbg_combc_d24_w256_own0.1/` with `log.txt`. A first full run, on the code
 before dcb9f55, was moved unread to `work/_superseded/debug_conformal_20261104_precommit/`. These numbers are
-debugging; the reported contest is Alpine's.
+debugging; the reported contest is Alpine's (2026-11-05, job 35266116), whose contest table and information came out
+the same as the two tables below.
 
 - **Not bit for bit on the Mac.** The Mac's batch check found the device path differing in 14,244 values and used the
   host path. With the Mac's arithmetic the count draws drift from Alpine's stored ones. Identical shares by output:
@@ -264,6 +267,9 @@ The project lead left these decisions to the user on 2026-11-04.
 3. Later, separately: the Xenium ranges. That covers the CV+ refit on all 70 RA donors, and what a calibrated range
    means on Xenium, whose output is the background free value at γ = 1 without counting noise. It also covers plain
    against widened.
+
+Items 1 and 2 are recorded in the README on 2026-11-05, in its section "Conformal calibration: recorded": CDF
+pooling, the contest's pick, tested once on the held out donors by the pass line above. Item 3 is open.
 
 ## Code
 

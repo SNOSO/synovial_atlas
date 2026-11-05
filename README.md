@@ -340,6 +340,36 @@ sbatch --dependency=afterok$lam slurm/evaluate_cvae.sbatch --out results/phase1_
 ```
 If the setting the rule keeps passes, the held commands above take its run name in place of `cvae_fixbg_d24_w256_own0.1`, and the seeds add `--sample-term --center-gamma`; βᵢ's reading follows as above, under its run name. What came of it (`results/phase1_cvae/README.md`, 2026-10-31): the rule kept d 24 (`cvae_fixbg_combc_d24_w256_own0.1`), with λ at 0.1. Its inner checks fail the pass line on item 1 (14 of the 78 expressed pairs below 85%), the other six items holding, and item 1 fails on each of five fresh draw sets. Nothing is rerun or changed until the project lead and the user decide; a design note for a per sample and protein term is in `notes/per_sample_protein_term.md` (a proposal, not adopted).
 
+### Conformal calibration: recorded
+
+**New donors' ranges by conformal calibration (recorded on 2026-11-05, after Alpine's contest on the inner donors, before any calibrated range of a held out donor is computed).** The project lead left these decisions to the user on 2026-11-04: how new donors' ranges are calibrated, the held out pass line and its measure, and later the Xenium ranges. The user's decisions on the first two: new donors' ranges by CDF pooling, the contest's pick, and the held out pass line below, scored by the exact randomized PIT. The design is `notes/conformal_calibration.md`, the code `phase1/conformal_check.py`. The method, the contest's entries and items and the pick rule were committed in dcb9f55, before the full contest's results were read; the plan came after a rough laptop preview, and the pick rule's fallback was changed after a crash check on a few hundred cells, both described in the note. Which held out donors score the pass line (7c7153e) and its one set of expressed pairs (e5af921) are the user's decisions of 2026-11-04, committed after the Mac's debugging contest was read and before anything ran on held out cells. Only ranges change: the model, its point predictions and goal 1 stay as they are, nothing is retrained, and the combined term's pass line above stays as recorded (d 24 centered fails its item 1, with 14 of 78 expressed pairs below 85%).
+
+- **Method:** each cell type and protein pair (276) gets a lower and an upper cutoff on the exact randomized PIT, each aiming at 5% missed. The PIT is that of the cell's measured count under the model's predictive for a new sample (100 prior draws of z, each with its own log γ from N(0, τ²), and the NB readout), computed exactly from the predictive mixture's CDF on the same draws as the stored predictions. The cutoffs come from CDF pooling (Dunn, Wasserman and Ramdas, JASA 2023): the 5% and 95% quantiles of the calibrating donors' PIT CDFs averaged, each donor weighted equally. A pair calibrates on the RA inner donors with at least 20 inner cells of its type, each fold's inner cells pooled over the five folds (21 to 26 of the 27 per pair); the 4 OA inner donors are left out, since all 70 held out donors are RA. The cutoffs, fitted on all of them, are the contest's `calibration.csv` (columns `pool_lower` and `pool_upper`).
+- **The pick:** CDF pooling, by the pick rule, the only one of the four entries (plain, CDF pooling, repeated subsampling and one τ rule) that met items 1 to 4 on the inner donors left out one at a time. On Alpine (job 35266116, from 1783bc0's code pack; `results/phase1_cvae/conformal_cvae_fixbg_combc_d24_w256_own0.1/` and the results README's entry of 2026-11-05): 1 of 80 expressed pairs below 85% (NK CD314, 0.848) against plain's 14, none above 95%, 2 of 196 unexpressed pairs outside 85% to 95%, folds at 0.893 to 0.912, and ranges 1.12 times plain's at the median over expressed pairs.
+
+**Held out pass line (recorded on 2026-11-05).** On the 43 held out donors that are not RA inner donors in any fold, taken from the inner split table (10, 7, 8, 8 and 10 per fold), each predicted by the fold that never trained on it, with the cutoffs above. Coverage is the share of a pair's exact randomized PITs inside its cutoffs, over the 43 donors' cells pooled. The expressed pairs are one set, from all 70 held out donors' measured CLR, as `phase1/goal3_report.py` defines it on the same cells.
+1. At most 10 expressed pairs below 85%.
+2. At most 5 expressed pairs above 95%.
+3. At most 4 unexpressed pairs outside 85% to 95%.
+4. Every fold's coverage within 85% to 95%.
+
+The measure was set after seeing numbers. The combined term's pass line above scores items 1, 2 and 4 by interval and item 3 by the stored PIT, over all 31 inner donors; this one scores all four by the exact randomized PIT. The switch was made after seeing the inner donors' numbers by interval and by the stored PIT, and was committed in dcb9f55, before the full contest's results were read.
+
+Reported beside it, not part of it:
+- the same items on all 70 held out donors, with the 27 RA inner donors that calibrated marked;
+- plain, the model's own 90% ranges, under the same measure;
+- goal 3 as written (`phase1/goal3_report.py`, not yet run on this setting);
+- each pair's coverage weighted equally by donor, and each held out donor's coverage over its expressed pairs;
+- per cell type, how many of the 43 have at least 20 cells of it.
+
+The check runs once and nothing is tuned on it; if it fails, the next step is a decision, not a retune. It runs only from a code pack made after this record, with `--recorded` naming the commit that added this section, and it checks the two contest files it loads against these SHA256, which Alpine's `sha256sum` printed on 2026-11-05 and the Mac's copies match:
+- `calibration.csv` 0338b8eb79914b343dc300b895bf94c679fd2d643273d2e79f1cafe03e18129e
+- `summary.json` 14a0b69df440812624fccfe24b053727beb4506624067d5effe9b32cd9287347
+
+```bash
+sbatch slurm/conformal_check.sbatch --run cvae_fixbg_combc_d24_w256_own0.1 --stage heldout --recorded <the commit that added this section>
+```
+
 ## Phase 2: mapping the PsA Xenium slides
 
 Phase 2 imputes protein for every cell on the PsA slides, as input to the COMET comparison and the calibration to the spatial scale.

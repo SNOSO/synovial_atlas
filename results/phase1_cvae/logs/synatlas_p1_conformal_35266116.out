@@ -1,0 +1,37 @@
+host c3gpu-a9-u33-1  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 35266116 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  commit 1783bc0 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available True
+arguments: --run cvae_fixbg_combc_d24_w256_own0.1 --stage contest
+name, memory.total [MiB]
+NVIDIA A100 80GB PCIe, 81920 MiB
+[     14s] cvae_fixbg_combc_d24_w256_own0.1: folds [0, 1, 2, 3, 4], device cuda, split default; batches: device (the same bits as the host path on 3 batches of random rows); CDF threads 8
+[    358s] fold 0: 38,276 inner cells predicted again in 343s; stored outputs identical in 12,324,872 of 12,324,872 entries
+[    540s] fold 1: 19,804 inner cells predicted again in 180s; stored outputs identical in 6,376,888 of 6,376,888 entries
+[    698s] fold 2: 17,524 inner cells predicted again in 157s; stored outputs identical in 5,642,728 of 5,642,728 entries
+[   1008s] fold 3: 35,053 inner cells predicted again in 305s; stored outputs identical in 11,287,066 of 11,287,066 entries
+[   1243s] fold 4: 27,107 inner cells predicted again in 233s; stored outputs identical in 8,728,454 of 8,728,454 entries
+[   1245s] 27 RA inner donors, 118,898 entries, 80 expressed pairs (on the RA inner cells); calibration donors with at least 20 cells per type, by entries (the rule) {'B cell': 23, 'Endothelial': 23, 'Fibroblast': 26, 'Myeloid': 26, 'NK': 21, 'T cell': 26}, by unique cells {'B cell': 23, 'Endothelial': 23, 'Fibroblast': 26, 'Myeloid': 26, 'NK': 20, 'T cell': 26}; only through two folds {'NK': {'300-0529': {'entries': 34, 'unique_cells': 17}}}
+[   1280s] left one donor out at a time (0 rounds and cell types under 20 calibration donors); calibrating on all RA inner donors
+[   1348s] range widths on 600 RA inner cells
+exact against stored PIT: Pearson 0.9627, |difference| over 0.02 in 67.22% of entries (the stored PIT carries 100 count draws' noise)
+plain, ra, interval    expressed below 85% 10 of 80 (at most 10), above 95% 6 (at most 5), unexpressed outside 123 of 196 (at most 4), folds 0.926 to 0.942; items 1 to 4 fail
+plain, ra, exact_pit   expressed below 85% 14 of 80 (at most 10), above 95% 0 (at most 5), unexpressed outside 7 of 196 (at most 4), folds 0.900 to 0.915; items 1 to 4 fail
+plain, ra, stored_pit  expressed below 85% 14 of 80 (at most 10), above 95% 0 (at most 5), unexpressed outside 2 of 196 (at most 4), folds 0.896 to 0.910; items 1 to 4 fail
+plain, all, interval   expressed below 85% 14 of 78 (at most 10), above 95% 4 (at most 5), unexpressed outside 124 of 198 (at most 4), folds 0.926 to 0.942; items 1 to 4 fail
+plain, all, exact_pit  expressed below 85% 16 of 78 (at most 10), above 95% 0 (at most 5), unexpressed outside 3 of 198 (at most 4), folds 0.901 to 0.916; items 1 to 4 fail
+plain, all, stored_pit expressed below 85% 15 of 78 (at most 10), above 95% 0 (at most 5), unexpressed outside 1 of 198 (at most 4), folds 0.897 to 0.911; items 1 to 4 fail
+plain, all, as_recorded expressed below 85% 14 of 78 (at most 10), above 95% 4 (at most 5), unexpressed outside 1 of 198 (at most 4), folds 0.926 to 0.942; items 1 to 4 fail
+the contest, on the 27 RA inner donors left out one at a time (80 expressed pairs):
+plain                  expressed below 85% 14 of 80 (at most 10), above 95% 0 (at most 5), unexpressed outside 7 of 196 (at most 4), folds 0.900 to 0.915; items 1 to 4 fail; median width ratio 1.000
+                       information: donor weighted, expressed below 85% 17, above 95% 0; donors' coverage over expressed pairs 0.683 to 0.884 (min to median), 11% below 0.80
+pool                   expressed below 85% 1 of 80 (at most 10), above 95% 0 (at most 5), unexpressed outside 2 of 196 (at most 4), folds 0.893 to 0.912; items 1 to 4 hold; median width ratio 1.123
+                       information: donor weighted, expressed below 85% 0, above 95% 0; donors' coverage over expressed pairs 0.719 to 0.902 (min to median), 7% below 0.80
+subsample              expressed below 85% 0 of 80 (at most 10), above 95% 80 (at most 5), unexpressed outside 196 of 196 (at most 4), folds 0.976 to 0.982; items 1 to 4 fail; median width ratio 2.026
+                       information: donor weighted, expressed below 85% 0, above 95% 80; donors' coverage over expressed pairs 0.882 to 0.980 (min to median), 0% below 0.80
+tau                    expressed below 85% 6 of 80 (at most 10), above 95% 7 (at most 5), unexpressed outside 8 of 196 (at most 4), folds 0.909 to 0.925; items 1 to 4 fail; median width ratio 1.113
+                       information: donor weighted, expressed below 85% 5, above 95% 3; donors' coverage over expressed pairs 0.734 to 0.904 (min to median), 4% below 0.80
+rounds and cell types under 20 calibration donors: 0
+tau's factor by donor left out: {2.0: 27}; on all RA inner donors 2
+pick: pool; wrote /projects/sreynoso@xsede.org/synovial_atlas/results/phase1_cvae/conformal_cvae_fixbg_combc_d24_w256_own0.1
+GPU use: mean 0% over 271 samples 5 s apart; most memory used 2601 MiB (results/phase1_cvae/logs/synatlas_p1_conformal_35266116_gpu.csv)

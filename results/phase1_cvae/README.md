@@ -6,7 +6,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 
 | Path | What | Made by |
 |---|---|---|
-| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A job files write here when submitted from the repo folder |
+| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A job files write here when submitted from the repo folder |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
@@ -22,6 +22,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `beta_<run>/` | a combined term run's depth exponents βᵢ read against step 0's within donor reliability (`beta_reading.csv`) | `phase1/beta_reading.py --run <run> --reliability ...` |
 | `x_check_inner_<run>/` | the x check on the run's inner donors' floor cells (`x_check_inner.csv`), computed apart from its inner checks job from the inner predictions that job wrote, with `log.txt` saying where it was computed | `phase1/inner_checks.py --run <run> --x-check-only --out ...` |
 | `goal3_<run>/` | goal 3 on the held out donors as written: 90% count coverage per pair and overall, split by expressed and unexpressed pairs, PIT flatness within each type, and coverage by randomized PIT beside it as information (`calibration_heldout.csv`, `pit_flatness_by_type.csv`, `summary.json`) | `phase1/goal3_report.py --run <run>` |
+| `conformal_<run>/` | conformal calibration of new donors' ranges (`notes/conformal_calibration.md`), the contest on the RA inner donors: each entry's coverage per pair on the donors left out (`contest.csv`), each left out donor's coverage over its expressed pairs (`donors.csv`), each entry's cutoffs per pair from all the calibrating donors (`calibration.csv`), and the settings, the check against the stored outputs and the items (`summary.json`); after the main README's record, the held out check (`heldout.csv`, `heldout_summary.json`) | `phase1/conformal_check.py --run <run> --stage contest`; `--stage heldout --recorded <commit>` |
 | `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e500 --add-run <run> --out ...` (500 epoch caps) |
@@ -789,3 +790,37 @@ On Alpine the scripts write into this folder of the code checkout
   the shift, exists only on CITE-seq, so it can't set a new sample's γ on Xenium. Proposed on 2026-10-30, pending the
   project lead: if the per sample term is adopted, the main Xenium intervals leave out τ under the technical reading,
   with τ widened intervals reported beside them.
+- 2026-11-05, the conformal contest (`logs/synatlas_p1_conformal_35266116.out`, from 1783bc0's code pack;
+  `conformal_cvae_fixbg_combc_d24_w256_own0.1/`). The design is in `notes/conformal_calibration.md`, whose method,
+  entries, items and pick rule were committed in dcb9f55 before the full contest's results were read (the note
+  describes the laptop preview and the crash check that came before). On d 24 centered's inner donors only, at the
+  default settings (cuda, all five folds, B 100, the τ grid 1.0 to 2.0, 20 cells per type, seed 0; 1,335 s). Each
+  fold's inner cells, predicted again, matched every stored output exactly (44,360,008 entries). 27 RA inner donors,
+  with 80 expressed pairs on their cells (78 on all 31). The calibrating donors per
+  type, those with at least 20 cells counting each fold's cells: B cell 23, endothelial 23, fibroblast 26, myeloid
+  26, NK 21 and T cell 26. Counting each cell once NK has 20, as 300-0529 qualifies only through its two folds (17
+  cells, 34 entries). No round fell under 20. The exact PIT against the stored one: Pearson 0.963, with 67% of
+  entries differing by more than 0.02 (the stored PIT carries 100 count draws' noise). Each entry calibrated on the
+  other RA inner donors and scored on the one left out, every donor in turn, by exact PIT, over 80 expressed and 196
+  unexpressed pairs:
+
+  | Entry | Expressed below 85% | Above 95% | Unexpressed outside | Folds | Items 1 to 4 | Median width ratio |
+  |---|---|---|---|---|---|---|
+  | plain | 14 | 0 | 7 | 0.900 to 0.915 | fail | 1.000 |
+  | CDF pooling | 1 | 0 | 2 | 0.893 to 0.912 | hold | 1.123 |
+  | repeated subsampling | 0 | 80 | 196 | 0.976 to 0.982 | fail | 2.026 |
+  | one τ rule | 6 | 7 | 8 | 0.909 to 0.925 | fail | 1.113 |
+
+  The pick by the rule is CDF pooling, the only entry that meets items 1 to 4. Its one expressed pair below 85% is NK
+  CD314 (0.848); plain's 14 run from 0.722 (endothelial CD144) to 0.846 (fibroblast CD90). Its two unexpressed pairs
+  outside are myeloid CD314 (0.829) and fibroblast FR-beta (0.8497). Beside the items, for information: donor
+  weighted, the expressed pairs below 85% are 17 under plain, 0 under CDF pooling and under subsampling and 5 under
+  the τ rule, and those above 95% 0, 0, 80 and 3. Each left out donor's coverage over its expressed pairs, lowest and
+  median: plain 0.683 and 0.884, CDF pooling 0.719 and 0.902 (300-0221 lowest, then 300-2660 at 0.797 and 300-0502
+  at 0.837), subsampling 0.882 and 0.980, the τ rule 0.734 and 0.904. The τ rule took 2.0, the top of its grid, in
+  every round and on all donors. Plain under the other measures, on the RA donors (all 31 in brackets): by interval
+  10 expressed pairs below 85%, 6 above 95% and 123 of 196 unexpressed outside (14, 4 and 124 of 198); by the stored
+  PIT 14, 0 and 2 (15, 0 and 1); by exact PIT on all 31, 16, 0 and 3; and as the combined term's pass line scores it,
+  on all 31, 14 of 78, 4 and 1, with folds at 0.926 to 0.942, as recorded. The Mac's debugging contest of 2026-11-04
+  (the note) gave the same table and information. The method, the pick and the held out pass line are recorded in
+  the main README's section "Conformal calibration: recorded".
