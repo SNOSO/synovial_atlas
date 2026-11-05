@@ -2,11 +2,14 @@
 
 **Status: a proposal, not adopted.** It is written for the user's decision: the project lead left these decisions to
 the user on 2026-11-04, and the delegation is recorded with its date when the method goes into the README. The code
-exists and has passed crash checks on the Mac on a few hundred cells per fold. The full laptop contest (Mac debugging)
-ran on the code as committed in dcb9f55. Its results, read after the rules were committed, are in "The laptop
-contest" below. Nothing is recorded in the README, nothing has run on Alpine, and no held out donor's coverage has
-been looked at. The term, the pass line and the
-d and λ rule are unchanged until the user decides.
+exists, its pieces are tested on made up data (`tests/test_conformal.py`), and it has passed crash checks on the Mac
+on a few hundred cells per fold. The held out stage has never run end to end: its code has run only on inner donors
+(`--debug-inner`), and it has never predicted a held out cell. The full laptop contest (Mac debugging) ran on the code
+as committed in dcb9f55. Its results, read after the rules were committed, are in "The laptop contest" below. Nothing
+is recorded in the README and nothing has run on Alpine. No calibrated coverage of held out donors exists. What exists
+of their coverage is the model's own 90% coverage per fold (the training logs, `gap.json`) and per sequencing pool and
+cell type (`pool_background_cvae_fixbg_combc_d24_w256_own0.1/coverage_by_pool.csv`), none of it by donor. The term,
+the pass line and the d and λ rule are unchanged until the user decides.
 
 ## Why
 
@@ -27,6 +30,8 @@ each cell type and protein's range from the misses it actually sees on donors th
 - **It holds for donors like the ones it is tuned on,** AMP's RA donors. On PsA tissue it is an assumption, and COMET
   can check ranks on its 10 shared proteins but not ranges.
 - **The adjustment is itself uncertain:** 21 to 26 donors per pair is a small calibration set.
+- **The inner donors steered each fold's early stopping and the choice of d,** so they may fit slightly better than
+  new donors; the held out check tests this.
 
 ## The method
 
@@ -76,8 +81,8 @@ stored PIT, and as the recorded pass line scores it. Each is given on the RA don
 
 ### The contest, on the inner donors only
 
-Each entry is calibrated on 26 RA inner donors and scored on the one left out, for every donor in turn, so each
-entry's result on the inner donors is out of sample.
+Each entry is calibrated on the other RA inner donors with at least 20 cells of the type (20 to 26 per pair) and
+scored on the one left out, for every donor in turn, so each entry's result on the inner donors is out of sample.
 
 | Entry | Each pair's cutoffs |
 |---|---|
@@ -114,6 +119,11 @@ entry that only widens every range, so it was changed before anything was record
 
 - **Donors:** the 70 held out donors, each predicted by the fold that never trained on it. The picked entry's cutoffs
   come from all the calibrating RA inner donors.
+- **Which donors score the pass line** (the user's decision, 2026-11-04): `inner_validation` (`synatlas/splits.py`)
+  takes each fold's inner donors from its training donors, so all 27 RA inner donors that set the cutoffs are also
+  among the 70 held out donors. The pass line is scored on the 43 held out donors that are not RA inner donors in any
+  fold, taken from the inner split table: 10, 7, 8, 8 and 10 per fold. All 70 are reported beside it as information,
+  with the 27 marked. The stage logs, per cell type, how many of the 43 have at least 20 cells of it.
 - **Guard:** the stage runs only when given the commit that recorded the method, the pick and this pass line. That
   commit must:
   - exist and be an ancestor of the code that runs;
@@ -121,10 +131,16 @@ entry that only widens every range, so it was changed before anything was record
   - add to README.md the exact line `### Conformal calibration: recorded`, which the record carries as its heading.
 
   So an older README commit, or a later README edit without that line, can't open it.
-- **Pass line (proposed):** items 1 to 4 as above, with expressed pairs from the held out cells' measured CLR, as
-  `goal3_report.py` defines them.
-- **Beside it:** plain under the same measure, goal 3 as written (not yet run on this setting), each pair's coverage
-  weighted equally by donor, and each held out donor's coverage over its expressed pairs.
+- **The record's checksums:** under that heading the record lists the SHA256 of the contest's `calibration.csv` and
+  `summary.json`, one line per file naming it and its 64 hex digits (as `shasum -a 256` prints them, or in prose).
+  The stage reads them from the recorded commit's README.md (on Alpine, from the packed README.md, since there is no
+  git), checks the two files it loads against them, refuses to run on a mismatch and writes both checksums to
+  `heldout_summary.json`.
+- **Pass line (proposed):** items 1 to 4 as above, on the 43 donors' cells, with expressed pairs from those cells'
+  measured CLR, as `goal3_report.py` defines them.
+- **Beside it:** the same items on all 70 held out donors, plain under the same measure, goal 3 as written (not yet
+  run on this setting), each pair's coverage weighted equally by donor, and each held out donor's coverage over its
+  expressed pairs, the 27 marked.
 - **No retuning:** nothing is tuned on it. If it fails, the next step is a decision, not a retune.
 
 ## Which conformal variants, and why
@@ -216,18 +232,22 @@ The information beside the items:
     - It narrows both sides in 119 of the 276 pairs and widens both in 47.
   - **Its ranges** are 1.12 times plain's at the median over expressed pairs (0.81 to 1.59).
   - **Its lowest donor** is 300-0221 at 0.719 (0.683 under plain), then 300-2660 at 0.797.
-- **Repeated subsampling overcovers.** Coverage is about 0.98, with ranges about twice as wide. Dunn et al.'s
-  simulations show it overcovering at small numbers of groups too, though by up to 0.05 rather than about 0.08.
-- **The τ rule took 2.0, the top of its grid, in every round.** The grid bounded it, but it already fails item 2 at
-  2.0, with 7 above 95%, and a larger factor only widens further. One widening for all pairs misses on both sides:
-  6 pairs stay below 85% while 7 go above 95%.
+- **Repeated subsampling overcovers.** Coverage is about 0.98, with ranges about twice as wide. The conformal p value
+  always counts the new cell, worth 1/(k + 1). With k calibration donors and B = 100, each cutoff sits at the m-th
+  most extreme of the B k pooled values, m = ceil(B (0.05 (k + 1) − 1)), so each tail aims at m / (B k). That is
+  99.5% coverage at 20 donors and 97.3% at 26, so the 0.976 to 0.982 seen is built in at this many donors.
+- **The τ rule took 2.0, the top of its grid, in every round.** It counts only expressed pairs below 85%, so it can
+  only move up the grid. It stays as committed. It would change the pick only if some factor met item 3, and it has 7
+  unexpressed pairs outside at 1.0 and 8 at 2.0. At 2.0 it also fails item 2: one widening for all pairs misses on
+  both sides, as 6 pairs stay below 85% while 7 go above 95%.
 
 ## Decisions for the user
 
 The project lead left these decisions to the user on 2026-11-04.
 
 1. Whether to adopt conformal calibration for new donors' ranges, with the contest's pick.
-2. The held out pass line and its measure (the exact randomized PIT for all four items).
+2. The held out pass line and its measure (the exact randomized PIT for all four items). Its donors are decided: the
+   43 held out donors that are not RA inner donors in any fold (2026-11-04).
 3. Later, separately: the Xenium ranges. That covers the CV+ refit on all 70 RA donors, and what a calibrated range
    means on Xenium, whose output is the background free value at γ = 1 without counting noise. It also covers plain
    against widened.
@@ -240,11 +260,28 @@ The project lead left these decisions to the user on 2026-11-04.
   the draws over up to 8 threads without changing a value.
 - `phase1/conformal_check.py --stage contest` (inner donors) and `--stage heldout --recorded <commit>`. Both
   re-predict a fold's cells with the run's seed and check every stored output against `inner_predictions.h5ad` or
-  `predictions.h5ad`, entry by entry.
+  `predictions.h5ad`, entry by entry. On cuda a stage stops unless every one comes out identical; on mps and cpu, and
+  with `--max-cells`, whose subsample changes the draws, it reports how many do.
   - **The held out guard** (`NOTE_COMMIT`, `MARKER`) refuses to run unless the commit meets the conditions above. On
     the Mac it asks git. Alpine's code pack has no git, so there it reads `CODE_VERSION`'s `conformal_records` line.
     `slurm/pack_code.sh` writes that line the same way: from `git log --ancestry-path dcb9f55..HEAD -- README.md`, the
     commits whose README.md diff adds the marker line.
+  - **The record's checksums** (`record_checksums`, `calibration_files`) are read as above, and the two files are
+    parsed from the same bytes that were hashed.
+  - **`--debug-inner`** runs the held out stage's code on the inner donors instead, without the guard, for crash
+    checks. It reads their stored `inner_predictions.h5ad`, asserts each fold's rows apart from its held out ones,
+    never opens `predictions.h5ad`, and writes `heldout_debug_inner.csv` and `heldout_debug_inner_summary.json`. As in
+    the contest, setup loads the reference panel, which holds every cell. On the Mac with `--max-cells 300` it ran on
+    all five folds (2026-11-04). A rerun logging every HDF5 file opened found only the five `inner_predictions.h5ad`
+    and `ref_panel.h5ad`.
   - **`--min-cells`** lowers the 20 cell rule, for crash checks on a few cells only.
+- `tests/test_conformal.py`, on made up data:
+  - `mixture_cdf` against `scipy.stats.nbinom`, with 1 thread and with 4;
+  - `randomized_pit` and `mixture_quantile` on a single NB;
+  - `pool_cutoffs` on toys with known donor weighted quantiles;
+  - `subsample_cutoffs`: open at 19 donors, and at the m-th most extreme value at 20 and 26 donors (5 of 2,000 and
+    35 of 2,600; computed plainly in floating point, m would come out 6 and 36, which the code's 1e-9 guard prevents);
+  - the guard on a throwaway git repo and without git;
+  - the record's checksums and the files' check against them.
 - `slurm/conformal_check.sbatch`, on the 80 GB A100 with 8 CPUs for the CDF. The held out stage also runs
   `phase1/goal3_report.py`.

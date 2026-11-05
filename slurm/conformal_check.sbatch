@@ -15,9 +15,11 @@
 #SBATCH --export=ALL
 # Conformal calibration of new donors' ranges from a finished run's trained models, no retraining
 # (phase1/conformal_check.py; notes/conformal_calibration.md). The contest reads only the inner validation donors. The
-# held out stage runs once, after the README records the method, the pick and the held out pass line (--recorded names
-# that commit), and then also writes goal 3 as written (phase1/goal3_report.py). The exact PITs' CDF runs on the CPUs
-# (cvae.mixture_cdf, up to 8 threads). Settings go after the script name, e.g.
+# held out stage runs once, after the README records the method, the pick, the held out pass line and the SHA256 of
+# the contest's calibration.csv and summary.json (--recorded names that commit; the code pack must hold it), and then
+# also writes goal 3 as written (phase1/goal3_report.py). On cuda either stage stops unless every stored output comes
+# out identical. The exact PITs' CDF runs on the CPUs (cvae.mixture_cdf, up to 8 threads). Settings go after the
+# script name, e.g.
 #   sbatch slurm/conformal_check.sbatch --run cvae_fixbg_combc_d24_w256_own0.1 --stage contest
 #   sbatch slurm/conformal_check.sbatch --run cvae_fixbg_combc_d24_w256_own0.1 --stage heldout --recorded <commit>
 set -euo pipefail

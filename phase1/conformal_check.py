@@ -41,27 +41,41 @@ entries, the rule, and by unique cells, the pick, tau's factors).
 
 --stage heldout runs only with --recorded naming the commit that recorded the method, the pick and the held out pass
 line: it must exist, be an ancestor of the code that runs, come after this note's commit (NOTE_COMMIT is its
-ancestor) and add the line MARKER to README.md (asked of git; without git, as in Alpine's code pack, of
-CODE_VERSION's conformal_records, the commits slurm/pack_code.sh finds the same way). Per fold, the held out donors
-are predicted again as train_cvae.py predicted them, with the same check
-against predictions.h5ad (values compared, no coverage), then the picked entry's cutoffs from <calibration>/
-calibration.csv are applied to their exact PITs: per pair coverage, items 1 to 4 as above with expressed from the held
-out cells' measured CLR (as goal3_report.py), plain's cutoffs under the same measure beside it, per pair coverage
-weighted equally by donor, and each held out donor's coverage over its expressed pairs. Writes <out>/heldout.csv and
-heldout_summary.json.
+ancestor, and not the note's commit itself) and add the line MARKER to README.md (asked of git; without git, as in
+Alpine's code pack, of CODE_VERSION's conformal_records, the commits slurm/pack_code.sh finds the same way). Under
+MARKER the record lists the SHA256 of the contest's calibration.csv and summary.json, one line per file naming it and
+its 64 hex digits; the stage reads them from the recorded commit's README.md (without git, from the packed README.md),
+checks the two files it loads from <calibration>/ against them and refuses on a mismatch. Per fold, the held out donors
+are predicted again as train_cvae.py predicted them, with the same check against predictions.h5ad (values compared, no
+coverage), then the picked entry's cutoffs are applied to their exact PITs. Each fold's inner donors come from its
+training donors, so the RA inner donors that set the cutoffs are held out donors too: items 1 to 4, the pass line, are
+scored on the held out donors that are not RA inner donors in any fold of the inner split table, with expressed pairs
+from those cells' measured CLR (as goal3_report.py), and beside them, for information, on all the held out donors, the
+calibrating ones marked. Each reading has plain's cutoffs under the same measure, per pair coverage weighted equally by
+donor and each donor's coverage over its expressed pairs. Writes <out>/heldout.csv (per reading, entry and pair) and
+heldout_summary.json (with both checksums). --debug-inner runs the same code on the inner validation donors instead
+(their stored inner_predictions.h5ad, rows asserted apart from every fold's held out ones), without the guard, into
+heldout_debug_inner.csv and heldout_debug_inner_summary.json: crash checks only.
+
+On cuda either stage stops unless every stored output comes out identical, as for any new code pack; on mps and cpu,
+and with --max-cells, it reports how many do.
 """
 import argparse
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
+from io import BytesIO
 
 import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
+ROOT = os.path.dirname(HERE)                      # the repo folder, or on Alpine the unpacked code pack
+sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
 from synatlas import cvae, io  # noqa: E402
 from synatlas.splits import inner_masks  # noqa: E402
@@ -79,32 +93,40 @@ STORED = [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", 
 TOP = 1 - 1e-12                                   # a cutoff at or above this leaves the upper side open
 NOTE_COMMIT = "dcb9f55"                           # the commit of notes/conformal_calibration.md and this code
 MARKER = "### Conformal calibration: recorded"    # the README.md line the recording commit adds (slurm/pack_code.sh too)
+RECORDED_FILES = ("calibration.csv", "summary.json")  # the contest's files whose SHA256 the record lists under MARKER
 COLUMNS = ["entry", "cell_type", "protein", "expressed_in_type", "entries", "below", "above", "coverage"]
+
+
+def git(*a):
+    return subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True)
+
+
+def has_git():
+    """Whether git answers for ROOT: the repository on the Mac, not Alpine's code pack."""
+    try:
+        return git("rev-parse", "--is-inside-work-tree").returncode == 0
+    except FileNotFoundError:
+        return False
 
 
 def recorded_commit(commit):
     """The held out stage's guard: the commit that recorded the method and the pass line exists, is an ancestor of the
-    code that runs, comes after NOTE_COMMIT (an ancestor of it) and adds the line MARKER to README.md. git answers where
-    the repository is (the Mac); in Alpine's code pack, which has no git, CODE_VERSION's conformal_records line does,
-    the commits that slurm/pack_code.sh finds the same way (git log --ancestry-path NOTE_COMMIT..HEAD -- README.md,
-    those whose README.md diff adds MARKER). Returns the full hash, or exits."""
-    root = os.path.dirname(HERE)
-    git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True)
+    code that runs, comes after NOTE_COMMIT (an ancestor of it, and not it) and adds the line MARKER to README.md. git
+    answers where the repository is (the Mac); in Alpine's code pack, which has no git, CODE_VERSION's conformal_records
+    line does, the commits that slurm/pack_code.sh finds the same way (git log --ancestry-path NOTE_COMMIT..HEAD --
+    README.md, those whose README.md diff adds MARKER). Returns the full hash, or exits."""
     if not commit:
         raise SystemExit("--stage heldout runs once, after the method, the pick and the held out pass line are "
                          "recorded in the README: give that commit with --recorded")
-    try:
-        in_repo = git("rev-parse", "--is-inside-work-tree").returncode == 0
-    except FileNotFoundError:
-        in_repo = False
-    if in_repo:
+    if has_git():
         r = git("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
         if r.returncode:
             raise SystemExit(f"--recorded {commit}: no such commit")
         full = r.stdout.strip()
+        note = git("rev-parse", "--verify", "--quiet", f"{NOTE_COMMIT}^{{commit}}").stdout.strip()
         if git("merge-base", "--is-ancestor", full, "HEAD").returncode:
             raise SystemExit(f"--recorded {commit}: not an ancestor of HEAD")
-        if git("merge-base", "--is-ancestor", NOTE_COMMIT, full).returncode:
+        if full == note or git("merge-base", "--is-ancestor", NOTE_COMMIT, full).returncode:
             raise SystemExit(f"--recorded {commit}: it does not come after {NOTE_COMMIT}, the note's commit")
         if "README.md" not in git("show", "--name-only", "--format=", full).stdout.split("\n"):
             raise SystemExit(f"--recorded {commit}: it did not change README.md")
@@ -112,7 +134,7 @@ def recorded_commit(commit):
         if "+" + MARKER not in added:
             raise SystemExit(f"--recorded {commit}: its README.md diff does not add the line {MARKER!r}")
         return full
-    path = os.path.join(root, "CODE_VERSION")
+    path = os.path.join(ROOT, "CODE_VERSION")
     lines = open(path).read().splitlines() if os.path.exists(path) else []
     listed = next((ln.split()[1:] for ln in lines if ln.startswith("conformal_records")), None)
     if listed is None:
@@ -122,6 +144,72 @@ def recorded_commit(commit):
     if len(commit) < 7 or len(match) != 1:
         raise SystemExit(f"--recorded {commit}: not among the packed code's conformal records {listed}")
     return match[0]
+
+
+def recorded_readme(full):
+    """README.md as the record has it: at the recorded commit where git answers (the Mac), else the code pack's
+    README.md (Alpine), which slurm/pack_code.sh packs from a commit with the record in its history."""
+    if has_git():
+        r = git("show", f"{full}:README.md")
+        if r.returncode:
+            raise SystemExit(f"no README.md at {full}")
+        return r.stdout
+    path = os.path.join(ROOT, "README.md")
+    if not os.path.exists(path):
+        raise SystemExit(f"no git here and no README.md in {ROOT}; repack the code with slurm/pack_code.sh")
+    with open(path) as f:
+        return f.read()
+
+
+def record_checksums(readme):
+    """The SHA256 the record lists for each of RECORDED_FILES, from README.md's text: in the section under the line
+    MARKER (up to the next heading of level 1 to 3), one line per file naming it (bare or after a folder) and its 64 hex
+    digits, as shasum -a 256 prints them or in prose. Lines for other files are ignored. Exits unless MARKER appears
+    once and each file has one checksum there."""
+    lines = readme.splitlines()
+    at = [i for i, ln in enumerate(lines) if ln.rstrip() == MARKER]
+    if len(at) != 1:
+        raise SystemExit(f"README.md has the line {MARKER!r} {len(at)} times; the record needs it once")
+    found = {f: set() for f in RECORDED_FILES}
+    for ln in lines[at[0] + 1:]:
+        if re.match(r"#{1,3} ", ln):
+            break
+        sums = re.findall(r"\b[0-9a-fA-F]{64}\b", ln)
+        names = [f for f in RECORDED_FILES if re.search(r"(?<![\w.-])" + re.escape(f) + r"(?![\w-]|\.\w)", ln)]
+        if not sums or not names:
+            continue
+        if len(sums) != 1 or len(names) != 1:
+            raise SystemExit(f"the record's line {ln.strip()!r} has {len(sums)} checksums for {names}; give one file "
+                             "and its SHA256 per line")
+        found[names[0]].add(sums[0].lower())
+    bad = {f: len(v) for f, v in found.items() if len(v) != 1}
+    if bad:
+        raise SystemExit(f"under {MARKER!r} the record must list one SHA256 for each of {list(RECORDED_FILES)}; "
+                         f"checksums found: {bad}")
+    return {f: v.pop() for f, v in found.items()}
+
+
+def calibration_files(folder, recorded):
+    """The contest's calibration.csv and summary.json from folder, each read once: their SHA256, checked against the
+    record's (recorded: file -> SHA256; None only under --debug-inner), and the table and summary parsed from the bytes
+    hashed. Exits on a mismatch."""
+    raw = {}
+    for f in RECORDED_FILES:
+        with open(os.path.join(folder, f), "rb") as fh:
+            raw[f] = fh.read()
+    sums = {f: hashlib.sha256(b).hexdigest() for f, b in raw.items()}
+    bad = [f for f in RECORDED_FILES if recorded is not None and sums[f] != recorded[f]]
+    if bad:
+        raise SystemExit("the contest's files in " + folder + " differ from the record: " + "; ".join(
+            f"{f} has SHA256 {sums[f]}, the record lists {recorded[f]}" for f in bad))
+    cal = pd.read_csv(BytesIO(raw["calibration.csv"])).set_index(["cell_type", "protein"])
+    return cal, json.loads(raw["summary.json"]), sums
+
+
+def ra_inner_donors(inner):
+    """The donors that set the cutoffs: the RA inner validation donors of any fold in the inner split table."""
+    m = inner.role.eq("inner_val") & inner.stratum.astype(str).ne("OA")
+    return sorted(inner.loc[m, "donor"].astype(str).unique())
 
 
 def reproduce(p, stored):
@@ -260,6 +348,7 @@ def predict_fold(args, ctx, k, which, scales, width_cells=0):
     tr, va, te = inner_masks(a.obs["sample"], ctx["inner"], k)
     if which == "inner":
         idx, S, name = np.flatnonzero(va), args.s_pred, "inner_predictions.h5ad"
+        assert not te[idx].any(), f"fold {k}: inner rows among the held out ones"
     else:
         r = ck["args"]
         assert float(r.get("subsample_train", 1.0)) >= 1 and not r.get("max_test_cells") and not r.get("thin_profile"), \
@@ -285,6 +374,11 @@ def predict_fold(args, ctx, k, which, scales, width_cells=0):
     same = sum(v["identical"] for v in check.values()), sum(v["entries"] for v in check.values())
     T.log(f"fold {k}: {len(idx):,} {which} cells predicted again in {time.time() - t0:.0f}s; stored outputs identical in "
           f"{same[0]:,} of {same[1]:,} entries")
+    if str(ctx["dev"]).startswith("cuda") and not args.max_cells and same[0] != same[1]:
+        off = [f"{o} {v['identical']:,} of {v['entries']:,} (largest difference {v['max_abs_diff']:.3g})"
+               for o, v in check.items() if v["identical"] != v["entries"]]
+        raise SystemExit(f"fold {k}: on cuda every stored output of {name} must come out identical; not so: "
+                         + "; ".join(off))
     theta, tau = model.theta().detach().cpu().numpy(), float(model.tau()) if model.n_samples else 0.0
     return obs, np.asarray(stored.X, dtype=np.float64), p, mask, theta, tau, check
 
@@ -507,58 +601,97 @@ def contest(args, ctx):
     print(f"pick: {pick}; wrote {args.out}")
 
 
-def heldout(args, ctx):
-    full_commit = recorded_commit(args.recorded)
-    T.log(f"recorded in {full_commit}")
-    t_start = time.time()
-    proteins = ctx["proteins"]
-    with open(os.path.join(args.calibration, "summary.json")) as f:
-        cs = json.load(f)
-    cal = pd.read_csv(os.path.join(args.calibration, "calibration.csv")).set_index(["cell_type", "protein"])
-    pick, c_all = cs["pick"], float(cs["tau_factor_all_donors"])
-    scales = (c_all,) if pick == "tau" and c_all != 1.0 else ()
-    obs_l, X_l, P0_l, Pp_l, check = [], [], [], [], {}
-    for k in args.folds:
-        obs, X, p, _, _, _, check[k] = predict_fold(args, ctx, k, "heldout", scales)
-        obs_l.append(obs), X_l.append(X), P0_l.append(p["pit_exact"])
-        Pp_l.append(p[f"pit_exact_c{c_all:g}"] if scales else p["pit_exact"])
-    obs, X, P0, Pp = pd.concat(obs_l, ignore_index=True), np.concatenate(X_l), np.concatenate(P0_l), np.concatenate(Pp_l)
-    assert (obs.stratum != "OA").all(), "held out donors outside RA"
-    ct, dn, fd = (obs[c].to_numpy() for c in ("cell_type", "donor", "fold"))
-    expressed = I.expressed_in_type(X, ct, proteins)
+def score_reading(m, obs, X, entries, proteins, calibrating, min_cells):
+    """One reading of the held out stage, on the cells m: for each entry (name -> exact PITs and lower and upper
+    cutoffs, all cells x proteins) per pair coverage, items 1 to 4 and per pair coverage weighted equally by donor, with
+    expressed pairs from these cells' measured CLR; each donor's coverage over its expressed pairs, the calibrating
+    donors marked."""
+    if not m.any():
+        return pd.DataFrame(columns=COLUMNS + ["coverage_donor_weighted"]), {"donors": 0, "entries": 0}
+    ct, dn, fd = (obs[c].to_numpy()[m] for c in ("cell_type", "donor", "fold"))
+    expressed = I.expressed_in_type(X[m], ct, proteins)
     types, donors = sorted(set(ct)), sorted(set(dn))
     ti, di = np.searchsorted(types, ct), np.searchsorted(donors, dn)
     E = expressed.loc[types, proteins].to_numpy(dtype=bool)
     cnt = np.zeros((len(types), len(donors)))
     np.add.at(cnt, (ti, di), 1.0)
-    if pick in ("pool", "subsample"):
-        lo, hi = (cutoff_matrix(cal, f"{pick}_{s}", ct, proteins) for s in ("lower", "upper"))
-    else:
-        lo, hi = np.full(P0.shape, LO), np.full(P0.shape, HI)
-    out_rows, items, spreads = [], {}, {}
-    for name, (Pm, l, h) in {pick: (Pp, lo, hi), "plain": (P0, LO, HI)}.items():
-        low, high = Pm < l, Pm > h
+    big = cnt >= min_cells
+    per_donor = {d: {"calibrated": d in calibrating, "entries": int((di == j).sum())} for j, d in enumerate(donors)}
+    tabs, items, spreads = [], {}, {}
+    for name, (P, lo, hi) in entries.items():
+        low, high = P[m] < lo[m], P[m] > hi[m]
         tab = pair_table(low, high, ct, types, proteins, expressed).assign(entry=name)
         inside = ~low & ~high
-        weighted, dcov = by_donor(inside, ti, di, len(types), len(donors), E[ti], cnt >= args.min_cells)
+        weighted, dcov = by_donor(inside, ti, di, len(types), len(donors), E[ti], big)
         tab["coverage_donor_weighted"] = weighted.ravel()
         items[name] = pass_items(tab, {int(k): float(inside[fd == k].mean()) for k in sorted(set(fd))})
         spreads[name] = spread(dcov)
-        out_rows.append(tab[COLUMNS + ["coverage_donor_weighted"]])
+        for j, d in enumerate(donors):
+            per_donor[d][f"coverage_expressed_{name}"] = float(dcov[j])
+        tabs.append(tab[COLUMNS + ["coverage_donor_weighted"]])
+    return pd.concat(tabs, ignore_index=True), {
+        "donors": len(donors), "entries": int(m.sum()), "expressed_pairs": int(E.sum()),
+        "donors_with_min_cells_per_type": dict(zip(types, big.sum(1).astype(int).tolist())), "items": items,
+        "donor_coverage_expressed": spreads, "per_donor": per_donor}
+
+
+def heldout(args, ctx, guard, cal, cs, sums):
+    t_start = time.time()
+    proteins, inner = ctx["proteins"], ctx["inner"]
+    which, who = ("inner", "inner") if args.debug_inner else ("heldout", "held out")
+    calibrating = ra_inner_donors(inner)
+    if cs.get("ra_inner_donors") != len(calibrating):
+        raise SystemExit(f"the contest calibrated on {cs.get('ra_inner_donors')} RA inner donors; the inner split "
+                         f"table has {len(calibrating)}")
+    T.log(("guard skipped (--debug-inner: inner donors only)" if guard is None else f"recorded in {guard}") +
+          f"; SHA256 calibration.csv {sums['calibration.csv']}, summary.json {sums['summary.json']}" +
+          ("" if guard is None else ", as the record lists"))
+    pick, c_all = cs["pick"], float(cs["tau_factor_all_donors"])
+    scales = (c_all,) if pick == "tau" and c_all != 1.0 else ()
+    obs_l, X_l, P0_l, Pp_l, check = [], [], [], [], {}
+    for k in args.folds:
+        obs, X, p, _, _, _, check[k] = predict_fold(args, ctx, k, which, scales)
+        obs_l.append(obs), X_l.append(X), P0_l.append(p["pit_exact"])
+        Pp_l.append(p[f"pit_exact_c{c_all:g}"] if scales else p["pit_exact"])
+    obs, X, P0, Pp = pd.concat(obs_l, ignore_index=True), np.concatenate(X_l), np.concatenate(P0_l), np.concatenate(Pp_l)
+    by_sample = inner.drop_duplicates("sample").set_index("sample")["donor"].astype(str)
+    assert (obs["sample"].map(by_sample).to_numpy() == obs.donor.to_numpy()).all(), "donors unlike the split table's"
+    if not args.debug_inner:
+        assert (obs.stratum != "OA").all(), "held out donors outside RA"
+    ct, full = obs.cell_type.to_numpy(), lambda v: np.full(P0.shape, v)
+    lo, hi = ((cutoff_matrix(cal, f"{pick}_lower", ct, proteins), cutoff_matrix(cal, f"{pick}_upper", ct, proteins))
+              if pick in ("pool", "subsample") else (full(LO), full(HI)))
+    entries = {pick: (Pp, lo, hi), "plain": (P0, full(LO), full(HI))}
+    calibrated = obs.donor.isin(calibrating).to_numpy()
+    tables, readings = {}, {}
+    for r, m, what in (("pass_line", ~calibrated, f"items 1 to 4: the {who} donors that are not RA inner donors in any "
+                                                  "fold"),
+                       ("all", np.ones(len(obs), dtype=bool), f"information: all the {who} donors, the calibrating "
+                                                              "ones marked")):
+        tables[r], readings[r] = score_reading(m, obs, X, entries, proteins, set(calibrating), args.min_cells)
+        readings[r] = {"what": what, **readings[r]}
+    pl = readings["pass_line"]
+    T.log(f"pass line on {pl['donors']} of the {readings['all']['donors']} {who} donors, those not RA inner donors in "
+          f"any fold ({len(calibrating)} RA inner donors calibrated); of the {pl['donors']}, with at least "
+          f"{args.min_cells} cells, per cell type: {pl.get('donors_with_min_cells_per_type', {})}")
+    stem = "heldout_debug_inner" if args.debug_inner else "heldout"
     os.makedirs(args.out, exist_ok=True)
-    pd.concat(out_rows, ignore_index=True).to_csv(os.path.join(args.out, "heldout.csv"), index=False)
-    summary = {"run": args.run, "stage": "heldout", "recorded": full_commit, "pick": pick, "tau_factor": c_all,
-               "calibration": args.calibration, "folds": args.folds, "device": str(ctx["dev"]),
-               "reproduction": {str(k): v for k, v in check.items()}, "heldout_donors": len(donors),
-               "heldout_entries": int(len(ct)), "expressed_pairs": int(E.sum()), "items": items,
-               "donor_coverage_expressed": spreads, "seconds": round(time.time() - t_start)}
-    with open(os.path.join(args.out, "heldout_summary.json"), "w") as f:
+    pd.concat([t.assign(reading=r) for r, t in tables.items()], ignore_index=True)[
+        ["reading"] + COLUMNS + ["coverage_donor_weighted"]].to_csv(os.path.join(args.out, f"{stem}.csv"), index=False)
+    summary = {"run": args.run, "stage": "heldout", "debug_inner": args.debug_inner,
+               "recorded": guard or "none: --debug-inner skips the guard", "calibration": args.calibration,
+               "calibration_sha256": sums, "pick": pick, "tau_factor": c_all, "folds": args.folds,
+               "device": str(ctx["dev"]), "max_cells": args.max_cells, "min_cells": args.min_cells,
+               "reproduction": {str(k): v for k, v in check.items()}, "calibrating_donors": calibrating,
+               "readings": readings, "seconds": round(time.time() - t_start)}
+    with open(os.path.join(args.out, f"{stem}_summary.json"), "w") as f:
         json.dump(summary, f, indent=1)
-    for name, it in items.items():
-        dc = spreads[name]
-        print(items_line(name, it) + f"; donors' coverage over expressed pairs {dc['min']:.3f} to {dc['median']:.3f} "
-              f"(min to median)")
-    print(f"wrote {args.out}")
+    for r, s in readings.items():
+        for name, it in s.get("items", {}).items():
+            dc = s["donor_coverage_expressed"][name]
+            print(items_line(f"{r}, {name}", it) + f"; donors' coverage over expressed pairs {dc['min']:.3f} to "
+                  f"{dc['median']:.3f} (min to median)")
+    print(f"wrote {os.path.join(args.out, stem)}.csv and {stem}_summary.json")
 
 
 def main():
@@ -579,18 +712,28 @@ def main():
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (Mac runs are for debugging)")
     ap.add_argument("--data-path", choices=["device", "host"], default="device")
     ap.add_argument("--max-cells", type=int, default=0,
-                    help="debugging: at most this many cells per fold (the draws then differ from the stored ones)")
+                    help="debugging: at most this many cells per fold (the draws then differ from the stored ones, so "
+                         "the check against them only reports, on cuda too)")
     ap.add_argument("--recorded", default="", help="heldout: the commit that recorded the method and the pass line")
+    ap.add_argument("--debug-inner", action="store_true",
+                    help="heldout, debugging: the held out stage's code on the inner validation donors in place of the "
+                         "held out ones, without the guard; no held out cell is predicted or scored")
     ap.add_argument("--calibration", default="", help="heldout: the contest's folder (default: --out's)")
-    ap.add_argument("--out", default="")
+    ap.add_argument("--out", default="", help="default results/phase1_cvae/conformal_<run>; with --debug-inner, "
+                                              "<work>/debug_conformal_<run>")
     args = ap.parse_args()
-    args.out = args.out or os.path.join(os.path.dirname(HERE), "results", "phase1_cvae", f"conformal_{args.run}")
+    if args.debug_inner and (args.stage != "heldout" or args.recorded):
+        raise SystemExit("--debug-inner goes with --stage heldout and without --recorded (it skips the guard)")
+    args.out = args.out or (os.path.join(args.work, f"debug_conformal_{args.run}") if args.debug_inner else
+                            os.path.join(ROOT, "results", "phase1_cvae", f"conformal_{args.run}"))
     args.calibration = args.calibration or args.out
     assert 1.0 in args.tau_grid, "the tau grid starts from 1 (no change)"
-    if args.stage == "heldout":
-        recorded_commit(args.recorded)                 # before anything loads
-    ctx = setup(args)
-    (contest if args.stage == "contest" else heldout)(args, ctx)
+    if args.stage == "contest":
+        contest(args, setup(args))
+        return
+    guard = None if args.debug_inner else recorded_commit(args.recorded)          # before anything loads
+    files = calibration_files(args.calibration, None if guard is None else record_checksums(recorded_readme(guard)))
+    heldout(args, setup(args), guard, *files)
 
 
 if __name__ == "__main__":
