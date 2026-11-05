@@ -133,11 +133,23 @@ entry that only widens every range, so it was changed before anything was record
   So an older README commit, or a later README edit without that line, can't open it.
 - **The record's checksums:** under that heading the record lists the SHA256 of the contest's `calibration.csv` and
   `summary.json`, one line per file naming it and its 64 hex digits (as `shasum -a 256` prints them, or in prose).
-  The stage reads them from the recorded commit's README.md (on Alpine, from the packed README.md, since there is no
-  git), checks the two files it loads against them, refuses to run on a mismatch and writes both checksums to
-  `heldout_summary.json`.
-- **Pass line (proposed):** items 1 to 4 as above, on the 43 donors' cells, with expressed pairs from those cells'
-  measured CLR, as `goal3_report.py` defines them.
+  The stage reads them from the recorded commit's README.md, the same text on both computers: on the Mac from git
+  (`git show <commit>:README.md`), and on Alpine, which has no git, from `conformal_record_<full hash>.md`, which
+  `slurm/pack_code.sh` writes into the code pack the same way for each recorded commit. It checks the two files it
+  loads against them, refuses to run on a mismatch and writes both checksums to `heldout_summary.json`.
+- **No debugging settings:** with `--recorded`, the stage refuses before anything loads:
+  - a device other than cuda (after resolving `--device auto`);
+  - `--max-cells`;
+  - folds other than all five;
+  - `--min-cells` other than 20;
+  - an `--out` that already holds `heldout_summary.json`, since the stage runs once;
+  - a calibration whose `summary.json` shows anything but a full cuda contest of this run at the default settings
+    (device, folds, `max_cells`, `min_cells`, B, the τ grid, `width_cells`).
+
+  Without these, a run on the Mac or on a subsample would look at held out coverage.
+- **Pass line (proposed):** items 1 to 4 as above, on the 43 donors' cells. The expressed pairs are one set for both
+  readings, from all 70 held out donors' measured CLR, as `goal3_report.py` defines it on the same cells. So the two
+  readings differ only in which donors are scored, and the labels come from measured protein, not the cutoffs.
 - **Beside it:** the same items on all 70 held out donors, plain under the same measure, goal 3 as written (not yet
   run on this setting), each pair's coverage weighted equally by donor, and each held out donor's coverage over its
   expressed pairs, the 27 marked.
@@ -233,9 +245,10 @@ The information beside the items:
   - **Its ranges** are 1.12 times plain's at the median over expressed pairs (0.81 to 1.59).
   - **Its lowest donor** is 300-0221 at 0.719 (0.683 under plain), then 300-2660 at 0.797.
 - **Repeated subsampling overcovers.** Coverage is about 0.98, with ranges about twice as wide. The conformal p value
-  always counts the new cell, worth 1/(k + 1). With k calibration donors and B = 100, each cutoff sits at the m-th
-  most extreme of the B k pooled values, m = ceil(B (0.05 (k + 1) − 1)), so each tail aims at m / (B k). That is
-  99.5% coverage at 20 donors and 97.3% at 26, so the 0.976 to 0.982 seen is built in at this many donors.
+  always counts the new cell, worth 1/(k + 1). With k calibration donors and B = 100, each cutoff is the value in
+  position m, counting from that end of the B k pooled values, sorted, m = ceil(B (0.05 (k + 1) − 1)), so each tail
+  aims at m / (B k). That is 99.5% coverage at 20 donors and 97.3% at 26, so the 0.976 to 0.982 seen is built in at
+  this many donors.
 - **The τ rule took 2.0, the top of its grid, in every round.** It counts only expressed pairs below 85%, so it can
   only move up the grid. It stays as committed. It would change the pick only if some factor met item 3, and it has 7
   unexpressed pairs outside at 1.0 and 8 at 2.0. At 2.0 it also fails item 2: one widening for all pairs misses on
@@ -265,23 +278,28 @@ The project lead left these decisions to the user on 2026-11-04.
   - **The held out guard** (`NOTE_COMMIT`, `MARKER`) refuses to run unless the commit meets the conditions above. On
     the Mac it asks git. Alpine's code pack has no git, so there it reads `CODE_VERSION`'s `conformal_records` line.
     `slurm/pack_code.sh` writes that line the same way: from `git log --ancestry-path dcb9f55..HEAD -- README.md`, the
-    commits whose README.md diff adds the marker line.
+    commits whose README.md diff adds the marker line. It packs each of those commits' README.md as
+    `conformal_record_<full hash>.md`. In a throwaway clone on 2026-11-04, with a record and a README edit after it,
+    the unpacked record read without git equals `git show <record>:README.md`; with no record the pack holds none.
+    Both ran under macOS's bash 3.2.
   - **The record's checksums** (`record_checksums`, `calibration_files`) are read as above, and the two files are
     parsed from the same bytes that were hashed.
-  - **`--debug-inner`** runs the held out stage's code on the inner donors instead, without the guard, for crash
-    checks. It reads their stored `inner_predictions.h5ad`, asserts each fold's rows apart from its held out ones,
-    never opens `predictions.h5ad`, and writes `heldout_debug_inner.csv` and `heldout_debug_inner_summary.json`. As in
-    the contest, setup loads the reference panel, which holds every cell. On the Mac with `--max-cells 300` it ran on
-    all five folds (2026-11-04). A rerun logging every HDF5 file opened found only the five `inner_predictions.h5ad`
-    and `ref_panel.h5ad`.
+  - **The refusals** (`full_run`, `full_contest`) run after the guard, before anything loads.
+  - **`--debug-inner`** runs the held out stage's code on the inner donors instead, without the guard or the
+    refusals, for crash checks. It reads their stored `inner_predictions.h5ad`, asserts each fold's rows apart from
+    its held out ones, never opens `predictions.h5ad`, and writes `heldout_debug_inner.csv` and
+    `heldout_debug_inner_summary.json`. As in the contest, setup loads the reference panel, which holds every cell. On
+    the Mac with `--max-cells 300` it ran on all five folds (2026-11-04). A rerun logging every HDF5 file opened found
+    only the five `inner_predictions.h5ad` and `ref_panel.h5ad`.
   - **`--min-cells`** lowers the 20 cell rule, for crash checks on a few cells only.
 - `tests/test_conformal.py`, on made up data:
   - `mixture_cdf` against `scipy.stats.nbinom`, with 1 thread and with 4;
   - `randomized_pit` and `mixture_quantile` on a single NB;
   - `pool_cutoffs` on toys with known donor weighted quantiles;
-  - `subsample_cutoffs`: open at 19 donors, and at the m-th most extreme value at 20 and 26 donors (5 of 2,000 and
+  - `subsample_cutoffs`: open at 19 donors, and at position m from each end at 20 and 26 donors (5 of 2,000 and
     35 of 2,600; computed plainly in floating point, m would come out 6 and 36, which the code's 1e-9 guard prevents);
-  - the guard on a throwaway git repo and without git;
-  - the record's checksums and the files' check against them.
+  - the guard on a throwaway git repo and without git, and the record's text the same from git and from the pack;
+  - the record's checksums and the files' check against them;
+  - each of the held out stage's refusals, and through `main()`, that they come before anything loads.
 - `slurm/conformal_check.sbatch`, on the 80 GB A100 with 8 CPUs for the CDF. The held out stage also runs
   `phase1/goal3_report.py`.

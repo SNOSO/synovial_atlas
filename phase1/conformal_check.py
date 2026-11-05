@@ -44,21 +44,27 @@ line: it must exist, be an ancestor of the code that runs, come after this note'
 ancestor, and not the note's commit itself) and add the line MARKER to README.md (asked of git; without git, as in
 Alpine's code pack, of CODE_VERSION's conformal_records, the commits slurm/pack_code.sh finds the same way). Under
 MARKER the record lists the SHA256 of the contest's calibration.csv and summary.json, one line per file naming it and
-its 64 hex digits; the stage reads them from the recorded commit's README.md (without git, from the packed README.md),
-checks the two files it loads from <calibration>/ against them and refuses on a mismatch. Per fold, the held out donors
-are predicted again as train_cvae.py predicted them, with the same check against predictions.h5ad (values compared, no
-coverage), then the picked entry's cutoffs are applied to their exact PITs. Each fold's inner donors come from its
-training donors, so the RA inner donors that set the cutoffs are held out donors too: items 1 to 4, the pass line, are
-scored on the held out donors that are not RA inner donors in any fold of the inner split table, with expressed pairs
-from those cells' measured CLR (as goal3_report.py), and beside them, for information, on all the held out donors, the
-calibrating ones marked. Each reading has plain's cutoffs under the same measure, per pair coverage weighted equally by
-donor and each donor's coverage over its expressed pairs. Writes <out>/heldout.csv (per reading, entry and pair) and
-heldout_summary.json (with both checksums). --debug-inner runs the same code on the inner validation donors instead
-(their stored inner_predictions.h5ad, rows asserted apart from every fold's held out ones), without the guard, into
-heldout_debug_inner.csv and heldout_debug_inner_summary.json: crash checks only.
+its 64 hex digits. The stage reads them from the recorded commit's README.md, from git where it answers and otherwise
+from the copy slurm/pack_code.sh packs from git as conformal_record_<full hash>.md, so the Mac and Alpine read the same
+text; it checks the two files it loads from <calibration>/ against them and refuses on a mismatch. It takes no
+debugging settings: before anything loads it also refuses a device other than cuda (after resolving auto),
+--max-cells, other folds than all five, --min-cells other than 20, an --out that already holds heldout_summary.json
+(it runs once), and a calibration whose summary.json isn't a full cuda contest of this run at the default settings.
+Per fold, the held out donors are predicted again as train_cvae.py predicted them, with the same check against
+predictions.h5ad (values compared, no coverage), then the picked entry's cutoffs are applied to their exact PITs. Each
+fold's inner donors come from its training donors, so the RA inner donors that set the cutoffs are held out donors too:
+items 1 to 4, the pass line, are scored on the held out donors that are not RA inner donors in any fold of the inner
+split table, and beside them, for information, on all the held out donors, the calibrating ones marked. Both readings
+take one set of expressed pairs, from all the held out cells' measured CLR as goal3_report.py computes it on the same
+cells, so they differ only in which donors are scored. Each has plain's cutoffs under the same measure, per pair
+coverage weighted equally by donor and each donor's coverage over its expressed pairs. Writes <out>/heldout.csv (per
+reading, entry and pair) and heldout_summary.json (with both checksums). --debug-inner runs the same code on the inner
+validation donors instead (their stored inner_predictions.h5ad, rows asserted apart from every fold's held out ones),
+without the guard or these refusals, into heldout_debug_inner.csv and heldout_debug_inner_summary.json: crash checks
+only.
 
 On cuda either stage stops unless every stored output comes out identical, as for any new code pack; on mps and cpu,
-and with --max-cells, it reports how many do.
+and with --max-cells (only debugging runs use it), it reports how many do.
 """
 import argparse
 import hashlib
@@ -88,6 +94,8 @@ ENTRIES = ("plain", "pool", "subsample", "tau")
 LIMITS = {"expressed_below_85": 10, "expressed_above_95": 5, "unexpressed_outside": 4}
 MIN_CELLS = 20                                    # cells of a type for a donor to calibrate, as the donor checks
 MIN_DONORS = 20                                   # calibration donors repeated subsampling needs per 5% tail
+CONTEST_DEFAULTS = {"folds": [0, 1, 2, 3, 4], "max_cells": 0, "min_cells": MIN_CELLS, "B": 100,
+                    "tau_grid": list(TAU_GRID), "width_cells": 20}  # a full contest, as its summary.json records it
 STORED = [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"), ("in90", "cvae_in90"),
           ("width90", "cvae_width90"), ("crps", "cvae_crps")]
 TOP = 1 - 1e-12                                   # a cutoff at or above this leaves the upper side open
@@ -98,7 +106,7 @@ COLUMNS = ["entry", "cell_type", "protein", "expressed_in_type", "entries", "bel
 
 
 def git(*a):
-    return subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True)
+    return subprocess.run(["git", "-C", ROOT, *a], capture_output=True, encoding="utf-8")
 
 
 def has_git():
@@ -147,17 +155,19 @@ def recorded_commit(commit):
 
 
 def recorded_readme(full):
-    """README.md as the record has it: at the recorded commit where git answers (the Mac), else the code pack's
-    README.md (Alpine), which slurm/pack_code.sh packs from a commit with the record in its history."""
+    """README.md as the recorded commit has it, the same text on both computers: git show <commit>:README.md where git
+    answers (the Mac), else conformal_record_<full hash>.md, which slurm/pack_code.sh writes into the code pack the same
+    way for each recorded commit (Alpine)."""
     if has_git():
         r = git("show", f"{full}:README.md")
         if r.returncode:
             raise SystemExit(f"no README.md at {full}")
         return r.stdout
-    path = os.path.join(ROOT, "README.md")
+    path = os.path.join(ROOT, f"conformal_record_{full}.md")
     if not os.path.exists(path):
-        raise SystemExit(f"no git here and no README.md in {ROOT}; repack the code with slurm/pack_code.sh")
-    with open(path) as f:
+        raise SystemExit(f"no git here and no {os.path.basename(path)} in {ROOT}; repack the code with "
+                         "slurm/pack_code.sh")
+    with open(path, encoding="utf-8") as f:
         return f.read()
 
 
@@ -204,6 +214,36 @@ def calibration_files(folder, recorded):
             f"{f} has SHA256 {sums[f]}, the record lists {recorded[f]}" for f in bad))
     cal = pd.read_csv(BytesIO(raw["calibration.csv"])).set_index(["cell_type", "protein"])
     return cal, json.loads(raw["summary.json"]), sums
+
+
+def full_run(args, device):
+    """The real held out stage takes no debugging settings; before anything loads it refuses a device other than cuda
+    (device: --device resolved), --max-cells, other folds than all five, --min-cells other than 20, and an --out that
+    already holds heldout_summary.json, since the stage runs once."""
+    bad = []
+    if str(device).split(":")[0] != "cuda":
+        bad.append(f"the device is {device}, not cuda")
+    if args.max_cells:
+        bad.append(f"--max-cells {args.max_cells}")
+    if list(args.folds) != CONTEST_DEFAULTS["folds"]:
+        bad.append(f"--folds {' '.join(map(str, args.folds))}, not all five")
+    if args.min_cells != MIN_CELLS:
+        bad.append(f"--min-cells {args.min_cells}, not {MIN_CELLS}")
+    if os.path.exists(os.path.join(args.out, "heldout_summary.json")):
+        bad.append(f"{args.out} already holds heldout_summary.json: the stage runs once")
+    if bad:
+        raise SystemExit("the held out stage takes no debugging settings: " + "; ".join(bad))
+
+
+def full_contest(cs, run):
+    """The calibration's summary.json must show a full cuda contest of this run at the default settings."""
+    want = {"run": run, "stage": "contest", **CONTEST_DEFAULTS}
+    bad = [f"{k} {cs.get(k)!r}, not {v!r}" for k, v in want.items() if cs.get(k) != v]
+    if str(cs.get("device")).split(":")[0] != "cuda":
+        bad.append(f"device {cs.get('device')!r}, not cuda")
+    if bad:
+        raise SystemExit("the calibration is not a full cuda contest of this run at the default settings: "
+                         + "; ".join(bad))
 
 
 def ra_inner_donors(inner):
@@ -601,15 +641,14 @@ def contest(args, ctx):
     print(f"pick: {pick}; wrote {args.out}")
 
 
-def score_reading(m, obs, X, entries, proteins, calibrating, min_cells):
+def score_reading(m, obs, entries, expressed, proteins, calibrating, min_cells):
     """One reading of the held out stage, on the cells m: for each entry (name -> exact PITs and lower and upper
     cutoffs, all cells x proteins) per pair coverage, items 1 to 4 and per pair coverage weighted equally by donor, with
-    expressed pairs from these cells' measured CLR; each donor's coverage over its expressed pairs, the calibrating
-    donors marked."""
+    the expressed pairs given (the same for every reading); each donor's coverage over its expressed pairs, the
+    calibrating donors marked."""
     if not m.any():
         return pd.DataFrame(columns=COLUMNS + ["coverage_donor_weighted"]), {"donors": 0, "entries": 0}
     ct, dn, fd = (obs[c].to_numpy()[m] for c in ("cell_type", "donor", "fold"))
-    expressed = I.expressed_in_type(X[m], ct, proteins)
     types, donors = sorted(set(ct)), sorted(set(dn))
     ti, di = np.searchsorted(types, ct), np.searchsorted(donors, dn)
     E = expressed.loc[types, proteins].to_numpy(dtype=bool)
@@ -662,13 +701,14 @@ def heldout(args, ctx, guard, cal, cs, sums):
     lo, hi = ((cutoff_matrix(cal, f"{pick}_lower", ct, proteins), cutoff_matrix(cal, f"{pick}_upper", ct, proteins))
               if pick in ("pool", "subsample") else (full(LO), full(HI)))
     entries = {pick: (Pp, lo, hi), "plain": (P0, full(LO), full(HI))}
+    expressed = I.expressed_in_type(X, ct, proteins)        # from all the cells, as goal3_report.py: both readings'
     calibrated = obs.donor.isin(calibrating).to_numpy()
     tables, readings = {}, {}
     for r, m, what in (("pass_line", ~calibrated, f"items 1 to 4: the {who} donors that are not RA inner donors in any "
                                                   "fold"),
                        ("all", np.ones(len(obs), dtype=bool), f"information: all the {who} donors, the calibrating "
                                                               "ones marked")):
-        tables[r], readings[r] = score_reading(m, obs, X, entries, proteins, set(calibrating), args.min_cells)
+        tables[r], readings[r] = score_reading(m, obs, entries, expressed, proteins, set(calibrating), args.min_cells)
         readings[r] = {"what": what, **readings[r]}
     pl = readings["pass_line"]
     T.log(f"pass line on {pl['donors']} of the {readings['all']['donors']} {who} donors, those not RA inner donors in "
@@ -681,6 +721,7 @@ def heldout(args, ctx, guard, cal, cs, sums):
     summary = {"run": args.run, "stage": "heldout", "debug_inner": args.debug_inner,
                "recorded": guard or "none: --debug-inner skips the guard", "calibration": args.calibration,
                "calibration_sha256": sums, "pick": pick, "tau_factor": c_all, "folds": args.folds,
+               "expressed_pairs": int(expressed.to_numpy().sum()),
                "device": str(ctx["dev"]), "max_cells": args.max_cells, "min_cells": args.min_cells,
                "reproduction": {str(k): v for k, v in check.items()}, "calibrating_donors": calibrating,
                "readings": readings, "seconds": round(time.time() - t_start)}
@@ -700,11 +741,12 @@ def main():
     ap.add_argument("--scheme", default="donor_k5")
     ap.add_argument("--run", required=True, help="a finished train_cvae.py run (work/<scheme>_<run>/)")
     ap.add_argument("--stage", choices=["contest", "heldout"], default="contest")
-    ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
+    ap.add_argument("--folds", type=int, nargs="+", default=list(CONTEST_DEFAULTS["folds"]))
     ap.add_argument("--s-pred", type=int, default=100, help="prior draws per inner cell, as inner_checks.py")
-    ap.add_argument("--B", type=int, default=100, help="repeated subsampling's draws")
+    ap.add_argument("--B", type=int, default=CONTEST_DEFAULTS["B"], help="repeated subsampling's draws")
     ap.add_argument("--tau-grid", type=float, nargs="+", default=list(TAU_GRID))
-    ap.add_argument("--width-cells", type=int, default=20, help="RA inner cells per cell type and fold for range widths")
+    ap.add_argument("--width-cells", type=int, default=CONTEST_DEFAULTS["width_cells"],
+                    help="RA inner cells per cell type and fold for range widths")
     ap.add_argument("--seed", type=int, default=0, help="subsampling draws and the width cells")
     ap.add_argument("--min-cells", type=int, default=MIN_CELLS,
                     help="cells of a type for a donor to calibrate: the rule is 20, as the donor checks; lower only to "
@@ -717,7 +759,7 @@ def main():
     ap.add_argument("--recorded", default="", help="heldout: the commit that recorded the method and the pass line")
     ap.add_argument("--debug-inner", action="store_true",
                     help="heldout, debugging: the held out stage's code on the inner validation donors in place of the "
-                         "held out ones, without the guard; no held out cell is predicted or scored")
+                         "held out ones, without the guard or its refusals; no held out cell is predicted or scored")
     ap.add_argument("--calibration", default="", help="heldout: the contest's folder (default: --out's)")
     ap.add_argument("--out", default="", help="default results/phase1_cvae/conformal_<run>; with --debug-inner, "
                                               "<work>/debug_conformal_<run>")
@@ -731,9 +773,14 @@ def main():
     if args.stage == "contest":
         contest(args, setup(args))
         return
-    guard = None if args.debug_inner else recorded_commit(args.recorded)          # before anything loads
-    files = calibration_files(args.calibration, None if guard is None else record_checksums(recorded_readme(guard)))
-    heldout(args, setup(args), guard, *files)
+    guard = None if args.debug_inner else recorded_commit(args.recorded)          # all before anything loads
+    if guard:
+        full_run(args, T.pick_device(args.device))
+    recorded = None if guard is None else record_checksums(recorded_readme(guard))
+    cal, cs, sums = calibration_files(args.calibration, recorded)
+    if guard:
+        full_contest(cs, args.run)
+    heldout(args, setup(args), guard, cal, cs, sums)
 
 
 if __name__ == "__main__":

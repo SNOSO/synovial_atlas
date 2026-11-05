@@ -1,10 +1,15 @@
 """Conformal calibration (phase1/conformal_check.py, notes/conformal_calibration.md), on made up data: the predictive
 mixture's CDF, randomized PIT and quantiles, CDF pooling's and repeated subsampling's cutoffs, the held out stage's
-guard on a throwaway git repo and without git, and the record's checksums of the contest's files."""
+guard on a throwaway git repo and without git, the record's checksums of the contest's files, and the held out stage's
+refusals of debugging settings."""
 import hashlib
+import json
 import os
+import pathlib
+import re
 import subprocess
 import sys
+import types
 
 import numpy as np
 import pytest
@@ -92,9 +97,9 @@ def test_subsample_cutoffs_open_at_19_donors():
 
 
 @pytest.mark.parametrize("k, m", [(20, 5), (26, 35)])
-def test_subsample_cutoffs_at_the_mth_most_extreme(k, m):
-    # m = ceil(B (0.05 (k + 1) - 1)) with B = 100: the 5th most extreme of 2,000 values at 20 donors, the 35th of
-    # 2,600 at 26
+def test_subsample_cutoffs_at_position_m_from_each_end(k, m):
+    # m = ceil(B (0.05 (k + 1) - 1)) with B = 100: position 5 from each end of the 2,000 values sorted at 20 donors,
+    # position 35 of 2,600 at 26
     B, rng = 100, np.random.default_rng(4)
     x = rng.permutation(k * B) / (k * B)
     donor = rng.permutation(np.repeat(np.arange(k), B))
@@ -112,7 +117,7 @@ def run_git(repo, *a):
 def commit(repo, message, files):
     for name, text in files.items():
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
-        (repo / name).write_text(text)
+        (repo / name).write_text(text, encoding="utf-8")
     run_git(repo, "add", "-A")
     run_git(repo, "commit", "-q", "-m", message)
     return run_git(repo, "rev-parse", "HEAD")
@@ -138,7 +143,7 @@ def throwaway(tmp_path, monkeypatch):
     run_git(repo, "checkout", "-q", "-b", "side")
     c["side"] = commit(repo, "a record off HEAD's history", {"README.md": f"# Repo\n\nmore text\n\n{C.MARKER}\n"})
     run_git(repo, "checkout", "-q", main)
-    c["record"] = commit(repo, "the record", {"README.md": f"# Repo\n\nmore text\n\n{C.MARKER}\n\nthe method\n"})
+    c["record"] = commit(repo, "the record", {"README.md": f"# Repo\n\nmore text\n\n{C.MARKER}\n\nthe method, τ\n"})
     monkeypatch.setattr(C, "ROOT", str(repo))
     monkeypatch.setattr(C, "NOTE_COMMIT", c["note"][:7])
     return c
@@ -155,19 +160,36 @@ def test_guard_with_git(throwaway):
     assert "the method" in C.recorded_readme(c["record"]) and "the method" not in C.recorded_readme(c["side"])
 
 
+def test_record_text_the_same_from_git_and_from_the_pack(throwaway, tmp_path, monkeypatch):
+    repo, full = pathlib.Path(C.ROOT), throwaway["record"]
+    commit(repo, "a README edit after the record", {"README.md": "# Repo\n\nedited after, τ\n"})
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    with open(pack / f"conformal_record_{full}.md", "wb") as f:      # as slurm/pack_code.sh writes it
+        subprocess.run(["git", "-C", str(repo), "show", f"{full}:README.md"], stdout=f, check=True)
+    on_the_mac = C.recorded_readme(full)
+    monkeypatch.setattr(C, "ROOT", str(pack))
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    assert not C.has_git() and C.recorded_readme(full) == on_the_mac and "edited after" not in on_the_mac
+
+
 def test_guard_without_git(tmp_path, monkeypatch):
     pack = tmp_path / "pack"
     pack.mkdir()
     one, two = "abcdef1" + "0" * 33, "abcdef1" + "1" * 33
     (pack / "CODE_VERSION").write_text(f"commit 1234567\ndate 2026-11-04\nconformal_records {one} {two}\n")
-    (pack / "README.md").write_text(f"# Repo\n\n{C.MARKER}\n\nthe packed record\n")
+    (pack / "README.md").write_text(f"# Repo\n\n{C.MARKER}\n\nthe packed README, edited after the record\n")
+    record = f"# Repo\n\n{C.MARKER}\n\nthe record as git shows it, with τ\n"
+    (pack / f"conformal_record_{one}.md").write_text(record, encoding="utf-8")
     monkeypatch.setattr(C, "ROOT", str(pack))
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))  # git finds no repository above the pack either
     assert not C.has_git()
     assert C.recorded_commit("abcdef10") == one and C.recorded_commit(two) == two
     assert "not among" in refused("abcdef1")                      # ambiguous: both records start so
     assert "not among" in refused("1234567")                      # the packed commit, not a record
-    assert "the packed record" in C.recorded_readme(one)
+    assert C.recorded_readme(one) == record                       # the record's own README.md, not the packed one
+    with pytest.raises(SystemExit, match=f"no conformal_record_{two}.md"):
+        C.recorded_readme(two)                                    # listed, but its README.md not packed
     (pack / "CODE_VERSION").write_text("commit 1234567\ndate 2026-11-04\n")
     assert "no conformal_records" in refused(one)
 
@@ -200,3 +222,102 @@ def test_calibration_files_checked_against_the_record(tmp_path):
     assert C.calibration_files(str(tmp_path), None)[2] == sums                  # --debug-inner: hashed, not checked
     with pytest.raises(SystemExit, match="differ from the record"):
         C.calibration_files(str(tmp_path), {**sums, "summary.json": "0" * 64})
+
+
+def run_settings(tmp_path, **changes):
+    """A real held out run's settings: the defaults, with changes."""
+    return types.SimpleNamespace(**{"max_cells": 0, "folds": [0, 1, 2, 3, 4], "min_cells": 20,
+                                    "out": str(tmp_path / "out"), **changes})
+
+
+def test_full_run_takes_the_defaults_on_cuda(tmp_path):
+    C.full_run(run_settings(tmp_path), "cuda")
+    C.full_run(run_settings(tmp_path), "cuda:0")
+
+
+@pytest.mark.parametrize("device, changes, why", [
+    ("mps", {}, "the device is mps, not cuda"),
+    ("cpu", {}, "the device is cpu, not cuda"),
+    ("cuda", {"max_cells": 300}, "--max-cells 300"),
+    ("cuda", {"folds": [0]}, "--folds 0, not all five"),
+    ("cuda", {"folds": [0, 1, 2, 3]}, "--folds 0 1 2 3, not all five"),
+    ("cuda", {"min_cells": 1}, "--min-cells 1, not 20"),
+], ids=["device=mps", "device=cpu", "max_cells=300", "folds=0", "folds=0,1,2,3", "min_cells=1"])
+def test_full_run_refuses(tmp_path, device, changes, why):
+    with pytest.raises(SystemExit, match=re.escape(why)):
+        C.full_run(run_settings(tmp_path, **changes), device)
+
+
+def test_full_run_refuses_auto_without_cuda(tmp_path, monkeypatch):
+    import torch
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)  # as on the Mac
+    with pytest.raises(SystemExit, match="not cuda"):
+        C.full_run(run_settings(tmp_path), C.T.pick_device("auto"))
+
+
+def test_full_run_refuses_an_out_that_holds_a_summary(tmp_path):
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "heldout_summary.json").write_text("{}")
+    with pytest.raises(SystemExit, match="already holds heldout_summary.json: the stage runs once"):
+        C.full_run(run_settings(tmp_path), "cuda")
+
+
+def contest_summary(**changes):
+    """A full cuda contest's summary.json of the run r, with changes."""
+    return {"run": "r", "stage": "contest", "device": "cuda", **C.CONTEST_DEFAULTS, "pick": "pool",
+            "tau_factor_all_donors": 2.0, "ra_inner_donors": 27, **changes}
+
+
+def test_full_contest_takes_a_full_cuda_contest():
+    C.full_contest(json.loads(json.dumps(contest_summary())), "r")             # as read back from summary.json
+
+
+@pytest.mark.parametrize("changes", [{"run": "other"}, {"stage": "heldout"}, {"device": "mps"}, {"device": "cpu"},
+                                     {"folds": [0]}, {"max_cells": 300}, {"min_cells": 1}, {"B": 50}, {"B": None},
+                                     {"tau_grid": [1.0, 2.0]}, {"width_cells": 0}],
+                         ids=lambda c: "{}={}".format(*next(iter(c.items()))))
+def test_full_contest_refuses(changes):
+    (key, value), = changes.items()
+    with pytest.raises(SystemExit, match=re.escape(f"{key} {value!r}")):
+        C.full_contest(json.loads(json.dumps(contest_summary(**changes))), "r")
+
+
+class Loaded(Exception):
+    """Raised in place of setup(): the stage got as far as loading."""
+
+
+def loaded(args):
+    raise Loaded
+
+
+def test_main_refuses_before_anything_loads(throwaway, tmp_path, monkeypatch):
+    """Through main(), with a record listing a full cuda contest's checksums: another device, a changed summary.json
+    and a used --out stop before setup(), and the right settings reach it."""
+    contest = tmp_path / "contest"
+    contest.mkdir()
+    (contest / "calibration.csv").write_text("cell_type,protein,pool_lower,pool_upper\nT cell,CD3,0.05,0.97\n")
+    (contest / "summary.json").write_text(json.dumps(contest_summary()))
+    sums = {f: hashlib.sha256((contest / f).read_bytes()).hexdigest() for f in C.RECORDED_FILES}
+    repo = pathlib.Path(C.ROOT)
+    commit(repo, "the record taken out", {"README.md": "# Repo\n"})
+    rec = commit(repo, "the record with its checksums", {"README.md": f"# Repo\n\n{C.MARKER}\n\n" + "".join(
+        f"- `{f}` SHA256 `{s}`\n" for f, s in sums.items())})
+    monkeypatch.setattr(C, "setup", loaded)
+    argv = lambda out, device: ["conformal_check.py", "--work", str(tmp_path), "--run", "r", "--stage", "heldout",
+                                "--recorded", rec[:7], "--calibration", str(contest), "--out", str(out),
+                                "--device", device]
+    monkeypatch.setattr(sys, "argv", argv(tmp_path / "out", "cpu"))
+    with pytest.raises(SystemExit, match="the device is cpu, not cuda"):
+        C.main()
+    monkeypatch.setattr(sys, "argv", argv(tmp_path / "out", "cuda"))
+    with pytest.raises(Loaded):
+        C.main()
+    (tmp_path / "used").mkdir()
+    (tmp_path / "used" / "heldout_summary.json").write_text("{}")
+    monkeypatch.setattr(sys, "argv", argv(tmp_path / "used", "cuda"))
+    with pytest.raises(SystemExit, match="the stage runs once"):
+        C.main()
+    (contest / "summary.json").write_text(json.dumps(contest_summary(device="mps")))
+    monkeypatch.setattr(sys, "argv", argv(tmp_path / "out", "cuda"))
+    with pytest.raises(SystemExit, match="differ from the record"):
+        C.main()
