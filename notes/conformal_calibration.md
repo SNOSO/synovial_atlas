@@ -149,6 +149,21 @@ Corrections to the survey this note started from:
 - **The τ rule wasn't defined anywhere.** It is defined above from the calibration donors, so it competes on the same
   footing.
 
+## The laptop preview (Mac debugging, before the plan and the rules)
+
+Before the plan was written and before the rules were committed in dcb9f55, a short script on the Mac sized what
+calibration could do. It read Alpine's stored inner PITs (`cvae_pit`, from the 100 count draws) for the 27 RA inner
+donors, each fold's inner cells pooled over the five folds, and left out one donor at a time. Each pair's cutoffs were
+ordinary split conformal over the other RA donors' cells of the type: the 5% and 95% quantiles with the (n + 1)
+correction, every cell weighted equally (so each donor by its number of cells) and no 20 cell rule. So it was none of
+the contest's entries. On the donors left out, by the stored PIT and over the recorded pass line's 78 expressed pairs
+(defined on all 31 inner donors), expressed pairs below 85% went from 14 under plain to 0, none were above 95% either
+way, and unexpressed pairs outside 85% to 95% went from 2 to 1 of 198. Folds weren't scored. The plan quoted this
+result, so the plan and the rules were written knowing it. It was approximate: cells beyond all 100 draws pile up at
+PIT 0 or 1, as under the score above, and a cutoff can't be placed inside a pile. Where more than 5% of a pair's
+calibration cells sit on one, the cutoff lands on it and every cell there counts as inside. The script ran inline and
+wasn't kept.
+
 ## The laptop contest (Mac debugging, read after the rules were committed)
 
 The full contest ran on the Mac (`--device mps`, 8 CDF threads, 858 s). It ran on the code as committed in dcb9f55, and
