@@ -531,8 +531,8 @@ def main():
         ("New donors vary more", "intervals for donors the model never saw",
          ["• New donors spread 1.3 to 1.5 times τ,", "  and differ protein by protein too",
           "• Pass line: item 1 fails, 14 of 78", "  expressed pairs under 85% (at most 10);",
-          "  the other six items hold", "• Proposed, not adopted: calibrate each",
-          "  pair's interval on the RA inner donors"]),
+          "  the other six items hold", "• Adopted: CDF pooling, the contest's pick;",
+          "  passed on 43 held out donors (2026-11-05)"]),
     ]
     for k, (title, sub_, lines) in enumerate(cards):
         box(ax, 296 + k * (cw + 18), y7, cw, h7, DONOR, title, sub_, head=48, d=k + 1, size=9.5, step=18, top=21,
