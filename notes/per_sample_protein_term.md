@@ -268,3 +268,135 @@ line is not on the table; this only sizes the effect.
 
 Nothing in the pass line, or in the d and lambda rule, would change. A run with h would be a new likelihood, recorded
 before any run, as the combined term and its centering were.
+
+## Step 1, choice 1's data check: what the tail cells are (written 2026-11-05, before it ran)
+
+Stage A goes ahead with d 24 centered (the README's stage A section, "Decision (2026-11-05)"); a fix replaces it only
+by the rule recorded there. Step 1 is choice 1's data check, and step 2, a τ rule under choice 3, is chosen only after
+it reads out. It is Mac debugging and read only. It uses only the inner donors' cells: each fold's inner predictions
+from Alpine, a cell inner in two folds counted once per fold. It changes nothing.
+
+The tail cells are those sized above: 3 or more of the type's expressed proteins with a randomized PIT above 0.999.
+The panel has no isotype controls (its 58 antibodies all target proteins; IgG-Fc detects surface IgG), so every
+readout is indirect. Each compares a donor's tail cells with its other cells of the same type.
+
+1. **Own gene RNA.** Take each protein that comes out in a donor's tail cells and has its own gene on the panel.
+   Compare its gene's RNA (log counts per 10,000 of the cell's panel RNA) and the protein (log count over the depth
+   factor) in those tail cells with the donor's other cells of the type below their 90th percentile of the protein.
+   - **The reference** for what a biological rise looks like is the same contrast on the donor's high protein cells,
+     at or above that percentile, whose PIT is inside 0.05 to 0.95. They were chosen inside their range, so their RNA
+     rise is an upper reference.
+   - **Reported:** the RNA rise per unit of protein rise in each group, for each donor, type and protein with at least
+     5 cells in each group and 20 in the rest.
+2. **RNA state, beyond depth.** For each donor and type with at least 10 tail cells: how well the panel RNA tells
+   tail cells from the rest, by cross validated AUC with each cell kept whole across folds.
+   - From log RNA depth alone.
+   - From depth and the RNA's top 20 principal components.
+   - From those components after removing what depth explains, beside the same with the labels shuffled 20 times.
+3. **Specific against background, briefly.**
+   - The depth factor of tail and other cells within each donor and type with at least 5 tail cells, extended from the
+     three tail heavy donors to all.
+   - Per type, the share of tail cells with a protein the type does not express above all draws, against other cells.
+4. **Pools.** The inner donors per sequencing pool, with each donor's share of tail cells. A sequencing pool is where
+   the libraries were sequenced, not a staining batch, so a pattern by pool points to handling without naming the
+   step.
+5. **Batch columns.** The reference's obs columns beyond sequencing_pool that could mark processing or staining (in
+   `ref_panel.h5ad` and in the AMP file it was built from), and the tail cells' shares by any such column.
+
+**Reading map, written before the run:**
+- **Technical** (staining or handling): the tail cells' own gene RNA rises much less per unit of protein than the
+  reference's; the RNA tells tail cells apart beyond depth no better than shuffled labels; and the tail heavy donors
+  share a pool or a processing batch. The fix then leans to a readout that tolerates outliers (choice 1).
+- **Biology:** the own gene RNA rises as in the reference; the RNA tells tail cells apart beyond depth; and the tail
+  spreads across pools and batches. The fix then leans to τ or h (choices 2 and 3).
+- **Mixed or unclear:** said as such. The choice of step 2 stays the user's, made after this reads out.
+
+The check is `phase1/tail_cells_origin.py`, writing to `work/phase1/debug_tail_origin_cvae_fixbg_combc_d24_w256_own0.1/`
+with its `log.txt`.
+
+### Step 1's results (2026-11-05, Mac debugging, read after the run; the reading is the user's)
+
+**What ran.** `phase1/tail_cells_origin.py` ran on the Mac from Alpine's inner predictions, on the inner donors' cells
+only; the results are in the folder above.
+- **The runs:** the log is the sixth run's. The first stopped at readout 4 on a bug in the script, and the fourth lost
+  its printed output to the folder, which OneDrive syncs. Each later run reproduced the earlier tables by checksum.
+- **The cells:** 2,794 tail entries (2,669 cells) of the 137,764 inner entries, as `tail_cells_check.py` found.
+- **Readout 2b,** the tail cells against the reference cells, was added after readout 2 was read, at the user's
+  request.
+
+1. **Own gene RNA** (311 combinations of donor, type and protein; 21 donors).
+   - **Measured:** for about the same protein rise (median 1.51 in the tail cells and 1.45 in the reference cells, on
+     the log of count over depth), the own gene's RNA rose 0.13 in the tail cells against 0.65 in the reference cells.
+   - **Per unit of protein:** 0.087 against 0.44, lower in 86% of the combinations (median ratio 0.22). That holds in
+     the three tail heavy donors (0.135 against 0.401) and in the others (0.076 against 0.461).
+   - **Reading:** this is largely built in by the groups' definitions. Tail cells are, by definition, cells whose
+     protein the model, reading RNA, predicts too low, and the reference cells were chosen inside their range. So a
+     weak own gene RNA rise in the tail is expected under biology with post-transcriptional regulation as well as under
+     a technical cause. It can't tell them apart.
+2. **RNA state beyond depth.**
+   - **Against all other cells** (50 combinations of donor and type): depth alone gives a median AUC of 0.52, depth and
+     RNA 0.62, and RNA beyond depth 0.60 (0.46 to 0.79). That is above the shuffled labels' 95th percentile in 30 of
+     the 50; the shuffled median is 0.49.
+   - **Against the reference cells** (readout 2b; 44 combinations with at least 10 of each): depth alone gives 0.73,
+     because the tail cells carry less panel RNA than the reference cells, a median 0.65 times as much (0.14 to 1.05),
+     less in 43 of the 44. Against their type's median the tail cells' RNA is about 1.0 to 1.2 times (the sizing
+     above). Depth and RNA give 0.76, and RNA beyond depth 0.63 (0.23 to 0.93), above the shuffled 95th percentile in
+     26 of the 44; the shuffled median is 0.49.
+   - **On the 44 combinations both cover,** the AUC beyond depth is 0.60 against all others and 0.63 against the
+     reference cells.
+   - **Reading:** neither version can tell the causes apart. Against all other cells, mostly low protein, the
+     separation may reflect a high protein state. Against the reference cells it is built in by the groups'
+     definitions, as in readout 1: the reference cells were chosen because the model's range covered their high
+     protein, and the tail cells because their protein lay above it. At similar protein (readout 1's groups: median
+     rises 1.51 and 1.45), that means the model's predictions differ, so the groups differ by construction in what the
+     model reads, chiefly the RNA (beside the antibody depth factor). The prior network reads log1p RNA counts without
+     library size normalization, so that can include depth, which fits the tail cells' 0.65 times the reference cells'
+     panel RNA and the depth AUC of 0.73. Descriptively, the tail cells carry about their type's median panel RNA (1.0
+     to 1.2 times, the sizing above), while the high protein cells the model fits carry more.
+3. **Specific against background.**
+   - **Depth factor:** the tail cells' depth factor over the other cells' within each donor and type is a median 1.00
+     in the three tail heavy donors (0.89 to 1.14, 9 combinations) and 0.96 in the others (0.33 to 1.11, 57). It is
+     lower in a few: 300-0507's B and T cells (0.33 and 0.42), 300-2666's myeloid cells (0.55), and 300-0464's T and
+     myeloid cells (0.69 and 0.76).
+   - **Unexpressed proteins:** per type, a protein the type does not express is above all draws in 26% to 57% of tail
+     cells, against 18% to 26% of other cells.
+   - **Reading:** no general rise in background binding, but the excess is not purely specific either.
+4. **Pools.**
+   - **Measured:** the four donors with the highest shares of tail cells are all in sequencing pool 7: 301-1468
+     (27.8%), 300-0221 (25.8%), 300-2660 (9.9%) and 300-0502 (6.9%). The next is 300-0489, in pool 5 (5.7%). Pool 7's
+     other four inner donors sit at 0.2% to 1.7%, a median of 0.9% against 1.2% for the other pools' donors.
+   - **Reading:** 4 of pool 7's 8 inner donors are tail heavy against 1 of the other 23. Tail heavy means over 5% of
+     their inner cells; the hypergeometric probability is 0.010, with the 5% line drawn after looking. Pool 7's other
+     donors are not. The four span three processing dates (300-2660 and 300-0502 share 2019-09-16) and four sites.
+     Not pool wide; a sequencing pool isn't a staining batch.
+5. **Batch columns.**
+   - **`ref_panel.h5ad`** has, beyond `sequencing_pool`, `pipeline_date` (19 dates) and `tissue_type`.
+   - **The AMP file adds:**
+     - `site` (12 collection sites);
+     - `single_cell_tech`;
+     - `cell_count_to_10x` (cells loaded);
+     - `protein_run`, one per sample (the ADT library), so it groups nothing;
+     - `atac_run` (17 samples, one each);
+     - clinical columns.
+   - **No staining batch.** None of these columns is a staining batch.
+   - **The tail heavy donors:** the three come from three sites (Pittsburgh, Colorado, Columbia), all with
+     `single_cell_tech` "CITEseq". Three of the four top donors loaded 800 to 888 cells, but 300-0529, also at 800, has
+     0.2% tail cells.
+
+**Overall: mixed.** Step 1 doesn't decide step 2, which is paused. Stage A proceeds under the recorded decision (the
+README's stage A section, "Decision (2026-11-05)"). Readouts 1 and 2 can't separate the causes as designed. The one
+lead is the concentration in four of pool 7's samples. AMP's records are the best remaining way to explain it; none of
+the four has a repeat biopsy to test it within a donor.
+
+**The question for AMP:** were these five donors' samples stained or processed differently from the others (for
+example the staining run, antibody lot or titration, washes, or handling)? They are the five donors over the 5% line.
+The first four were sequenced in pool 7; 300-0489, in pool 5, is the one tail heavy donor outside pool 7. Their IDs
+in the AMP file:
+
+| Donor | Sequencing pool | Share of inner cells in the tail | Sample | ADT library |
+|---|---|---|---|---|
+| 301-1468 | 7 | 27.8% | BRI-477 | BRI-478 |
+| 300-0221 | 7 | 25.8% | BRI-527 | BRI-528 |
+| 300-2660 | 7 | 9.9% | BRI-509 | BRI-510 |
+| 300-0502 | 7 | 6.9% | BRI-503 | BRI-504 |
+| 300-0489 | 5 | 5.7% | BRI-485 | BRI-486 |
