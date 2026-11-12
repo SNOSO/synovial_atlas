@@ -6,7 +6,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 
 | Path | What | Made by |
 |---|---|---|
-| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A job files write here when submitted from the repo folder |
+| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (`inner_e1000`, totalVI's rerun on the inner split, one per fold, with no `_gpu.csv`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A job files write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
@@ -26,9 +26,9 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `conformal_<run>/` | conformal calibration of new donors' ranges (`notes/conformal_calibration.md`), the contest on the RA inner donors: each entry's coverage per pair on the donors left out (`contest.csv`), each left out donor's coverage over its expressed pairs (`donors.csv`), each entry's cutoffs per pair from all the calibrating donors (`calibration.csv`), and the settings, the check against the stored outputs and the items (`summary.json`); after the main README's record, the held out check (`heldout.csv`, `heldout_summary.json`) | `phase1/conformal_check.py --run <run> --stage contest`; `--stage heldout --recorded <commit>` |
 | `pool_background_<run>/` | the background per pool and antibody in the data's floor cells (types with median CLR 0), and the run's starting, learned and expected backgrounds against its held out donors, split into background and protein value (`pool_background.csv`); the optimizer steps per fold and each background's move (`steps_by_fold.csv`, `background_by_fold.csv`); an untrained model's x / c_i with the run's settings (`decoder_start.csv`); held out coverage per pool, cell type and antibody (`coverage_by_pool.csv`); `fig_pool_background.png` for the PI | `phase1/pool_background.py --run <run>` |
 | `compare_<run>/` | within cell type Spearman next to totalVI and the baselines, with `noninferiority.csv` (the pass test) | `phase1/evaluate.py --add-run <run>` |
-| `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e500 --add-run <run> --out ...` (500 epoch caps) |
+| `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e1000 --add-run <run> --out ...` (1,000 epoch caps; `inner_e500`, with 500, until 2026-11-06) |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
-| `compare_inner_thin_<slide>/` | the same against `inner_e500`'s runs thinned to the same slide (added on 2026-10-29) | `phase1/evaluate.py --run inner_e500_thin_<slide> --add-run <run>_thin_<slide> --out ...` |
+| `compare_inner_thin_<slide>/` | the same against `inner_e1000`'s runs thinned to the same slide (added on 2026-10-29; `inner_e500`'s until 2026-11-06) | `phase1/evaluate.py --run inner_e1000_thin_<slide> --add-run <run>_thin_<slide> --out ...` |
 
 On Alpine the scripts write into this folder of the code checkout
 (`/projects/$USER/synovial_atlas/results/phase1_cvae/`); copy it from there into this one to keep it.
@@ -533,7 +533,7 @@ On Alpine the scripts write into this folder of the code checkout
   computes. Canceled while pending: the inner checks 35116961 and 35116982, and a second choice, 35117421. Failed: pool
   background 35116981 and 35117423, which started before any d 24 model existed (`pool_background.py` stops on a fold
   without `model.pt` with an UnboundLocalError, not a message); their logs did not come back with the others. Check 3
-  of `inner_e500`: its result to follow.
+  of `inner_e500`: its result is in the entry of 2026-11-06 on the three checks.
 - 2026-10-30, step 0 (`depth_reliability/`, 35116115): the per cell step recomputed from the stored centers gives the
   stored depth factors in every fold (to within 4.3e-13). Per fold, over the training cells: SD of log ℓ_c 0.367 to
   0.388, 10.9% to 14.3% of it between cell types within pools, and 10.7% to 13.0% of cells falling back to the densest
@@ -930,3 +930,59 @@ On Alpine the scripts write into this folder of the code checkout
     own, `seeds_combc/`, since `final/` waits on the stress test.
   - **Information only:** the seeds' own 90% coverage and the folder's other tables. The reported ranges stay the
     recorded run's calibrated ones.
+- 2026-11-06, the three checks of `inner_e500` that the entry of 2026-10-29 sets before the stress test and the
+  scores against totalVI, run on Alpine with the main README's commands.
+  - **Checks 1 and 2 (2026-10-29), passed:** each of the five folds of `donor_k5_inner_e500` has a `model_ref`, and
+    each fold's log (array 34743672) shows scvi-tools 1.4.1 with torch 2.4.0+cu121 on CUDA, in the job's environment
+    line and in `train_fold.py`'s own.
+  - **Check 3 (read on 2026-11-06), not met:** the epochs in each fold's `history.csv`, counted as `evaluate.py`
+    counts them. The query stopped under its 500 cap in every fold (folds 0 to 4: 425, 377, 360, 291 and 316
+    epochs). The reference stopped under its cap in folds 1, 2 and 4 (450, 436 and 492) but reached it in folds 0
+    and 3 (500), so in those two folds the cap ended its training, not early stopping on the inner validation donors,
+    which the 500 epoch caps were set to ensure (the entry of 2026-10-21).
+  - **The reference's validation curve** (read on 2026-11-06 from the same files: totalVI's own `elbo_validation`,
+    which says nothing about the comparison). In folds 1, 2 and 4 the best epoch lies 45 before the end (405 of
+    450, 391 of 436 and 447 of 492), so the early stopping patience is 45 epochs. In fold 0 the best is at epoch 475,
+    25 before the cap, and in fold 3 at 495, 5 before it, so without the cap they would have stopped at epochs 520
+    and 540 at the earliest. Over the 100 epochs up to its best, the best value improved by 0.67 in fold 0 and 1.28
+    in fold 3, against 1.14 to 1.29 in the folds that stopped on their own; from one epoch to the next it moved by
+    a median of 0.11 to 0.22 over the last 50 epochs.
+  - **Next:** the rerun recorded in the next entry. The stress test and the scores against totalVI stay held, and
+    none of them has been submitted.
+- 2026-11-06, recorded before any comparison of the VAE with totalVI: totalVI on the inner split is rerun with 1,000
+  epoch caps for the reference and the query, as `inner_e1000`, because check 3 of `inner_e500` was not met (the
+  entry above). The user decided this on 2026-11-06.
+  - **The run:** `inner_e500`'s command but for the caps, the job's time and its logs (`train_fold.py --inner-split
+    splits_donor_k5_inner.csv --max-epochs 1000 --query-epochs 1000`, seed 0, scvi-tools 1.4.1), on the 80 GB card
+    for 8 hours, since 1,000 reference epochs alone take about 4 hours at about 15 seconds each (the main README).
+    Its logs come here (`logs/synatlas_p1_totalvi_<array>_<fold>`). `train_fold.py` has not changed since
+    2026-10-17, so no new code pack.
+  - **Submitted** on 2026-11-06, before this record was committed, as array 35302756 from 4a7d781's code pack, on
+    A100 80GB cards (`logs/synatlas_p1_totalvi_35302756_<fold>`, which name both). Its five folds all finished that
+    day, in 2:46 to 3:24 each; their `.err` files, the same in every fold, hold only the libraries' warnings. A
+    second submission of the same command on 2026-11-11, array 35597058, stopped in every fold at `train_fold.py`'s
+    guard, which refuses a fold that already holds a `predictions.h5ad`, before writing anything
+    (`logs/synatlas_p1_totalvi_35597058_<fold>`, whose `.err` files give the refusal); the run folder is 35302756's
+    alone.
+  - **All five folds:** `evaluate.py` reads every fold of one run folder. In folds 1, 2 and 4 early stopping ended
+    `inner_e500` under its caps, so for them the new caps change nothing in the rule.
+  - **`inner_e500`** stays on Alpine as it is and is not the comparison's baseline, as with `inner` before it.
+  - **Checks and hold:** the three checks are repeated on `inner_e1000`, check 3 against its 1,000 caps; if a fold
+    reaches a cap, nothing is scored until the user decides. The stress test and the scores against totalVI,
+    phase 1's and `inner_e1000`, stay held until the checks are done and the submission is confirmed. In the stress
+    test, `inner_e1000`'s thinned runs (`inner_e1000_thin_<slide>`, `--ref-model-from donor_k5_inner_e1000
+    --query-epochs 1000`) take the place of `inner_e500`'s. The commands are in the main README's stage A section,
+    "totalVI's rerun on the inner split (2026-11-06)".
+- 2026-11-11, the three checks of `inner_e1000` (the entry above), on Alpine with the main README's commands: all
+  three passed.
+  - **Check 1:** each of the five folds of `donor_k5_inner_e1000` has a `model_ref`.
+  - **Check 2:** each fold's log (array 35302756) shows scvi-tools 1.4.1 with torch 2.4.0+cu121 on CUDA, in the
+    job's environment line and in `train_fold.py`'s own.
+  - **Check 3:** the reference stopped at 572, 450, 436, 583 and 492 epochs in folds 0 to 4 and the query at 411,
+    377, 360, 322 and 316, all under the 1,000 caps, so early stopping ended training in every fold; each fold's log
+    has scvi-tools' early stopping message for both, after 45 epochs without a new best. Folds 1, 2 and 4 stopped at
+    the same reference and query epochs as `inner_e500`. Folds 0 and 3 went on past 500 to 572 and 583, later than
+    the earliest stops their `inner_e500` curves implied (epochs 520 and 540, the entry of 2026-11-06 on the three
+    checks), and their queries, mapped onto the new references, stopped at 411 and 322 (`inner_e500`: 425 and 291).
+  - **Next:** the stress test and the scores against totalVI, phase 1's and `inner_e1000`, once the submission is
+    confirmed; none of them has been submitted.

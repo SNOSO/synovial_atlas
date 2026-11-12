@@ -1,0 +1,24 @@
+[rank: 0] Seed set to 0
+/projects/sreynoso@xsede.org/synovial_atlas/phase1/train_fold.py:121: DeprecationWarning: We recommend using setup_mudata for multi-modal data.It does not influence model performance
+  scvi.model.TOTALVI.setup_anndata(ref, protein_expression_obsm_key="protein_counts",
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+💡 Tip: For seamless cloud logging and experiment tracking, try installing [litlogger](https://pypi.org/project/litlogger/) to enable LitLogger, which logs metrics and artifacts automatically to the Lightning Experiments platform.
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/lightning/pytorch/core/optimizer.py:317: The lr scheduler dict contains the key(s) ['monitor'], but the keys will be ignored. You need to call `lr_scheduler.step()` manually in manual optimization.
+SLURM auto-requeueing enabled. Setting signal handlers.
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'train_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=17` in the `DataLoader` to improve performance.
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'val_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=17` in the `DataLoader` to improve performance.
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/scvi/model/base/_save_load.py:158: UserWarning: Some proteins have all 0 counts in some batches. These proteins will be treated as missing measurements; however, this can occur due to experimental design/biology. Reinitialize the model with `override_missing_proteins=True`,to override this behavior.
+  model = cls(adata, **non_kwargs, **kwargs)
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+💡 Tip: For seamless cloud logging and experiment tracking, try installing [litlogger](https://pypi.org/project/litlogger/) to enable LitLogger, which logs metrics and artifacts automatically to the Lightning Experiments platform.
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/lightning/pytorch/core/optimizer.py:317: The lr scheduler dict contains the key(s) ['monitor'], but the keys will be ignored. You need to call `lr_scheduler.step()` manually in manual optimization.
+SLURM auto-requeueing enabled. Setting signal handlers.
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'train_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=17` in the `DataLoader` to improve performance.
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'val_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=17` in the `DataLoader` to improve performance.
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/lightning/pytorch/loops/fit_loop.py:534: Found 101 module(s) in eval mode at the start of training. This may lead to unexpected behavior during training. If this is intentional, you can ignore this warning.
+/projects/sreynoso@xsede.org/synovial_atlas/phase1/train_fold.py:208: FutureWarning: `__version__` is deprecated, use `importlib.metadata.version('anndata')` instead.
+  "anndata": str(ad.__version__), "cuda": str(torch.cuda.is_available())}
