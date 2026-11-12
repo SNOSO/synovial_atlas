@@ -14,6 +14,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `grid_comb/` | the choice of d under the combined term (d 20, 24 and 32 at width 256 and λ = 0.1, 2026-10-30; same rule and tolerance) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_comb` |
 | `grid_combc/` | the same choice under the centered term (`--center-gamma`, 2026-10-31; same settings, rule and tolerance) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_combc` |
 | `seeds_fixbg/` | d 16 and d 20 at width 256 with seeds 0 and 1 (no choice): how far a run's inner score moves with its starting weights | `phase1/evaluate_cvae.py --out results/phase1_cvae/seeds_fixbg` |
+| `seeds_combc/` | d 24 centered with seeds 0, 1 and 2 (no choice): what the seeds report under the stage A decision of 2026-11-05, the spread of each cell type's median Spearman across the seeds beside its spread across held out donors (`spread.csv`); each run's own calibration and scores are information only | `phase1/evaluate_cvae.py --out results/phase1_cvae/seeds_combc --reference <run> --seed-runs <run>_s1 <run>_s2 --runs <run>` |
 | `lambda_fixbg/` | the λ choice for the fixed background's chosen setting (`lambda_choice.csv`) | `phase1/evaluate_cvae.py --out results/phase1_cvae/lambda_fixbg` |
 | `depth_test/` | the direct test of the depth factor: per held out antibody and pool, the Spearman between four depth factors built without it and its count in its floor cells (`heldout_scores.csv`, `summary.json`); the 60% floor rule across folds and the sources of the depth factor's variation across folds | `phase1/depth_heldout_test.py`, `phase1/floor_rule_checks.py` |
 | `depth_reliability/` | step 0, data only: how reliable each cell's depth factor is, from split halves of its antibodies, per fold and pool (`reliability_by_pool.csv`), per fold and cell type within donors (`reliability_by_type.csv`, which βᵢ is read against), per split (`reliability_by_split.csv`) and per fold (`summary.json`) | `phase1/depth_reliability.py` (`slurm/depth_reliability.sbatch`) |
@@ -911,3 +912,21 @@ On Alpine the scripts write into this folder of the code checkout
   reason, what the two extra seeds report (accuracy only; the reported ranges stay the recorded run's calibrated
   ones) and the held commands as they would run: the seeds, then, once the checks of `inner_e500` are in, the stress
   test and the scores against totalVI. Nothing is submitted yet.
+- 2026-11-06, d 24 centered's two extra seeds, as the stage A decision of 2026-11-05 records them, and their scoring.
+  - **The runs:** seed 1 is `logs/synatlas_p1_cvae5_35274510*` and seed 2 `logs/synatlas_p1_cvae5_35274511*`, both
+    from 4a7d781's code pack on A100 80GB cards; their main `.err` files were empty and are not kept. Each trained all
+    five folds with the recorded run's settings and its own seed (d 24, width 256, λ = 0.1, `--sample-term
+    --center-gamma`), keeping epochs 23 to 45 (seed 0: 26 to 50).
+  - **The stopping score's 5 fold mean:** seed 0 −135.151, seed 1 −135.219 and seed 2 −135.172. Per fold, seed 1 lies
+    −0.19 to +0.03 from seed 0 and seed 2 −0.16 to +0.07. The inner share of negative own gene slopes is 2.1% and 2.8%
+    (seed 0: 2.5%).
+  - **What the seeds report, accuracy** (`seeds_combc/`, `logs/synatlas_p1_cvae_eval_35298778.out`, the same pack):
+    each cell type's median within cell type Spearman over its expressed proteins varies across the three seeds with
+    an SD of 0.001 (fibroblasts) to 0.008 (NK), against 0.065 (myeloid) to 0.134 (B cells) across the held out donors
+    (`spread.csv`), so 1% to 10% of the donors' spread. The medians by type move by at most 0.016 across the seeds
+    (NK). The scoring job's `.err` held only torch's warning that it can't initialize NVML (the job runs on a CPU
+    node) and is not kept.
+  - **Where:** the decision record names `final/`'s `spread.csv`. The same computation ran first in a folder of its
+    own, `seeds_combc/`, since `final/` waits on the stress test.
+  - **Information only:** the seeds' own 90% coverage and the folder's other tables. The reported ranges stay the
+    recorded run's calibrated ones.
