@@ -1,0 +1,6 @@
+fold,reference_epochs,reference_cap,query_epochs,query_cap,reference_reached_cap,query_reached_cap
+0,572,1000,411,1000,False,False
+1,450,1000,377,1000,False,False
+2,436,1000,360,1000,False,False
+3,583,1000,322,1000,False,False
+4,492,1000,316,1000,False,False

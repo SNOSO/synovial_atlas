@@ -6,7 +6,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 
 | Path | What | Made by |
 |---|---|---|
-| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (`inner_e1000`, totalVI's rerun on the inner split, one per fold, with no `_gpu.csv`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A job files write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here |
+| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A job files write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
@@ -986,3 +986,109 @@ On Alpine the scripts write into this folder of the code checkout
     checks), and their queries, mapped onto the new references, stopped at 411 and 322 (`inner_e500`: 425 and 291).
   - **Next:** the stress test and the scores against totalVI, phase 1's and `inner_e1000`, once the submission is
     confirmed; none of them has been submitted.
+- 2026-11-12, the stress test submitted as the main README's stage A section lists it, with the user's go-ahead of
+  2026-11-12 after `inner_e1000`'s checks. Neither slide's profile existed on Alpine and no thinned run did, so the
+  profile job runs first (35616743; `LABEL_KEY` unset, so each slide is compared whole with the whole reference) and
+  every thinned run waits on it: phase 1's totalVI (`thin_<slide>`, arrays 35616745 for 100153F1S and 35616746 for
+  PSRGEN_051_023PA4), `inner_e1000`'s (`inner_e1000_thin_<slide>`, 35616757 and 35616758) and the model's, loaded
+  and not retrained (`cvae_fixbg_combc_d24_w256_own0.1_thin_<slide>`, 35616760 and 35616761). Before any score is
+  read, each of the model's thinned folds' `gap.json` is checked against the recorded run's for that fold: the per
+  sample term and its centering on, and the same number of training samples and the same τ (the user's condition,
+  2026-11-12). The scores follow once every run is in and the check is reported.
+- 2026-11-13, the model's ten thinned folds finished (35616760 and 35616761, on Alpine's clock between 01:34 and
+  01:49, each in under 3 minutes; logs here). Each log shows 4a7d781's pack, the 80 GB card, the model loaded from the
+  recorded run's fold and not retrained (epochs 50, 40, 26, 38 and 26 in folds 0 to 4, each 15 epochs, the patience,
+  before that fold's last epoch in `synatlas_p1_cvae5_35125339_fold<k>.out`) and all of the fold's held out cells
+  predicted. The thinning reached the slide's median in every fold: 462 counts for 100153F1S (target 462) and 289
+  for PSRGEN_051_023PA4 (target 290). Each `.err` holds only anndata's FutureWarning about `__version__`. A loaded
+  model's log doesn't print the per sample term or τ, so the `gap.json` check still has to be run on Alpine. The
+  held out summary line each log prints waits for the report with the check and the scores.
+- 2026-11-13, the profile job and totalVI's twenty thinned folds finished too, all from 4a7d781's pack:
+  - **Profiles** (35616743, on a CPU node; its `.err` holds only torch's warning that it can't initialize NVML). For
+    100153F1S, 565,194 of 566,756 cells have 10 or more transcripts, with a median of 462 transcripts and 341 genes
+    per cell; for PSRGEN_051_023PA4, 273,376 of 279,529, with 290 and 230. Both slides match 5009 genes to the
+    reference (6 unmatched).
+  - **totalVI** (`thin_<slide>`: 35616745 for 100153F1S and 35616746 for PSRGEN_051_023PA4;
+    `inner_e1000_thin_<slide>`: 35616757 and 35616758; logs here). Every fold ran on the 80 GB card, loaded its
+    reference and wrote `predictions.h5ad`, in 7 to 10 minutes for `thin_<slide>` and 19 to 37 for
+    `inner_e1000_thin_<slide>`. The thinning gave the same median counts as the model's (462 and 289), median genes
+    of 337 to 342 against 341 for 100153F1S and 228 to 236 against 230 for PSRGEN_051_023PA4, and left at most 0.1%
+    of cells short of their target depth. The `thin_<slide>` queries ran to the 100 epoch cap in every fold, as
+    phase 1's own queries did (`results/phase1/README.md`); the `inner_e1000_thin_<slide>` queries stopped early,
+    at 383, 345, 350, 460 and 228 of 1,000 epochs in folds 0 to 4 on 100153F1S and 317, 342, 372, 385 and 228 on
+    PSRGEN_051_023PA4 (the last epoch in each log, the same as `baseline_epochs.csv` counts from `history.csv`).
+    Each `.err` holds the same scvi-tools and Lightning messages and anndata's FutureWarning.
+  - **Next:** the `gap.json` check, then the scores.
+- 2026-11-13, the `gap.json` check, run on Alpine before any score was read (the user's condition of 2026-11-12):
+  all ten of the model's thinned folds are the same as the recorded run's fold. `sample_term` and `center_gamma` are
+  true in each, and `training_samples` and `tau` equal the recorded run's to every printed digit: 60, 60, 61, 60 and
+  60 training samples and τ 0.19479359686374664, 0.2074977308511734, 0.20979245007038116, 0.211858868598938 and
+  0.2057655304670334 in folds 0 to 4, for both slides.
+  - **Scores,** submitted the same day as the main README's stage A section lists them, after `ls -d` showed all
+    seven output folders free on Alpine (both scoring scripts write into a folder that already exists): the model
+    against phase 1's totalVI (`compare_cvae_fixbg_combc_d24_w256_own0.1/`, 35654640) and against `inner_e1000`
+    (`compare_inner_cvae_fixbg_combc_d24_w256_own0.1/`, 35654643); on thinned RNA against phase 1's
+    (`compare_thin_<slide>/`, 35654644 for 100153F1S and 35654645 for PSRGEN_051_023PA4) and against `inner_e1000`'s
+    (`compare_inner_thin_<slide>/`, 35654650 and 35654651); and the summary (`final/`, 35654676).
+- 2026-11-13, the scores: six of the seven folders, copied here the same day (`final/` and the seven jobs' logs are
+  not back yet), reported with the `gap.json` check above as the user asked on 2026-11-12. All six score the same
+  270,422 held out cells of 70 donors.
+  - **Accuracy (goal 1), the pass criterion written before the first run** (main README): per cell type, the model
+    minus totalVI in median within cell type Spearman over the proteins expressed in the type; the pooled statistic
+    is the median over the six types, and the lower end of its 90% donor bootstrap interval (1,000 draws) must be at
+    or above −0.03, with no cell type's difference below −0.04. **Passed against both baselines**
+    (`noninferiority.csv`): against phase 1's totalVI, +0.043 (90% interval +0.024 to +0.056), the cell types from
+    +0.011 (T cell) to +0.080 (endothelial); against `inner_e1000`, +0.021 (+0.006 to +0.033), the cell types from
+    −0.001 (endothelial) to +0.066 (NK). Both intervals also lie above 0. Phase 1's totalVI ran to its 100 epoch
+    caps in every fold, as recorded for phase 1 (`baseline_epochs.csv` flags each fold); `inner_e1000` stopped
+    early in every fold, at the epochs its checks recorded.
+  - **Stress test** (stage A's, which the main README reports as a starting point only): the same statistic on the
+    held out RNA thinned to each slide, with totalVI given the same thinned RNA. The held out RNA's median panel
+    counts were 1,074 to 1,302 per fold before thinning, and 462 on 100153F1S (target 462) and 289 on
+    PSRGEN_051_023PA4 (target 290) after (the thinned runs' logs). Stage B's test asks the stage B model's 90%
+    interval to lie above 0 for both slides; for stage A there is no pass line. All four intervals lie below 0:
+    against phase 1's thinned totalVI, −0.032 (90% interval −0.050 to −0.012) on 100153F1S and −0.099 (−0.111 to
+    −0.064) on PSRGEN_051_023PA4; against `inner_e1000`'s, −0.041 (−0.060 to −0.023) and −0.097 (−0.119 to
+    −0.065). Every cell type's difference is below 0 in all four comparisons (−0.011 to −0.162). On thinned RNA the
+    model ranks proteins within cell types below totalVI given the same RNA; the pooled difference on
+    PSRGEN_051_023PA4 is 3.1 times that on 100153F1S against phase 1's totalVI and 2.4 times against
+    `inner_e1000`'s. The `passed` column in these four folders compares with the default margin, −0.03, and guard,
+    −0.04, since the stage A commands leave out `--margin 0`; neither is this test's line, and the interval doesn't
+    depend on them.
+  - **PSRGEN_051_023PA4's median: 290 here, 285 in the main README's stage B bins.** 285 is the median of
+    Xenium's own transcript counts per cell over the 279,098 cells phase 2 keeps after its QC
+    (`xenium_transcript_counts` in `PSRGEN_051_023PA4/imputed.h5ad`), which also gives the bins' 15% of cells under
+    100 (15.2%). 290 is the thinning profile's (`profile_PSRGEN_051_023PA4.npz`, job 35616743): counts on the 5,009
+    genes matched to the reference, over the cells of the slide's whole matrix with at least 10 (273,376 of 279,529;
+    `xenium_profile.py`'s `--min-counts 10`). They differ mostly by that floor: without phase 2's 5,577 cells under
+    10 transcripts (2.0%), its median is 291, the last transcript coming from the 6 genes the profile leaves out and
+    the different cell sets (computed on the Mac from phase 2's output). On 100153F1S the floor drops 0.2% of cells
+    and both read 462 (463 on phase 2's cells with the floor). The profile did not use the QC filtered cells, as the
+    main README's simulated Xenium paragraph says it does: its log has no "cells kept from" line, which
+    `xenium_profile.py` prints only with `--cells`, and the job file passes `--cells` only when
+    `processed/anndata/<run>_qc_filtered.h5ad` exists, so it read every cell in the matrix. On Alpine no
+    `*qc_filtered*.h5ad` exists anywhere under either slide's Xenium folder (`find`, 2026-11-13).
+  - **The model's own summary line on thinned RNA** (each training log; information only): the overall 90% count
+    coverage of held out ADT counts per fold is 0.887 to 0.912 on 100153F1S and 0.840 to 0.882 on
+    PSRGEN_051_023PA4, against 0.929 to 0.937 for the recorded run on the full RNA (`synatlas_p1_cvae5_35125339.out`).
+  - **Still to come:** `final/` (35654676), with the stress test's own summary and the seeds, and the logs of all
+    seven jobs.
+- 2026-11-13, `final/` (35654676) and the seven scoring jobs' logs (`logs/synatlas_p1_evaluate_<job>` for the six
+  `evaluate.sbatch` jobs, `logs/synatlas_p1_cvae_eval_35654676`), copied here the same day. All seven ran from
+  4a7d781's pack on CPU nodes, with the arguments of the main README's score commands.
+  - **The six scoring logs** print the pooled line of each `noninferiority.csv` above. The three against phase 1's
+    totalVI, on full and on thinned RNA, warn that it reached its epoch caps in all five folds, as recorded for
+    phase 1. For the four thinned comparisons they print "margin −0.03: NOT met; guard −0.04: NOT met": that is the
+    default margin and guard, not the stress test's line, as for the `passed` column. Each `.err` holds torch's
+    warning that it can't initialize NVML (a CPU node) and two numpy "All-NaN slice encountered" warnings, the same
+    in all six. These are untraced.
+  - **`final/`:** the seeds' `spread.csv` is byte for byte `seeds_combc/`'s, so the seeds' result stands as recorded
+    (7744d7b). The stress test's own summary: the overall 90% count coverage of held out ADT counts per fold
+    (`gap.csv`) is 0.887, 0.895, 0.909, 0.912 and 0.907 on 100153F1S and 0.840, 0.849, 0.880, 0.882 and 0.868 on
+    PSRGEN_051_023PA4, against 0.932, 0.931, 0.937, 0.929 and 0.937 for the recorded run on the full RNA, the same as
+    the training logs' summary lines; `gap.csv` also carries each thinned fold's `gap.json`, with the recorded run's
+    τ and training samples. Per cell type, the median within cell type Spearman over the expressed proteins
+    (`summary_by_run.csv`) runs from 0.364 (endothelial) to 0.605 (B cell) for the recorded run, 0.239 (endothelial)
+    to 0.529 (B cell) on 100153F1S and 0.211 (NK) to 0.363 (fibroblast) on PSRGEN_051_023PA4. `selection.csv` makes
+    no choice, since the runs are not one per setting. The job's `.err` holds torch's NVML warning and a pandas
+    FutureWarning about concatenating empty or all NA entries (`evaluate_cvae.py` line 240).

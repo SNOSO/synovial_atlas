@@ -1,0 +1,1933 @@
+cell_type,method,protein,n_cells,spearman,expressed_in_type,lineage,mostly_intracellular,comet_overlap
+B cell,totalvi,CD45(2D1),27323,0.15023217023168325,True,immune,False,True
+B cell,totalvi,CD3,27323,0.030769466527384756,False,immune,False,True
+B cell,totalvi,CD31,27323,0.7088428580947065,True,immune,False,True
+B cell,totalvi,CD19,27323,0.3313614914824788,True,immune,False,False
+B cell,totalvi,CD11b,27323,0.1344975115374551,False,immune,False,False
+B cell,totalvi,CD34,27323,0.08834298643159151,False,immune,False,False
+B cell,totalvi,CD64,27323,0.02495497823572953,False,immune,False,False
+B cell,totalvi,CD20,27323,0.6894921642789245,True,immune,False,True
+B cell,totalvi,CD11c,27323,0.26905404032504365,False,immune,False,False
+B cell,totalvi,FR-beta,27323,0.18070181073702038,False,immune,False,False
+B cell,totalvi,CD44,27323,0.46255597575453944,False,immune,False,False
+B cell,totalvi,CD146,27323,0.04489584799496816,False,immune,False,False
+B cell,totalvi,HLA-DR,27323,0.6123415304244094,True,immune,False,True
+B cell,totalvi,Podoplanin,27323,0.08186265316432637,False,immune,False,False
+B cell,totalvi,CD45RO,27323,0.06249070779790126,False,immune,False,False
+B cell,totalvi,CD90,27323,0.0912113435014462,False,immune,False,False
+B cell,totalvi,CD206,27323,0.003059397019704694,False,immune,False,False
+B cell,totalvi,CD112,27323,0.023504277525344112,False,immune,False,False
+B cell,totalvi,CD8a,27323,0.030166125704229305,False,immune,False,True
+B cell,totalvi,CD45RA,27323,0.6890728306477139,True,immune,False,False
+B cell,totalvi,CD144,27323,0.050240785776839415,False,immune,False,False
+B cell,totalvi,CD4,27323,-0.03952686177306867,False,immune,False,True
+B cell,totalvi,CD141,27323,0.06318582657295477,False,immune,False,False
+B cell,totalvi,CD21,27323,0.5260346295032539,True,immune,False,False
+B cell,totalvi,EGFR,27323,0.06827450236113769,False,immune,False,False
+B cell,totalvi,CD278,27323,-0.03274135273612173,False,immune,False,False
+B cell,totalvi,CD279,27323,0.032537386387821145,False,immune,False,False
+B cell,totalvi,CD27(LG.3A10),27323,0.43086667272566104,True,immune,False,False
+B cell,totalvi,CD107a,27323,0.09265335124793449,False,immune,True,False
+B cell,totalvi,CD127,27323,0.010520478598297096,False,immune,False,False
+B cell,totalvi,CD38(HIT2),27323,0.7016244421229092,True,immune,False,False
+B cell,totalvi,CD86,27323,0.15144850079790925,False,immune,False,False
+B cell,totalvi,CD163,27323,0.023263065507392974,False,immune,False,False
+B cell,totalvi,CD24,27323,0.5554627966551929,True,immune,False,False
+B cell,totalvi,CD14,27323,-0.005756143959605995,False,immune,False,True
+B cell,totalvi,CD1c,27323,0.3615513926015233,True,immune,False,False
+B cell,totalvi,CD55,27323,0.37668663806088115,True,immune,False,False
+B cell,totalvi,CD69,27323,0.28545520375722677,True,immune,False,False
+B cell,totalvi,CD68,27323,0.038945517163750124,False,immune,True,True
+B cell,totalvi,CD155,27323,-0.035110572614527616,False,immune,False,False
+B cell,totalvi,CD314,27323,-0.05371789087949772,False,immune,False,False
+B cell,totalvi,CD304,27323,-0.021147868522799814,False,immune,False,False
+B cell,totalvi,CD16,27323,-0.025953014362970327,False,immune,False,False
+B cell,totalvi,CD195,27323,0.05021845016426195,False,immune,False,False
+B cell,totalvi,CD192,27323,0.4075658193401051,True,immune,False,False
+B cell,totalvi,CD56,27323,-0.054854593519321294,True,immune,False,True
+B cell,state_mean,CD45(2D1),27323,0.2217715115789274,True,immune,False,True
+B cell,state_mean,CD3,27323,-0.0368996757662972,False,immune,False,True
+B cell,state_mean,CD31,27323,0.7229070305976113,True,immune,False,True
+B cell,state_mean,CD19,27323,0.2954075963813579,True,immune,False,False
+B cell,state_mean,CD11b,27323,0.29816150473627717,False,immune,False,False
+B cell,state_mean,CD34,27323,-0.011163632310052029,False,immune,False,False
+B cell,state_mean,CD64,27323,0.015683936555084245,False,immune,False,False
+B cell,state_mean,CD20,27323,0.6846357945909961,True,immune,False,True
+B cell,state_mean,CD11c,27323,0.3261462834119056,False,immune,False,False
+B cell,state_mean,FR-beta,27323,0.1888069381993527,False,immune,False,False
+B cell,state_mean,CD44,27323,0.4636063543566228,False,immune,False,False
+B cell,state_mean,CD146,27323,0.08064127986370141,False,immune,False,False
+B cell,state_mean,HLA-DR,27323,0.5454352196536046,True,immune,False,True
+B cell,state_mean,Podoplanin,27323,-0.00603628595240912,False,immune,False,False
+B cell,state_mean,CD45RO,27323,0.040732177953442514,False,immune,False,False
+B cell,state_mean,CD90,27323,0.012301550834296814,False,immune,False,False
+B cell,state_mean,CD206,27323,0.010550349734517179,False,immune,False,False
+B cell,state_mean,CD112,27323,-0.008291840980722182,False,immune,False,False
+B cell,state_mean,CD8a,27323,-0.15362531204875557,False,immune,False,True
+B cell,state_mean,CD45RA,27323,0.6090455204223302,True,immune,False,False
+B cell,state_mean,CD144,27323,-0.01209981997268263,False,immune,False,False
+B cell,state_mean,CD4,27323,-0.04754042592052284,False,immune,False,True
+B cell,state_mean,CD141,27323,0.006127640905292104,False,immune,False,False
+B cell,state_mean,CD21,27323,0.4915977569322237,True,immune,False,False
+B cell,state_mean,EGFR,27323,-0.004053329183626856,False,immune,False,False
+B cell,state_mean,CD278,27323,0.0005685862827225987,False,immune,False,False
+B cell,state_mean,CD279,27323,0.027871816664451265,False,immune,False,False
+B cell,state_mean,CD27(LG.3A10),27323,0.44179520805633676,True,immune,False,False
+B cell,state_mean,CD107a,27323,0.19504084676591207,False,immune,True,False
+B cell,state_mean,CD127,27323,-0.002876499342595086,False,immune,False,False
+B cell,state_mean,CD38(HIT2),27323,0.7095329692777012,True,immune,False,False
+B cell,state_mean,CD86,27323,0.23948361422055586,False,immune,False,False
+B cell,state_mean,CD163,27323,-0.04147054305196939,False,immune,False,False
+B cell,state_mean,CD24,27323,0.6377524074462056,True,immune,False,False
+B cell,state_mean,CD14,27323,-0.06208986750884803,False,immune,False,True
+B cell,state_mean,CD1c,27323,0.4219393164118378,True,immune,False,False
+B cell,state_mean,CD55,27323,0.38265670425983667,True,immune,False,False
+B cell,state_mean,CD69,27323,0.3182976048049552,True,immune,False,False
+B cell,state_mean,CD68,27323,-0.01679080920570064,False,immune,True,True
+B cell,state_mean,CD155,27323,-0.05102774256551923,False,immune,False,False
+B cell,state_mean,CD314,27323,-0.2845557292617509,False,immune,False,False
+B cell,state_mean,CD304,27323,-0.035488656083482145,False,immune,False,False
+B cell,state_mean,CD16,27323,-0.04663086391653895,False,immune,False,False
+B cell,state_mean,CD195,27323,0.07921916926863043,False,immune,False,False
+B cell,state_mean,CD192,27323,0.4134317821735341,True,immune,False,False
+B cell,state_mean,CD56,27323,-0.07696840838487247,True,immune,False,True
+B cell,state_mean_pred,CD45(2D1),27323,0.10753465293802833,True,immune,False,True
+B cell,state_mean_pred,CD3,27323,-0.03570664251077549,False,immune,False,True
+B cell,state_mean_pred,CD31,27323,0.6633614972440706,True,immune,False,True
+B cell,state_mean_pred,CD19,27323,0.2199794317909583,True,immune,False,False
+B cell,state_mean_pred,CD11b,27323,0.21365758910098295,False,immune,False,False
+B cell,state_mean_pred,CD34,27323,0.003891784163035072,False,immune,False,False
+B cell,state_mean_pred,CD64,27323,0.010996701268641608,False,immune,False,False
+B cell,state_mean_pred,CD20,27323,0.5814284455222976,True,immune,False,True
+B cell,state_mean_pred,CD11c,27323,0.24809140480250108,False,immune,False,False
+B cell,state_mean_pred,FR-beta,27323,0.1718751611206338,False,immune,False,False
+B cell,state_mean_pred,CD44,27323,0.37029125186540635,False,immune,False,False
+B cell,state_mean_pred,CD146,27323,0.04842639092542679,False,immune,False,False
+B cell,state_mean_pred,HLA-DR,27323,0.47928910308715555,True,immune,False,True
+B cell,state_mean_pred,Podoplanin,27323,-0.0012823516138190975,False,immune,False,False
+B cell,state_mean_pred,CD45RO,27323,0.04793713577162144,False,immune,False,False
+B cell,state_mean_pred,CD90,27323,0.012997674174881886,False,immune,False,False
+B cell,state_mean_pred,CD206,27323,-0.004780826600403554,False,immune,False,False
+B cell,state_mean_pred,CD112,27323,-0.0035666039371405897,False,immune,False,False
+B cell,state_mean_pred,CD8a,27323,-0.13732348547217307,False,immune,False,True
+B cell,state_mean_pred,CD45RA,27323,0.5284905336935408,True,immune,False,False
+B cell,state_mean_pred,CD144,27323,-0.051727960049026384,False,immune,False,False
+B cell,state_mean_pred,CD4,27323,-0.059941735416047914,False,immune,False,True
+B cell,state_mean_pred,CD141,27323,0.00010344957587462803,False,immune,False,False
+B cell,state_mean_pred,CD21,27323,0.42350297375846935,True,immune,False,False
+B cell,state_mean_pred,EGFR,27323,-0.01983159835245956,False,immune,False,False
+B cell,state_mean_pred,CD278,27323,-0.008369866591491276,False,immune,False,False
+B cell,state_mean_pred,CD279,27323,-0.015890826002114774,False,immune,False,False
+B cell,state_mean_pred,CD27(LG.3A10),27323,0.3730735619665425,True,immune,False,False
+B cell,state_mean_pred,CD107a,27323,0.0910484004539115,False,immune,True,False
+B cell,state_mean_pred,CD127,27323,-0.017311521130659306,False,immune,False,False
+B cell,state_mean_pred,CD38(HIT2),27323,0.6484162403464497,True,immune,False,False
+B cell,state_mean_pred,CD86,27323,0.19164889428459964,False,immune,False,False
+B cell,state_mean_pred,CD163,27323,-0.062211003534742675,False,immune,False,False
+B cell,state_mean_pred,CD24,27323,0.5220491278389633,True,immune,False,False
+B cell,state_mean_pred,CD14,27323,-0.09237745916452375,False,immune,False,True
+B cell,state_mean_pred,CD1c,27323,0.3198224744013033,True,immune,False,False
+B cell,state_mean_pred,CD55,27323,0.31604039212680485,True,immune,False,False
+B cell,state_mean_pred,CD69,27323,0.24656841357256104,True,immune,False,False
+B cell,state_mean_pred,CD68,27323,-0.03213280844071659,False,immune,True,True
+B cell,state_mean_pred,CD155,27323,-0.058755689325994925,False,immune,False,False
+B cell,state_mean_pred,CD314,27323,-0.30498240047031405,False,immune,False,False
+B cell,state_mean_pred,CD304,27323,-0.06505377990903655,False,immune,False,False
+B cell,state_mean_pred,CD16,27323,-0.05245279607506996,False,immune,False,False
+B cell,state_mean_pred,CD195,27323,0.04846521329561183,False,immune,False,False
+B cell,state_mean_pred,CD192,27323,0.3866937926919006,True,immune,False,False
+B cell,state_mean_pred,CD56,27323,-0.11506875295869176,True,immune,False,True
+B cell,knn_mean,CD45(2D1),27323,0.15051686192198196,True,immune,False,True
+B cell,knn_mean,CD3,27323,-0.011044222260660696,False,immune,False,True
+B cell,knn_mean,CD31,27323,0.7155603924177878,True,immune,False,True
+B cell,knn_mean,CD19,27323,0.290705386345376,True,immune,False,False
+B cell,knn_mean,CD11b,27323,0.21687650977348238,False,immune,False,False
+B cell,knn_mean,CD34,27323,0.03396178222744791,False,immune,False,False
+B cell,knn_mean,CD64,27323,0.030365436706897894,False,immune,False,False
+B cell,knn_mean,CD20,27323,0.6548575821077183,True,immune,False,True
+B cell,knn_mean,CD11c,27323,0.3066257926006466,False,immune,False,False
+B cell,knn_mean,FR-beta,27323,0.2076107222946663,False,immune,False,False
+B cell,knn_mean,CD44,27323,0.4292193958018961,False,immune,False,False
+B cell,knn_mean,CD146,27323,0.08427359674284238,False,immune,False,False
+B cell,knn_mean,HLA-DR,27323,0.6030488893134173,True,immune,False,True
+B cell,knn_mean,Podoplanin,27323,0.0228727780446657,False,immune,False,False
+B cell,knn_mean,CD45RO,27323,0.03969995767404871,False,immune,False,False
+B cell,knn_mean,CD90,27323,0.03586728477012571,False,immune,False,False
+B cell,knn_mean,CD206,27323,-0.005448308395018607,False,immune,False,False
+B cell,knn_mean,CD112,27323,0.008681855226131744,False,immune,False,False
+B cell,knn_mean,CD8a,27323,-0.033802991310743824,False,immune,False,True
+B cell,knn_mean,CD45RA,27323,0.6389408884287714,True,immune,False,False
+B cell,knn_mean,CD144,27323,0.021461691757325874,False,immune,False,False
+B cell,knn_mean,CD4,27323,0.01082317193267563,False,immune,False,True
+B cell,knn_mean,CD141,27323,0.03131440653560593,False,immune,False,False
+B cell,knn_mean,CD21,27323,0.5282038994010558,True,immune,False,False
+B cell,knn_mean,EGFR,27323,0.024696271568126836,False,immune,False,False
+B cell,knn_mean,CD278,27323,0.017876390153855583,False,immune,False,False
+B cell,knn_mean,CD279,27323,0.06915790235925673,False,immune,False,False
+B cell,knn_mean,CD27(LG.3A10),27323,0.4428708401608308,True,immune,False,False
+B cell,knn_mean,CD107a,27323,0.1384067364285968,False,immune,True,False
+B cell,knn_mean,CD127,27323,0.0028856230774423524,False,immune,False,False
+B cell,knn_mean,CD38(HIT2),27323,0.7053406144140085,True,immune,False,False
+B cell,knn_mean,CD86,27323,0.20363345341235112,False,immune,False,False
+B cell,knn_mean,CD163,27323,-0.008282964719583992,False,immune,False,False
+B cell,knn_mean,CD24,27323,0.5681847152815961,True,immune,False,False
+B cell,knn_mean,CD14,27323,0.016901492702956895,False,immune,False,True
+B cell,knn_mean,CD1c,27323,0.36497141039628284,True,immune,False,False
+B cell,knn_mean,CD55,27323,0.3674312865303384,True,immune,False,False
+B cell,knn_mean,CD69,27323,0.29732362628778103,True,immune,False,False
+B cell,knn_mean,CD68,27323,0.016415894130327378,False,immune,True,True
+B cell,knn_mean,CD155,27323,0.0044571012403245595,False,immune,False,False
+B cell,knn_mean,CD314,27323,-0.1397134430902819,False,immune,False,False
+B cell,knn_mean,CD304,27323,0.012602636594741212,False,immune,False,False
+B cell,knn_mean,CD16,27323,0.025900380505047033,False,immune,False,False
+B cell,knn_mean,CD195,27323,0.06029022151556197,False,immune,False,False
+B cell,knn_mean,CD192,27323,0.4078918479492924,True,immune,False,False
+B cell,knn_mean,CD56,27323,-0.010261891617155438,True,immune,False,True
+B cell,rna,CD45(2D1),27323,,True,immune,False,True
+B cell,rna,CD3,27323,0.019736797290267654,False,immune,False,True
+B cell,rna,CD31,27323,0.595518789965079,True,immune,False,True
+B cell,rna,CD19,27323,0.14150782024396452,True,immune,False,False
+B cell,rna,CD11b,27323,0.04353168146054773,False,immune,False,False
+B cell,rna,CD34,27323,0.050566133295950416,False,immune,False,False
+B cell,rna,CD64,27323,-0.0035544374753237544,False,immune,False,False
+B cell,rna,CD20,27323,0.3422839347263679,True,immune,False,True
+B cell,rna,CD11c,27323,0.13200299393971499,False,immune,False,False
+B cell,rna,FR-beta,27323,0.012064894927156017,False,immune,False,False
+B cell,rna,CD44,27323,0.2497603340995409,False,immune,False,False
+B cell,rna,CD146,27323,0.06895176898979731,False,immune,False,False
+B cell,rna,HLA-DR,27323,,True,immune,False,True
+B cell,rna,Podoplanin,27323,0.004260528761247148,False,immune,False,False
+B cell,rna,CD45RO,27323,,False,immune,False,False
+B cell,rna,CD90,27323,0.01762497263905305,False,immune,False,False
+B cell,rna,CD206,27323,-0.0017528915252559263,False,immune,False,False
+B cell,rna,CD112,27323,0.010297398777605741,False,immune,False,False
+B cell,rna,CD8a,27323,0.00922864739379771,False,immune,False,True
+B cell,rna,CD45RA,27323,,True,immune,False,False
+B cell,rna,CD144,27323,-0.007458363896489241,False,immune,False,False
+B cell,rna,CD4,27323,0.012584237328825843,False,immune,False,True
+B cell,rna,CD141,27323,0.024243780658201746,False,immune,False,False
+B cell,rna,CD21,27323,0.11314949256211528,True,immune,False,False
+B cell,rna,EGFR,27323,0.0027845904014309327,False,immune,False,False
+B cell,rna,CD278,27323,-0.004754323558395328,False,immune,False,False
+B cell,rna,CD279,27323,0.02614356781883533,False,immune,False,False
+B cell,rna,CD27(LG.3A10),27323,0.27482112987245855,True,immune,False,False
+B cell,rna,CD107a,27323,0.04031393151772792,False,immune,True,False
+B cell,rna,CD127,27323,,False,immune,False,False
+B cell,rna,CD38(HIT2),27323,0.32492286277015675,True,immune,False,False
+B cell,rna,CD86,27323,0.02135478511818671,False,immune,False,False
+B cell,rna,CD163,27323,0.016496760686008683,False,immune,False,False
+B cell,rna,CD24,27323,,True,immune,False,False
+B cell,rna,CD14,27323,-0.004325950397169244,False,immune,False,True
+B cell,rna,CD1c,27323,0.18056226329011982,True,immune,False,False
+B cell,rna,CD55,27323,0.10625013633034468,True,immune,False,False
+B cell,rna,CD69,27323,,True,immune,False,False
+B cell,rna,CD68,27323,0.002785395245626165,False,immune,True,True
+B cell,rna,CD155,27323,0.012928273339475951,False,immune,False,False
+B cell,rna,CD314,27323,-0.002179494533925294,False,immune,False,False
+B cell,rna,CD304,27323,0.005985790207223511,False,immune,False,False
+B cell,rna,CD16,27323,-0.008543925659935886,False,immune,False,False
+B cell,rna,CD195,27323,0.023449978504097836,False,immune,False,False
+B cell,rna,CD192,27323,0.1971291460695955,True,immune,False,False
+B cell,rna,CD56,27323,0.03192612455672465,True,immune,False,True
+B cell,type_mean,CD45(2D1),27323,-0.1174063606143085,True,immune,False,True
+B cell,type_mean,CD3,27323,-0.13928749519176292,False,immune,False,True
+B cell,type_mean,CD31,27323,-0.14067002397479955,True,immune,False,True
+B cell,type_mean,CD19,27323,-0.19530592061975846,True,immune,False,False
+B cell,type_mean,CD11b,27323,-0.07993580314847015,False,immune,False,False
+B cell,type_mean,CD34,27323,-0.13673685566051955,False,immune,False,False
+B cell,type_mean,CD64,27323,-0.11244903477949034,False,immune,False,False
+B cell,type_mean,CD20,27323,-0.14357919651903053,True,immune,False,True
+B cell,type_mean,CD11c,27323,-0.055114781307713065,False,immune,False,False
+B cell,type_mean,FR-beta,27323,-0.1385710630260236,False,immune,False,False
+B cell,type_mean,CD44,27323,-0.20525177675643566,False,immune,False,False
+B cell,type_mean,CD146,27323,-0.051657649819208486,False,immune,False,False
+B cell,type_mean,HLA-DR,27323,-0.2653127826496274,True,immune,False,True
+B cell,type_mean,Podoplanin,27323,-0.12995543128963916,False,immune,False,False
+B cell,type_mean,CD45RO,27323,-0.030427478618963423,False,immune,False,False
+B cell,type_mean,CD90,27323,-0.09732294901146059,False,immune,False,False
+B cell,type_mean,CD206,27323,-0.05845436375397771,False,immune,False,False
+B cell,type_mean,CD112,27323,-0.06534965677788307,False,immune,False,False
+B cell,type_mean,CD8a,27323,-0.16999890545743332,False,immune,False,True
+B cell,type_mean,CD45RA,27323,-0.12354687045848699,True,immune,False,False
+B cell,type_mean,CD144,27323,-0.09263262714123174,False,immune,False,False
+B cell,type_mean,CD4,27323,-0.04336713319158534,False,immune,False,True
+B cell,type_mean,CD141,27323,-0.06397311201526151,False,immune,False,False
+B cell,type_mean,CD21,27323,-0.09848136963677148,True,immune,False,False
+B cell,type_mean,EGFR,27323,-0.08574296643357361,False,immune,False,False
+B cell,type_mean,CD278,27323,-0.05895112535578345,False,immune,False,False
+B cell,type_mean,CD279,27323,-0.16330150440477847,False,immune,False,False
+B cell,type_mean,CD27(LG.3A10),27323,-0.1605778619615164,True,immune,False,False
+B cell,type_mean,CD107a,27323,-0.044675681860434004,False,immune,True,False
+B cell,type_mean,CD127,27323,-0.0329781472973473,False,immune,False,False
+B cell,type_mean,CD38(HIT2),27323,-0.14600187673850462,True,immune,False,False
+B cell,type_mean,CD86,27323,-0.06176168908314915,False,immune,False,False
+B cell,type_mean,CD163,27323,-0.17395455017360015,False,immune,False,False
+B cell,type_mean,CD24,27323,-0.19460560466369406,True,immune,False,False
+B cell,type_mean,CD14,27323,-0.06340742919768072,False,immune,False,True
+B cell,type_mean,CD1c,27323,-0.026990049383571416,True,immune,False,False
+B cell,type_mean,CD55,27323,-0.09823776608632093,True,immune,False,False
+B cell,type_mean,CD69,27323,-0.08800174254853839,True,immune,False,False
+B cell,type_mean,CD68,27323,-0.08636235799768159,False,immune,True,True
+B cell,type_mean,CD155,27323,-0.0920494802478156,False,immune,False,False
+B cell,type_mean,CD314,27323,-0.3499040721760406,False,immune,False,False
+B cell,type_mean,CD304,27323,-0.08784500215063468,False,immune,False,False
+B cell,type_mean,CD16,27323,-0.059991513510164664,False,immune,False,False
+B cell,type_mean,CD195,27323,-0.07155228964430096,False,immune,False,False
+B cell,type_mean,CD192,27323,-0.12728347413489308,True,immune,False,False
+B cell,type_mean,CD56,27323,-0.09158103046312836,True,immune,False,True
+B cell,cvae,CD45(2D1),27323,0.1650296739183775,True,immune,False,True
+B cell,cvae,CD3,27323,0.000574719747819403,False,immune,False,True
+B cell,cvae,CD31,27323,0.5492519568557884,True,immune,False,True
+B cell,cvae,CD19,27323,0.30019700271826616,True,immune,False,False
+B cell,cvae,CD11b,27323,0.11935736275515232,False,immune,False,False
+B cell,cvae,CD34,27323,0.08116191409091679,False,immune,False,False
+B cell,cvae,CD64,27323,-6.0146992516624846e-05,False,immune,False,False
+B cell,cvae,CD20,27323,0.6305592896414698,True,immune,False,True
+B cell,cvae,CD11c,27323,0.21385149105315135,False,immune,False,False
+B cell,cvae,FR-beta,27323,0.04717415629695161,False,immune,False,False
+B cell,cvae,CD44,27323,0.4584955950748732,False,immune,False,False
+B cell,cvae,CD146,27323,0.05929538592900755,False,immune,False,False
+B cell,cvae,HLA-DR,27323,0.5350624882208066,True,immune,False,True
+B cell,cvae,Podoplanin,27323,0.060730193701865484,False,immune,False,False
+B cell,cvae,CD45RO,27323,0.0380119413652359,False,immune,False,False
+B cell,cvae,CD90,27323,0.05449284541374077,False,immune,False,False
+B cell,cvae,CD206,27323,-0.030100351259708325,False,immune,False,False
+B cell,cvae,CD112,27323,0.0009370878945669064,False,immune,False,False
+B cell,cvae,CD8a,27323,-0.05549859931917078,False,immune,False,True
+B cell,cvae,CD45RA,27323,0.5020859063096822,True,immune,False,False
+B cell,cvae,CD144,27323,0.023640642725047636,False,immune,False,False
+B cell,cvae,CD4,27323,0.01163396168471738,False,immune,False,True
+B cell,cvae,CD141,27323,0.036303960784238976,False,immune,False,False
+B cell,cvae,CD21,27323,0.3927246589927497,True,immune,False,False
+B cell,cvae,EGFR,27323,0.04426294801017086,False,immune,False,False
+B cell,cvae,CD278,27323,0.006623663196432134,False,immune,False,False
+B cell,cvae,CD279,27323,0.030284651345037366,False,immune,False,False
+B cell,cvae,CD27(LG.3A10),27323,0.1564965529972777,True,immune,False,False
+B cell,cvae,CD107a,27323,0.12308955916419959,False,immune,True,False
+B cell,cvae,CD127,27323,0.0214447331285164,False,immune,False,False
+B cell,cvae,CD38(HIT2),27323,0.49107676074692336,True,immune,False,False
+B cell,cvae,CD86,27323,0.17460645120713106,False,immune,False,False
+B cell,cvae,CD163,27323,-0.01987970399541579,False,immune,False,False
+B cell,cvae,CD24,27323,0.4269929750075277,True,immune,False,False
+B cell,cvae,CD14,27323,-0.02764974156954187,False,immune,False,True
+B cell,cvae,CD1c,27323,0.3260231610863789,True,immune,False,False
+B cell,cvae,CD55,27323,0.27506848344826235,True,immune,False,False
+B cell,cvae,CD69,27323,0.1606140811706074,True,immune,False,False
+B cell,cvae,CD68,27323,-0.028812916654466898,False,immune,True,True
+B cell,cvae,CD155,27323,-0.0013231309099157621,False,immune,False,False
+B cell,cvae,CD314,27323,-0.08238326101064286,False,immune,False,False
+B cell,cvae,CD304,27323,-0.035809710468534865,False,immune,False,False
+B cell,cvae,CD16,27323,-0.04065792876107935,False,immune,False,False
+B cell,cvae,CD195,27323,0.029318999755073356,False,immune,False,False
+B cell,cvae,CD192,27323,0.23817123290331732,True,immune,False,False
+B cell,cvae,CD56,27323,-0.006280739675761333,True,immune,False,True
+Endothelial,totalvi,CD45(2D1),18885,0.016777102003193673,False,stromal,False,True
+Endothelial,totalvi,CD3,18885,-0.04288562077590451,False,stromal,False,True
+Endothelial,totalvi,CD31,18885,0.21251651611106237,True,stromal,False,True
+Endothelial,totalvi,CD19,18885,-0.005160844191900421,False,stromal,False,False
+Endothelial,totalvi,CD11b,18885,0.08042242702870912,False,stromal,False,False
+Endothelial,totalvi,CD34,18885,0.1835536144455584,True,stromal,False,False
+Endothelial,totalvi,CD64,18885,0.015388080100030833,False,stromal,False,False
+Endothelial,totalvi,CD20,18885,0.02275068011760762,False,stromal,False,True
+Endothelial,totalvi,CD11c,18885,0.035088069874248395,False,stromal,False,False
+Endothelial,totalvi,FR-beta,18885,-0.11882412265662193,False,stromal,False,False
+Endothelial,totalvi,CD44,18885,0.21819642308143145,False,stromal,False,False
+Endothelial,totalvi,CD146,18885,0.4028813145547115,True,stromal,False,False
+Endothelial,totalvi,HLA-DR,18885,0.5286556371975839,True,stromal,False,True
+Endothelial,totalvi,Podoplanin,18885,0.09929429854090539,False,stromal,False,False
+Endothelial,totalvi,CD45RO,18885,0.031687523233871334,False,stromal,False,False
+Endothelial,totalvi,CD90,18885,0.47493144446465574,True,stromal,False,False
+Endothelial,totalvi,CD206,18885,0.07876476435086666,False,stromal,False,False
+Endothelial,totalvi,CD112,18885,0.2024674354568511,True,stromal,False,False
+Endothelial,totalvi,CD8a,18885,-0.004924949270839344,False,stromal,False,True
+Endothelial,totalvi,CD45RA,18885,0.12675878647398656,False,stromal,False,False
+Endothelial,totalvi,CD144,18885,0.24033252457988927,True,stromal,False,False
+Endothelial,totalvi,CD4,18885,0.019953394248049105,False,stromal,False,True
+Endothelial,totalvi,CD141,18885,0.29790695162315783,True,stromal,False,False
+Endothelial,totalvi,CD21,18885,0.04353307166840948,False,stromal,False,False
+Endothelial,totalvi,EGFR,18885,0.08767036079729003,False,stromal,False,False
+Endothelial,totalvi,CD278,18885,-0.054681488014724916,False,stromal,False,False
+Endothelial,totalvi,CD279,18885,0.01753767936014783,False,stromal,False,False
+Endothelial,totalvi,CD27(LG.3A10),18885,-0.006459456184456536,False,stromal,False,False
+Endothelial,totalvi,CD107a,18885,0.3295525751191189,True,stromal,True,False
+Endothelial,totalvi,CD127,18885,0.0017002875993353172,False,stromal,False,False
+Endothelial,totalvi,CD38(HIT2),18885,0.08038653598932176,False,stromal,False,False
+Endothelial,totalvi,CD86,18885,0.04297832432644871,False,stromal,False,False
+Endothelial,totalvi,CD163,18885,0.015484540500598118,False,stromal,False,False
+Endothelial,totalvi,CD24,18885,0.029288732468649093,False,stromal,False,False
+Endothelial,totalvi,CD14,18885,0.0772446404578824,False,stromal,False,True
+Endothelial,totalvi,CD1c,18885,0.0024698599867688095,False,stromal,False,False
+Endothelial,totalvi,CD55,18885,0.5268777776631315,True,stromal,False,False
+Endothelial,totalvi,CD69,18885,0.039452154493751286,False,stromal,False,False
+Endothelial,totalvi,CD68,18885,0.02950475254966222,False,stromal,True,True
+Endothelial,totalvi,CD155,18885,0.2557343067104072,True,stromal,False,False
+Endothelial,totalvi,CD314,18885,0.09467611509515605,False,stromal,False,False
+Endothelial,totalvi,CD304,18885,0.21906806191708034,True,stromal,False,False
+Endothelial,totalvi,CD16,18885,0.00285402899177774,False,stromal,False,False
+Endothelial,totalvi,CD195,18885,0.022969259064965643,False,stromal,False,False
+Endothelial,totalvi,CD192,18885,0.01258205213390422,False,stromal,False,False
+Endothelial,totalvi,CD56,18885,0.09400814232514196,False,stromal,False,True
+Endothelial,state_mean,CD45(2D1),18885,-0.05149006240371675,False,stromal,False,True
+Endothelial,state_mean,CD3,18885,-0.0714247502036221,False,stromal,False,True
+Endothelial,state_mean,CD31,18885,-0.05290080295492725,True,stromal,False,True
+Endothelial,state_mean,CD19,18885,0.0038668543686052213,False,stromal,False,False
+Endothelial,state_mean,CD11b,18885,-0.06656809639131743,False,stromal,False,False
+Endothelial,state_mean,CD34,18885,-0.015563814295245138,True,stromal,False,False
+Endothelial,state_mean,CD64,18885,-0.01818121059972846,False,stromal,False,False
+Endothelial,state_mean,CD20,18885,-0.0010983810417058229,False,stromal,False,True
+Endothelial,state_mean,CD11c,18885,-0.03217233173816776,False,stromal,False,False
+Endothelial,state_mean,FR-beta,18885,-0.24183309754273363,False,stromal,False,False
+Endothelial,state_mean,CD44,18885,-0.004022265933936234,False,stromal,False,False
+Endothelial,state_mean,CD146,18885,0.13487627353280712,True,stromal,False,False
+Endothelial,state_mean,HLA-DR,18885,0.2878656056405398,True,stromal,False,True
+Endothelial,state_mean,Podoplanin,18885,0.06549781808286602,False,stromal,False,False
+Endothelial,state_mean,CD45RO,18885,-0.03570120897764354,False,stromal,False,False
+Endothelial,state_mean,CD90,18885,0.17682315186079403,True,stromal,False,False
+Endothelial,state_mean,CD206,18885,0.08480372750001236,False,stromal,False,False
+Endothelial,state_mean,CD112,18885,-0.03456419074522667,True,stromal,False,False
+Endothelial,state_mean,CD8a,18885,-0.05022654209565996,False,stromal,False,True
+Endothelial,state_mean,CD45RA,18885,-0.19933538049574476,False,stromal,False,False
+Endothelial,state_mean,CD144,18885,0.13006285034542964,True,stromal,False,False
+Endothelial,state_mean,CD4,18885,-0.05449346270284968,False,stromal,False,True
+Endothelial,state_mean,CD141,18885,0.06503418824502798,True,stromal,False,False
+Endothelial,state_mean,CD21,18885,-0.05590861367541455,False,stromal,False,False
+Endothelial,state_mean,EGFR,18885,0.0039336576103663765,False,stromal,False,False
+Endothelial,state_mean,CD278,18885,-0.03198869674471998,False,stromal,False,False
+Endothelial,state_mean,CD279,18885,-0.09480757739145051,False,stromal,False,False
+Endothelial,state_mean,CD27(LG.3A10),18885,-0.09334955142242132,False,stromal,False,False
+Endothelial,state_mean,CD107a,18885,0.20450033211180815,True,stromal,True,False
+Endothelial,state_mean,CD127,18885,-0.02195003521381372,False,stromal,False,False
+Endothelial,state_mean,CD38(HIT2),18885,-0.05733685617469526,False,stromal,False,False
+Endothelial,state_mean,CD86,18885,0.014740225855154715,False,stromal,False,False
+Endothelial,state_mean,CD163,18885,-0.12740380958034697,False,stromal,False,False
+Endothelial,state_mean,CD24,18885,0.0054206221518268,False,stromal,False,False
+Endothelial,state_mean,CD14,18885,0.02922993030325412,False,stromal,False,True
+Endothelial,state_mean,CD1c,18885,-0.023586238788339913,False,stromal,False,False
+Endothelial,state_mean,CD55,18885,0.1621803641648162,True,stromal,False,False
+Endothelial,state_mean,CD69,18885,0.0026721030741819834,False,stromal,False,False
+Endothelial,state_mean,CD68,18885,0.0075381056290167205,False,stromal,True,True
+Endothelial,state_mean,CD155,18885,0.13773204760149782,True,stromal,False,False
+Endothelial,state_mean,CD314,18885,-0.06946976845446008,False,stromal,False,False
+Endothelial,state_mean,CD304,18885,0.001896758886279214,True,stromal,False,False
+Endothelial,state_mean,CD16,18885,-0.018645991202101735,False,stromal,False,False
+Endothelial,state_mean,CD195,18885,-0.021889488656043905,False,stromal,False,False
+Endothelial,state_mean,CD192,18885,-0.027706408721801315,False,stromal,False,False
+Endothelial,state_mean,CD56,18885,0.033071722947452815,False,stromal,False,True
+Endothelial,state_mean_pred,CD45(2D1),18885,-0.023913023737034526,False,stromal,False,True
+Endothelial,state_mean_pred,CD3,18885,-0.07316424857570464,False,stromal,False,True
+Endothelial,state_mean_pred,CD31,18885,-0.03961202610844968,True,stromal,False,True
+Endothelial,state_mean_pred,CD19,18885,-0.003211011992405281,False,stromal,False,False
+Endothelial,state_mean_pred,CD11b,18885,-0.060233298424878755,False,stromal,False,False
+Endothelial,state_mean_pred,CD34,18885,-0.03111817325371296,True,stromal,False,False
+Endothelial,state_mean_pred,CD64,18885,-0.01980012377654578,False,stromal,False,False
+Endothelial,state_mean_pred,CD20,18885,-0.015026604015241661,False,stromal,False,True
+Endothelial,state_mean_pred,CD11c,18885,-0.03093501894694236,False,stromal,False,False
+Endothelial,state_mean_pred,FR-beta,18885,-0.22472756706370398,False,stromal,False,False
+Endothelial,state_mean_pred,CD44,18885,0.04633219737220758,False,stromal,False,False
+Endothelial,state_mean_pred,CD146,18885,0.13364677573567108,True,stromal,False,False
+Endothelial,state_mean_pred,HLA-DR,18885,0.26677939820420093,True,stromal,False,True
+Endothelial,state_mean_pred,Podoplanin,18885,0.08353452371834531,False,stromal,False,False
+Endothelial,state_mean_pred,CD45RO,18885,-0.040087935270197314,False,stromal,False,False
+Endothelial,state_mean_pred,CD90,18885,0.137423434901831,True,stromal,False,False
+Endothelial,state_mean_pred,CD206,18885,0.0794095312074024,False,stromal,False,False
+Endothelial,state_mean_pred,CD112,18885,-0.04512214630217242,True,stromal,False,False
+Endothelial,state_mean_pred,CD8a,18885,-0.052154954285407444,False,stromal,False,True
+Endothelial,state_mean_pred,CD45RA,18885,-0.20800177427307517,False,stromal,False,False
+Endothelial,state_mean_pred,CD144,18885,0.1335652816915672,True,stromal,False,False
+Endothelial,state_mean_pred,CD4,18885,-0.056693761299980196,False,stromal,False,True
+Endothelial,state_mean_pred,CD141,18885,0.03544021079428015,True,stromal,False,False
+Endothelial,state_mean_pred,CD21,18885,-0.05166827098934731,False,stromal,False,False
+Endothelial,state_mean_pred,EGFR,18885,0.014234746446354283,False,stromal,False,False
+Endothelial,state_mean_pred,CD278,18885,-0.03349398773891225,False,stromal,False,False
+Endothelial,state_mean_pred,CD279,18885,-0.09977436317819706,False,stromal,False,False
+Endothelial,state_mean_pred,CD27(LG.3A10),18885,-0.09361194519732695,False,stromal,False,False
+Endothelial,state_mean_pred,CD107a,18885,0.20971548622468347,True,stromal,True,False
+Endothelial,state_mean_pred,CD127,18885,-0.025559940660047516,False,stromal,False,False
+Endothelial,state_mean_pred,CD38(HIT2),18885,-0.0632414188900125,False,stromal,False,False
+Endothelial,state_mean_pred,CD86,18885,0.01614654681274118,False,stromal,False,False
+Endothelial,state_mean_pred,CD163,18885,-0.1504515272102065,False,stromal,False,False
+Endothelial,state_mean_pred,CD24,18885,-0.010051082302432965,False,stromal,False,False
+Endothelial,state_mean_pred,CD14,18885,0.02914771349212736,False,stromal,False,True
+Endothelial,state_mean_pred,CD1c,18885,-0.02668696682296286,False,stromal,False,False
+Endothelial,state_mean_pred,CD55,18885,0.09961040441440483,True,stromal,False,False
+Endothelial,state_mean_pred,CD69,18885,-0.015444027263348994,False,stromal,False,False
+Endothelial,state_mean_pred,CD68,18885,-0.000895571356323003,False,stromal,True,True
+Endothelial,state_mean_pred,CD155,18885,0.11983524088932718,True,stromal,False,False
+Endothelial,state_mean_pred,CD314,18885,-0.07172004760169823,False,stromal,False,False
+Endothelial,state_mean_pred,CD304,18885,-0.0661368257142,True,stromal,False,False
+Endothelial,state_mean_pred,CD16,18885,-0.019011498148118217,False,stromal,False,False
+Endothelial,state_mean_pred,CD195,18885,-0.023855553027910526,False,stromal,False,False
+Endothelial,state_mean_pred,CD192,18885,-0.026992406475305288,False,stromal,False,False
+Endothelial,state_mean_pred,CD56,18885,0.010657858985629477,False,stromal,False,True
+Endothelial,knn_mean,CD45(2D1),18885,0.063147454035768,False,stromal,False,True
+Endothelial,knn_mean,CD3,18885,-0.008249852980671865,False,stromal,False,True
+Endothelial,knn_mean,CD31,18885,0.1819061203931883,True,stromal,False,True
+Endothelial,knn_mean,CD19,18885,0.020098108436770956,False,stromal,False,False
+Endothelial,knn_mean,CD11b,18885,-0.008867049416075965,False,stromal,False,False
+Endothelial,knn_mean,CD34,18885,0.29192771740573803,True,stromal,False,False
+Endothelial,knn_mean,CD64,18885,0.010374260579262303,False,stromal,False,False
+Endothelial,knn_mean,CD20,18885,0.018918103454316125,False,stromal,False,True
+Endothelial,knn_mean,CD11c,18885,0.0023961410493311126,False,stromal,False,False
+Endothelial,knn_mean,FR-beta,18885,-0.07077355547104415,False,stromal,False,False
+Endothelial,knn_mean,CD44,18885,0.1592680000520897,False,stromal,False,False
+Endothelial,knn_mean,CD146,18885,0.37849488478294213,True,stromal,False,False
+Endothelial,knn_mean,HLA-DR,18885,0.49799320266195907,True,stromal,False,True
+Endothelial,knn_mean,Podoplanin,18885,0.0857762430403373,False,stromal,False,False
+Endothelial,knn_mean,CD45RO,18885,0.0022534980951395387,False,stromal,False,False
+Endothelial,knn_mean,CD90,18885,0.4577464730581877,True,stromal,False,False
+Endothelial,knn_mean,CD206,18885,0.11264345258371782,False,stromal,False,False
+Endothelial,knn_mean,CD112,18885,0.16688494185979047,True,stromal,False,False
+Endothelial,knn_mean,CD8a,18885,-0.02050083001580281,False,stromal,False,True
+Endothelial,knn_mean,CD45RA,18885,-0.010513544350461337,False,stromal,False,False
+Endothelial,knn_mean,CD144,18885,0.2932485100453466,True,stromal,False,False
+Endothelial,knn_mean,CD4,18885,0.003113682771861273,False,stromal,False,True
+Endothelial,knn_mean,CD141,18885,0.2488733530122703,True,stromal,False,False
+Endothelial,knn_mean,CD21,18885,0.007906373312136677,False,stromal,False,False
+Endothelial,knn_mean,EGFR,18885,0.07756557644691822,False,stromal,False,False
+Endothelial,knn_mean,CD278,18885,-0.0028080881539603534,False,stromal,False,False
+Endothelial,knn_mean,CD279,18885,0.05736025561437827,False,stromal,False,False
+Endothelial,knn_mean,CD27(LG.3A10),18885,0.05816179047428933,False,stromal,False,False
+Endothelial,knn_mean,CD107a,18885,0.3244325170531574,True,stromal,True,False
+Endothelial,knn_mean,CD127,18885,-0.0006999924356357783,False,stromal,False,False
+Endothelial,knn_mean,CD38(HIT2),18885,0.1734345898100788,False,stromal,False,False
+Endothelial,knn_mean,CD86,18885,0.02222551808790058,False,stromal,False,False
+Endothelial,knn_mean,CD163,18885,-0.028755845972408545,False,stromal,False,False
+Endothelial,knn_mean,CD24,18885,0.056452207334997756,False,stromal,False,False
+Endothelial,knn_mean,CD14,18885,0.10445792630569552,False,stromal,False,True
+Endothelial,knn_mean,CD1c,18885,0.018460270321898075,False,stromal,False,False
+Endothelial,knn_mean,CD55,18885,0.5130113929032118,True,stromal,False,False
+Endothelial,knn_mean,CD69,18885,0.06252811032853932,False,stromal,False,False
+Endothelial,knn_mean,CD68,18885,-0.003961996940569228,False,stromal,True,True
+Endothelial,knn_mean,CD155,18885,0.21587119473092892,True,stromal,False,False
+Endothelial,knn_mean,CD314,18885,0.024303387973977596,False,stromal,False,False
+Endothelial,knn_mean,CD304,18885,0.15008096102772037,True,stromal,False,False
+Endothelial,knn_mean,CD16,18885,0.024343347793282406,False,stromal,False,False
+Endothelial,knn_mean,CD195,18885,0.022983391305400325,False,stromal,False,False
+Endothelial,knn_mean,CD192,18885,0.024848045937760504,False,stromal,False,False
+Endothelial,knn_mean,CD56,18885,0.10052685569610921,False,stromal,False,True
+Endothelial,rna,CD45(2D1),18885,,False,stromal,False,True
+Endothelial,rna,CD3,18885,0.01743068622173947,False,stromal,False,True
+Endothelial,rna,CD31,18885,0.08465761771204618,True,stromal,False,True
+Endothelial,rna,CD19,18885,0.01944091402504635,False,stromal,False,False
+Endothelial,rna,CD11b,18885,0.010156874912133447,False,stromal,False,False
+Endothelial,rna,CD34,18885,0.26463431629853373,True,stromal,False,False
+Endothelial,rna,CD64,18885,-0.002045215844127977,False,stromal,False,False
+Endothelial,rna,CD20,18885,0.012411689616581156,False,stromal,False,True
+Endothelial,rna,CD11c,18885,0.015631180438926015,False,stromal,False,False
+Endothelial,rna,FR-beta,18885,0.014199438941784022,False,stromal,False,False
+Endothelial,rna,CD44,18885,0.09882874793499208,False,stromal,False,False
+Endothelial,rna,CD146,18885,0.3390812206954668,True,stromal,False,False
+Endothelial,rna,HLA-DR,18885,,True,stromal,False,True
+Endothelial,rna,Podoplanin,18885,0.20821536911505015,False,stromal,False,False
+Endothelial,rna,CD45RO,18885,,False,stromal,False,False
+Endothelial,rna,CD90,18885,0.38163890416400154,True,stromal,False,False
+Endothelial,rna,CD206,18885,0.1918781451716155,False,stromal,False,False
+Endothelial,rna,CD112,18885,0.08514731182759448,True,stromal,False,False
+Endothelial,rna,CD8a,18885,-0.0014064289132454458,False,stromal,False,True
+Endothelial,rna,CD45RA,18885,,False,stromal,False,False
+Endothelial,rna,CD144,18885,-0.04902452417343795,True,stromal,False,False
+Endothelial,rna,CD4,18885,0.008228292496315659,False,stromal,False,True
+Endothelial,rna,CD141,18885,0.1550112127889262,True,stromal,False,False
+Endothelial,rna,CD21,18885,-0.004623642394309833,False,stromal,False,False
+Endothelial,rna,EGFR,18885,0.0075224480566131405,False,stromal,False,False
+Endothelial,rna,CD278,18885,,False,stromal,False,False
+Endothelial,rna,CD279,18885,-0.004101102776327718,False,stromal,False,False
+Endothelial,rna,CD27(LG.3A10),18885,-0.007735043410604239,False,stromal,False,False
+Endothelial,rna,CD107a,18885,0.03393938753198241,True,stromal,True,False
+Endothelial,rna,CD127,18885,,False,stromal,False,False
+Endothelial,rna,CD38(HIT2),18885,0.035978165954006436,False,stromal,False,False
+Endothelial,rna,CD86,18885,-0.0059392606158412235,False,stromal,False,False
+Endothelial,rna,CD163,18885,-0.0033709892887091863,False,stromal,False,False
+Endothelial,rna,CD24,18885,,False,stromal,False,False
+Endothelial,rna,CD14,18885,0.02781727506039156,False,stromal,False,True
+Endothelial,rna,CD1c,18885,0.016626988142276644,False,stromal,False,False
+Endothelial,rna,CD55,18885,0.18552169099950128,True,stromal,False,False
+Endothelial,rna,CD69,18885,,False,stromal,False,False
+Endothelial,rna,CD68,18885,0.0059247192819284695,False,stromal,True,True
+Endothelial,rna,CD155,18885,0.09492673512205832,True,stromal,False,False
+Endothelial,rna,CD314,18885,-0.00019681771088847952,False,stromal,False,False
+Endothelial,rna,CD304,18885,0.06552052430491254,True,stromal,False,False
+Endothelial,rna,CD16,18885,-0.008568250833483549,False,stromal,False,False
+Endothelial,rna,CD195,18885,0.017963139491669992,False,stromal,False,False
+Endothelial,rna,CD192,18885,-0.004282564020299791,False,stromal,False,False
+Endothelial,rna,CD56,18885,0.058248143676348826,False,stromal,False,True
+Endothelial,type_mean,CD45(2D1),18885,-0.12824212878359362,False,stromal,False,True
+Endothelial,type_mean,CD3,18885,-0.14195083640192926,False,stromal,False,True
+Endothelial,type_mean,CD31,18885,-0.3142912623507931,True,stromal,False,True
+Endothelial,type_mean,CD19,18885,-0.028903505595201384,False,stromal,False,False
+Endothelial,type_mean,CD11b,18885,-0.10411406851445185,False,stromal,False,False
+Endothelial,type_mean,CD34,18885,-0.3285661678537159,True,stromal,False,False
+Endothelial,type_mean,CD64,18885,-0.10194185875179902,False,stromal,False,False
+Endothelial,type_mean,CD20,18885,-0.05353548552094245,False,stromal,False,True
+Endothelial,type_mean,CD11c,18885,-0.06538772715417239,False,stromal,False,False
+Endothelial,type_mean,FR-beta,18885,-0.2802947830709877,False,stromal,False,False
+Endothelial,type_mean,CD44,18885,-0.2032375095773187,False,stromal,False,False
+Endothelial,type_mean,CD146,18885,-0.18606878553872497,True,stromal,False,False
+Endothelial,type_mean,HLA-DR,18885,-0.08131985132643098,True,stromal,False,True
+Endothelial,type_mean,Podoplanin,18885,-0.07995154390365232,False,stromal,False,False
+Endothelial,type_mean,CD45RO,18885,-0.09105570202757855,False,stromal,False,False
+Endothelial,type_mean,CD90,18885,-0.2707526484653262,True,stromal,False,False
+Endothelial,type_mean,CD206,18885,-0.021160765188488594,False,stromal,False,False
+Endothelial,type_mean,CD112,18885,-0.22670720754170653,True,stromal,False,False
+Endothelial,type_mean,CD8a,18885,-0.12002670041883438,False,stromal,False,True
+Endothelial,type_mean,CD45RA,18885,-0.25310559659728415,False,stromal,False,False
+Endothelial,type_mean,CD144,18885,-0.14042070361392056,True,stromal,False,False
+Endothelial,type_mean,CD4,18885,-0.12930295263962513,False,stromal,False,True
+Endothelial,type_mean,CD141,18885,-0.08946211803453231,True,stromal,False,False
+Endothelial,type_mean,CD21,18885,-0.10475767928205283,False,stromal,False,False
+Endothelial,type_mean,EGFR,18885,-0.08418098190445698,False,stromal,False,False
+Endothelial,type_mean,CD278,18885,-0.06985302142462439,False,stromal,False,False
+Endothelial,type_mean,CD279,18885,-0.22358103645295443,False,stromal,False,False
+Endothelial,type_mean,CD27(LG.3A10),18885,-0.15258651637049864,False,stromal,False,False
+Endothelial,type_mean,CD107a,18885,-0.07525368011045146,True,stromal,True,False
+Endothelial,type_mean,CD127,18885,-0.05595535247659004,False,stromal,False,False
+Endothelial,type_mean,CD38(HIT2),18885,-0.16582517414945036,False,stromal,False,False
+Endothelial,type_mean,CD86,18885,-0.06566963509400674,False,stromal,False,False
+Endothelial,type_mean,CD163,18885,-0.18959099203647925,False,stromal,False,False
+Endothelial,type_mean,CD24,18885,-0.11701231049563618,False,stromal,False,False
+Endothelial,type_mean,CD14,18885,-0.20259903336246407,False,stromal,False,True
+Endothelial,type_mean,CD1c,18885,-0.0536151640237373,False,stromal,False,False
+Endothelial,type_mean,CD55,18885,-0.17011620187897974,True,stromal,False,False
+Endothelial,type_mean,CD69,18885,-0.14525022616401936,False,stromal,False,False
+Endothelial,type_mean,CD68,18885,-0.11104983458566133,False,stromal,True,True
+Endothelial,type_mean,CD155,18885,-0.23513002413638234,True,stromal,False,False
+Endothelial,type_mean,CD314,18885,-0.1806761327021725,False,stromal,False,False
+Endothelial,type_mean,CD304,18885,-0.12207357801941715,True,stromal,False,False
+Endothelial,type_mean,CD16,18885,-0.10963216528024129,False,stromal,False,False
+Endothelial,type_mean,CD195,18885,-0.0552085271585249,False,stromal,False,False
+Endothelial,type_mean,CD192,18885,-0.0644955135321784,False,stromal,False,False
+Endothelial,type_mean,CD56,18885,-0.10408156262200138,False,stromal,False,True
+Endothelial,cvae,CD45(2D1),18885,-0.02582951057262932,False,stromal,False,True
+Endothelial,cvae,CD3,18885,-0.03116273935124502,False,stromal,False,True
+Endothelial,cvae,CD31,18885,0.21171941275061498,True,stromal,False,True
+Endothelial,cvae,CD19,18885,0.007207377405059081,False,stromal,False,False
+Endothelial,cvae,CD11b,18885,-0.024449061042961462,False,stromal,False,False
+Endothelial,cvae,CD34,18885,0.19341703607857028,True,stromal,False,False
+Endothelial,cvae,CD64,18885,-0.0704935139348342,False,stromal,False,False
+Endothelial,cvae,CD20,18885,0.01970847283418982,False,stromal,False,True
+Endothelial,cvae,CD11c,18885,0.019262693853143376,False,stromal,False,False
+Endothelial,cvae,FR-beta,18885,-0.10165588672688057,False,stromal,False,False
+Endothelial,cvae,CD44,18885,0.18244355811586954,False,stromal,False,False
+Endothelial,cvae,CD146,18885,0.36559929323637635,True,stromal,False,False
+Endothelial,cvae,HLA-DR,18885,0.521265657676376,True,stromal,False,True
+Endothelial,cvae,Podoplanin,18885,0.15237659364815037,False,stromal,False,False
+Endothelial,cvae,CD45RO,18885,-0.020289620896082047,False,stromal,False,False
+Endothelial,cvae,CD90,18885,0.5317593903865044,True,stromal,False,False
+Endothelial,cvae,CD206,18885,0.09366817940405198,False,stromal,False,False
+Endothelial,cvae,CD112,18885,0.19844618115260762,True,stromal,False,False
+Endothelial,cvae,CD8a,18885,-0.017265861761730887,False,stromal,False,True
+Endothelial,cvae,CD45RA,18885,0.06334385172030961,False,stromal,False,False
+Endothelial,cvae,CD144,18885,0.24830756080318425,True,stromal,False,False
+Endothelial,cvae,CD4,18885,-0.08327937827655484,False,stromal,False,True
+Endothelial,cvae,CD141,18885,0.2542123216655074,True,stromal,False,False
+Endothelial,cvae,CD21,18885,0.06892207698214553,False,stromal,False,False
+Endothelial,cvae,EGFR,18885,0.11224497511119906,False,stromal,False,False
+Endothelial,cvae,CD278,18885,0.04220245212496314,False,stromal,False,False
+Endothelial,cvae,CD279,18885,0.15324954941065955,False,stromal,False,False
+Endothelial,cvae,CD27(LG.3A10),18885,0.09482512836893968,False,stromal,False,False
+Endothelial,cvae,CD107a,18885,0.2844482201929701,True,stromal,True,False
+Endothelial,cvae,CD127,18885,-0.001488623982534467,False,stromal,False,False
+Endothelial,cvae,CD38(HIT2),18885,0.12286802208594746,False,stromal,False,False
+Endothelial,cvae,CD86,18885,0.034488441084246195,False,stromal,False,False
+Endothelial,cvae,CD163,18885,0.058408540642554505,False,stromal,False,False
+Endothelial,cvae,CD24,18885,0.04776195045223192,False,stromal,False,False
+Endothelial,cvae,CD14,18885,0.07048827262005372,False,stromal,False,True
+Endothelial,cvae,CD1c,18885,0.023587623169100933,False,stromal,False,False
+Endothelial,cvae,CD55,18885,0.43157632950247726,True,stromal,False,False
+Endothelial,cvae,CD69,18885,0.10543437541713596,False,stromal,False,False
+Endothelial,cvae,CD68,18885,-0.04353723965087764,False,stromal,True,True
+Endothelial,cvae,CD155,18885,0.20124005082079802,True,stromal,False,False
+Endothelial,cvae,CD314,18885,-0.04155143347262517,False,stromal,False,False
+Endothelial,cvae,CD304,18885,0.20510416430649184,True,stromal,False,False
+Endothelial,cvae,CD16,18885,-0.07592325917543849,False,stromal,False,False
+Endothelial,cvae,CD195,18885,0.003545495435826176,False,stromal,False,False
+Endothelial,cvae,CD192,18885,-0.015290131577938284,False,stromal,False,False
+Endothelial,cvae,CD56,18885,0.10467026388558644,False,stromal,False,True
+Fibroblast,totalvi,CD45(2D1),61818,0.06513809216515819,False,stromal,False,True
+Fibroblast,totalvi,CD3,61818,-0.03789219652822792,False,stromal,False,True
+Fibroblast,totalvi,CD31,61818,0.05683766858346862,False,stromal,False,True
+Fibroblast,totalvi,CD19,61818,-0.013276840635013039,False,stromal,False,False
+Fibroblast,totalvi,CD11b,61818,0.033060740859136205,False,stromal,False,False
+Fibroblast,totalvi,CD34,61818,0.7802966436916534,True,stromal,False,False
+Fibroblast,totalvi,CD64,61818,0.009877378357898193,False,stromal,False,False
+Fibroblast,totalvi,CD20,61818,-0.012430718967108794,False,stromal,False,True
+Fibroblast,totalvi,CD11c,61818,-0.025941233202876664,False,stromal,False,False
+Fibroblast,totalvi,FR-beta,61818,0.14927213290359373,False,stromal,False,False
+Fibroblast,totalvi,CD44,61818,0.5431088498962277,True,stromal,False,False
+Fibroblast,totalvi,CD146,61818,0.1997565565762284,False,stromal,False,False
+Fibroblast,totalvi,HLA-DR,61818,0.43752924508001284,False,stromal,False,True
+Fibroblast,totalvi,Podoplanin,61818,0.6217795742402034,True,stromal,False,False
+Fibroblast,totalvi,CD45RO,61818,-0.026853276960843935,False,stromal,False,False
+Fibroblast,totalvi,CD90,61818,0.7957188470352304,True,stromal,False,False
+Fibroblast,totalvi,CD206,61818,-0.009089226712038755,False,stromal,False,False
+Fibroblast,totalvi,CD112,61818,0.11953283662232649,False,stromal,False,False
+Fibroblast,totalvi,CD8a,61818,-0.0055480234663410665,False,stromal,False,True
+Fibroblast,totalvi,CD45RA,61818,0.0035475218430723278,False,stromal,False,False
+Fibroblast,totalvi,CD144,61818,0.028686647787228608,False,stromal,False,False
+Fibroblast,totalvi,CD4,61818,0.03810431547633791,False,stromal,False,True
+Fibroblast,totalvi,CD141,61818,0.2801830964141981,False,stromal,False,False
+Fibroblast,totalvi,CD21,61818,0.024401760202772065,False,stromal,False,False
+Fibroblast,totalvi,EGFR,61818,0.2619100501512428,True,stromal,False,False
+Fibroblast,totalvi,CD278,61818,-0.03929916656394849,False,stromal,False,False
+Fibroblast,totalvi,CD279,61818,-0.04381805656078385,False,stromal,False,False
+Fibroblast,totalvi,CD27(LG.3A10),61818,0.019993995240457158,False,stromal,False,False
+Fibroblast,totalvi,CD107a,61818,0.25192445438478656,True,stromal,True,False
+Fibroblast,totalvi,CD127,61818,0.020954242556060182,False,stromal,False,False
+Fibroblast,totalvi,CD38(HIT2),61818,0.24766912757626994,False,stromal,False,False
+Fibroblast,totalvi,CD86,61818,-0.0004314194015662756,False,stromal,False,False
+Fibroblast,totalvi,CD163,61818,-0.018543714568674836,False,stromal,False,False
+Fibroblast,totalvi,CD24,61818,-0.030237502299547768,False,stromal,False,False
+Fibroblast,totalvi,CD14,61818,0.027830102345426454,False,stromal,False,True
+Fibroblast,totalvi,CD1c,61818,-0.03882941449667713,False,stromal,False,False
+Fibroblast,totalvi,CD55,61818,0.6133935812624409,True,stromal,False,False
+Fibroblast,totalvi,CD69,61818,-0.06624289758196214,False,stromal,False,False
+Fibroblast,totalvi,CD68,61818,0.3350542341283388,True,stromal,True,True
+Fibroblast,totalvi,CD155,61818,0.05384105905796568,False,stromal,False,False
+Fibroblast,totalvi,CD314,61818,-0.013398507964331882,False,stromal,False,False
+Fibroblast,totalvi,CD304,61818,0.03806420461916079,True,stromal,False,False
+Fibroblast,totalvi,CD16,61818,0.04135990844894541,False,stromal,False,False
+Fibroblast,totalvi,CD195,61818,-0.006948590458802919,False,stromal,False,False
+Fibroblast,totalvi,CD192,61818,0.012145662758669039,False,stromal,False,False
+Fibroblast,totalvi,CD56,61818,0.019377778112875877,True,stromal,False,True
+Fibroblast,state_mean,CD45(2D1),61818,0.0613182896531909,False,stromal,False,True
+Fibroblast,state_mean,CD3,61818,-0.04435630662707824,False,stromal,False,True
+Fibroblast,state_mean,CD31,61818,-0.07262779558340815,False,stromal,False,True
+Fibroblast,state_mean,CD19,61818,-0.018654197567906056,False,stromal,False,False
+Fibroblast,state_mean,CD11b,61818,0.065274562562716,False,stromal,False,False
+Fibroblast,state_mean,CD34,61818,0.6282169721600581,True,stromal,False,False
+Fibroblast,state_mean,CD64,61818,0.014145600633991827,False,stromal,False,False
+Fibroblast,state_mean,CD20,61818,-0.02880263706768008,False,stromal,False,True
+Fibroblast,state_mean,CD11c,61818,0.03758326549140101,False,stromal,False,False
+Fibroblast,state_mean,FR-beta,61818,0.035088773130403955,False,stromal,False,False
+Fibroblast,state_mean,CD44,61818,0.35558664592567996,True,stromal,False,False
+Fibroblast,state_mean,CD146,61818,0.14150644033934667,False,stromal,False,False
+Fibroblast,state_mean,HLA-DR,61818,0.23971691780589754,False,stromal,False,True
+Fibroblast,state_mean,Podoplanin,61818,0.3483297350702007,True,stromal,False,False
+Fibroblast,state_mean,CD45RO,61818,0.02196666209048994,False,stromal,False,False
+Fibroblast,state_mean,CD90,61818,0.5161868893260517,True,stromal,False,False
+Fibroblast,state_mean,CD206,61818,0.05553679956585123,False,stromal,False,False
+Fibroblast,state_mean,CD112,61818,0.08166515181405291,False,stromal,False,False
+Fibroblast,state_mean,CD8a,61818,-0.02194292132484167,False,stromal,False,True
+Fibroblast,state_mean,CD45RA,61818,-0.006080093857348966,False,stromal,False,False
+Fibroblast,state_mean,CD144,61818,0.10871667631791952,False,stromal,False,False
+Fibroblast,state_mean,CD4,61818,-0.02883715941886337,False,stromal,False,True
+Fibroblast,state_mean,CD141,61818,0.20703869515231177,False,stromal,False,False
+Fibroblast,state_mean,CD21,61818,0.018032682777734378,False,stromal,False,False
+Fibroblast,state_mean,EGFR,61818,0.1059721324539969,True,stromal,False,False
+Fibroblast,state_mean,CD278,61818,-0.001440709982033459,False,stromal,False,False
+Fibroblast,state_mean,CD279,61818,-0.138038564616495,False,stromal,False,False
+Fibroblast,state_mean,CD27(LG.3A10),61818,0.003075549907993908,False,stromal,False,False
+Fibroblast,state_mean,CD107a,61818,0.07739810726242854,True,stromal,True,False
+Fibroblast,state_mean,CD127,61818,0.021646042156967846,False,stromal,False,False
+Fibroblast,state_mean,CD38(HIT2),61818,0.1764931042437212,False,stromal,False,False
+Fibroblast,state_mean,CD86,61818,0.017152424602994442,False,stromal,False,False
+Fibroblast,state_mean,CD163,61818,0.10679982269467066,False,stromal,False,False
+Fibroblast,state_mean,CD24,61818,-0.027131582785046418,False,stromal,False,False
+Fibroblast,state_mean,CD14,61818,0.12630041529545552,False,stromal,False,True
+Fibroblast,state_mean,CD1c,61818,0.036679579369290845,False,stromal,False,False
+Fibroblast,state_mean,CD55,61818,0.46970101145830145,True,stromal,False,False
+Fibroblast,state_mean,CD69,61818,-0.08428001744151967,False,stromal,False,False
+Fibroblast,state_mean,CD68,61818,0.3069320887376524,True,stromal,True,True
+Fibroblast,state_mean,CD155,61818,0.050224349943083474,False,stromal,False,False
+Fibroblast,state_mean,CD314,61818,-0.05140416464450391,False,stromal,False,False
+Fibroblast,state_mean,CD304,61818,-0.028985792816849532,True,stromal,False,False
+Fibroblast,state_mean,CD16,61818,0.03295006326654453,False,stromal,False,False
+Fibroblast,state_mean,CD195,61818,0.04393799600102311,False,stromal,False,False
+Fibroblast,state_mean,CD192,61818,0.04396731771757902,False,stromal,False,False
+Fibroblast,state_mean,CD56,61818,-0.08068248687014741,True,stromal,False,True
+Fibroblast,state_mean_pred,CD45(2D1),61818,0.07184978686174855,False,stromal,False,True
+Fibroblast,state_mean_pred,CD3,61818,-0.02886636105928657,False,stromal,False,True
+Fibroblast,state_mean_pred,CD31,61818,-0.07576733160742391,False,stromal,False,True
+Fibroblast,state_mean_pred,CD19,61818,-0.02363534896555125,False,stromal,False,False
+Fibroblast,state_mean_pred,CD11b,61818,0.07290411975934037,False,stromal,False,False
+Fibroblast,state_mean_pred,CD34,61818,0.633682093431612,True,stromal,False,False
+Fibroblast,state_mean_pred,CD64,61818,0.012504546388362207,False,stromal,False,False
+Fibroblast,state_mean_pred,CD20,61818,-0.028409584785942167,False,stromal,False,True
+Fibroblast,state_mean_pred,CD11c,61818,0.0445089570313858,False,stromal,False,False
+Fibroblast,state_mean_pred,FR-beta,61818,0.05439784007786107,False,stromal,False,False
+Fibroblast,state_mean_pred,CD44,61818,0.3451028893365896,True,stromal,False,False
+Fibroblast,state_mean_pred,CD146,61818,0.13464693175455444,False,stromal,False,False
+Fibroblast,state_mean_pred,HLA-DR,61818,0.25185070194327075,False,stromal,False,True
+Fibroblast,state_mean_pred,Podoplanin,61818,0.3571240713269737,True,stromal,False,False
+Fibroblast,state_mean_pred,CD45RO,61818,0.02345839683531337,False,stromal,False,False
+Fibroblast,state_mean_pred,CD90,61818,0.5255725099874652,True,stromal,False,False
+Fibroblast,state_mean_pred,CD206,61818,0.04765029590823132,False,stromal,False,False
+Fibroblast,state_mean_pred,CD112,61818,0.07592763382185223,False,stromal,False,False
+Fibroblast,state_mean_pred,CD8a,61818,-0.0029814531625557456,False,stromal,False,True
+Fibroblast,state_mean_pred,CD45RA,61818,0.01236118528455204,False,stromal,False,False
+Fibroblast,state_mean_pred,CD144,61818,0.10314853073028075,False,stromal,False,False
+Fibroblast,state_mean_pred,CD4,61818,-0.02244212546390742,False,stromal,False,True
+Fibroblast,state_mean_pred,CD141,61818,0.20272794498879443,False,stromal,False,False
+Fibroblast,state_mean_pred,CD21,61818,0.015244250737267971,False,stromal,False,False
+Fibroblast,state_mean_pred,EGFR,61818,0.11341890039172117,True,stromal,False,False
+Fibroblast,state_mean_pred,CD278,61818,-0.007419457278998399,False,stromal,False,False
+Fibroblast,state_mean_pred,CD279,61818,-0.13864911854144218,False,stromal,False,False
+Fibroblast,state_mean_pred,CD27(LG.3A10),61818,0.004702427475714257,False,stromal,False,False
+Fibroblast,state_mean_pred,CD107a,61818,0.023763597101797825,True,stromal,True,False
+Fibroblast,state_mean_pred,CD127,61818,0.022974656943207137,False,stromal,False,False
+Fibroblast,state_mean_pred,CD38(HIT2),61818,0.1812748157585862,False,stromal,False,False
+Fibroblast,state_mean_pred,CD86,61818,0.01659368210424923,False,stromal,False,False
+Fibroblast,state_mean_pred,CD163,61818,0.09618139169703563,False,stromal,False,False
+Fibroblast,state_mean_pred,CD24,61818,-0.0336021527715893,False,stromal,False,False
+Fibroblast,state_mean_pred,CD14,61818,0.13471689302256823,False,stromal,False,True
+Fibroblast,state_mean_pred,CD1c,61818,0.03416984236545816,False,stromal,False,False
+Fibroblast,state_mean_pred,CD55,61818,0.4570187252184636,True,stromal,False,False
+Fibroblast,state_mean_pred,CD69,61818,-0.06761304374530365,False,stromal,False,False
+Fibroblast,state_mean_pred,CD68,61818,0.3013621393206136,True,stromal,True,True
+Fibroblast,state_mean_pred,CD155,61818,0.043768605658641865,False,stromal,False,False
+Fibroblast,state_mean_pred,CD314,61818,-0.049649343982948305,False,stromal,False,False
+Fibroblast,state_mean_pred,CD304,61818,-0.04375458550514959,True,stromal,False,False
+Fibroblast,state_mean_pred,CD16,61818,0.03935851934282921,False,stromal,False,False
+Fibroblast,state_mean_pred,CD195,61818,0.03358717089969782,False,stromal,False,False
+Fibroblast,state_mean_pred,CD192,61818,0.03656948033804061,False,stromal,False,False
+Fibroblast,state_mean_pred,CD56,61818,-0.09013473873499117,True,stromal,False,True
+Fibroblast,knn_mean,CD45(2D1),61818,0.13481736804029995,False,stromal,False,True
+Fibroblast,knn_mean,CD3,61818,0.02137497059191593,False,stromal,False,True
+Fibroblast,knn_mean,CD31,61818,-0.00489751160318305,False,stromal,False,True
+Fibroblast,knn_mean,CD19,61818,-0.008463918264385776,False,stromal,False,False
+Fibroblast,knn_mean,CD11b,61818,0.02447453356278097,False,stromal,False,False
+Fibroblast,knn_mean,CD34,61818,0.7748381221155831,True,stromal,False,False
+Fibroblast,knn_mean,CD64,61818,0.031237066537083153,False,stromal,False,False
+Fibroblast,knn_mean,CD20,61818,-0.01072379100897938,False,stromal,False,True
+Fibroblast,knn_mean,CD11c,61818,0.030787079834821526,False,stromal,False,False
+Fibroblast,knn_mean,FR-beta,61818,0.04467359099801197,False,stromal,False,False
+Fibroblast,knn_mean,CD44,61818,0.5063962687695045,True,stromal,False,False
+Fibroblast,knn_mean,CD146,61818,0.22026905739207908,False,stromal,False,False
+Fibroblast,knn_mean,HLA-DR,61818,0.3907379614906023,False,stromal,False,True
+Fibroblast,knn_mean,Podoplanin,61818,0.580638641663608,True,stromal,False,False
+Fibroblast,knn_mean,CD45RO,61818,0.024573319622320244,False,stromal,False,False
+Fibroblast,knn_mean,CD90,61818,0.802114519404278,True,stromal,False,False
+Fibroblast,knn_mean,CD206,61818,0.05948555387474305,False,stromal,False,False
+Fibroblast,knn_mean,CD112,61818,0.09185243291546812,False,stromal,False,False
+Fibroblast,knn_mean,CD8a,61818,0.021593876825577566,False,stromal,False,True
+Fibroblast,knn_mean,CD45RA,61818,0.007225026935907686,False,stromal,False,False
+Fibroblast,knn_mean,CD144,61818,0.09529486225464817,False,stromal,False,False
+Fibroblast,knn_mean,CD4,61818,0.0011663992634421126,False,stromal,False,True
+Fibroblast,knn_mean,CD141,61818,0.3206938694784226,False,stromal,False,False
+Fibroblast,knn_mean,CD21,61818,0.024564861336814563,False,stromal,False,False
+Fibroblast,knn_mean,EGFR,61818,0.21994476169478436,True,stromal,False,False
+Fibroblast,knn_mean,CD278,61818,-0.0009431157265823737,False,stromal,False,False
+Fibroblast,knn_mean,CD279,61818,-0.05248702862610646,False,stromal,False,False
+Fibroblast,knn_mean,CD27(LG.3A10),61818,0.056601217613921444,False,stromal,False,False
+Fibroblast,knn_mean,CD107a,61818,0.21792118973895616,True,stromal,True,False
+Fibroblast,knn_mean,CD127,61818,0.01685263312836493,False,stromal,False,False
+Fibroblast,knn_mean,CD38(HIT2),61818,0.2624696236864279,False,stromal,False,False
+Fibroblast,knn_mean,CD86,61818,0.027695463860416273,False,stromal,False,False
+Fibroblast,knn_mean,CD163,61818,0.04870719259274254,False,stromal,False,False
+Fibroblast,knn_mean,CD24,61818,0.015005005034269351,False,stromal,False,False
+Fibroblast,knn_mean,CD14,61818,0.14818170625314692,False,stromal,False,True
+Fibroblast,knn_mean,CD1c,61818,0.018701919584075025,False,stromal,False,False
+Fibroblast,knn_mean,CD55,61818,0.5846169419890175,True,stromal,False,False
+Fibroblast,knn_mean,CD69,61818,-0.036219332729426,False,stromal,False,False
+Fibroblast,knn_mean,CD68,61818,0.3411000220330711,True,stromal,True,True
+Fibroblast,knn_mean,CD155,61818,0.04969763276740665,False,stromal,False,False
+Fibroblast,knn_mean,CD314,61818,-0.05008801334170072,False,stromal,False,False
+Fibroblast,knn_mean,CD304,61818,0.012158018791997592,True,stromal,False,False
+Fibroblast,knn_mean,CD16,61818,0.049636678566750435,False,stromal,False,False
+Fibroblast,knn_mean,CD195,61818,0.0378014475558805,False,stromal,False,False
+Fibroblast,knn_mean,CD192,61818,0.04986300783262103,False,stromal,False,False
+Fibroblast,knn_mean,CD56,61818,0.021294061771919982,True,stromal,False,True
+Fibroblast,rna,CD45(2D1),61818,,False,stromal,False,True
+Fibroblast,rna,CD3,61818,0.015037957087282523,False,stromal,False,True
+Fibroblast,rna,CD31,61818,0.06510128535462549,False,stromal,False,True
+Fibroblast,rna,CD19,61818,-0.0002942616692570163,False,stromal,False,False
+Fibroblast,rna,CD11b,61818,0.00792329055594058,False,stromal,False,False
+Fibroblast,rna,CD34,61818,0.6452744693226387,True,stromal,False,False
+Fibroblast,rna,CD64,61818,0.003200616729096635,False,stromal,False,False
+Fibroblast,rna,CD20,61818,0.011190270261819492,False,stromal,False,True
+Fibroblast,rna,CD11c,61818,0.007522854967677957,False,stromal,False,False
+Fibroblast,rna,FR-beta,61818,0.03856817563992007,False,stromal,False,False
+Fibroblast,rna,CD44,61818,0.2074031821278998,True,stromal,False,False
+Fibroblast,rna,CD146,61818,0.23203374136765936,False,stromal,False,False
+Fibroblast,rna,HLA-DR,61818,,False,stromal,False,True
+Fibroblast,rna,Podoplanin,61818,0.20748363975322423,True,stromal,False,False
+Fibroblast,rna,CD45RO,61818,,False,stromal,False,False
+Fibroblast,rna,CD90,61818,0.7622932044039544,True,stromal,False,False
+Fibroblast,rna,CD206,61818,0.015610809322059176,False,stromal,False,False
+Fibroblast,rna,CD112,61818,0.024184298614201964,False,stromal,False,False
+Fibroblast,rna,CD8a,61818,0.00665949627556646,False,stromal,False,True
+Fibroblast,rna,CD45RA,61818,,False,stromal,False,False
+Fibroblast,rna,CD144,61818,0.015593186206481978,False,stromal,False,False
+Fibroblast,rna,CD4,61818,0.013686482440318838,False,stromal,False,True
+Fibroblast,rna,CD141,61818,0.22213788179044694,False,stromal,False,False
+Fibroblast,rna,CD21,61818,-0.002380681124472678,False,stromal,False,False
+Fibroblast,rna,EGFR,61818,0.1493523016143804,True,stromal,False,False
+Fibroblast,rna,CD278,61818,0.0030938034902941573,False,stromal,False,False
+Fibroblast,rna,CD279,61818,0.003411011794065592,False,stromal,False,False
+Fibroblast,rna,CD27(LG.3A10),61818,0.0023826786935169037,False,stromal,False,False
+Fibroblast,rna,CD107a,61818,0.05167399752879045,True,stromal,True,False
+Fibroblast,rna,CD127,61818,,False,stromal,False,False
+Fibroblast,rna,CD38(HIT2),61818,0.08810269599494441,False,stromal,False,False
+Fibroblast,rna,CD86,61818,-0.007789122676191373,False,stromal,False,False
+Fibroblast,rna,CD163,61818,0.0034772496534715277,False,stromal,False,False
+Fibroblast,rna,CD24,61818,,False,stromal,False,False
+Fibroblast,rna,CD14,61818,0.029507424357868507,False,stromal,False,True
+Fibroblast,rna,CD1c,61818,-0.0020862751326863713,False,stromal,False,False
+Fibroblast,rna,CD55,61818,0.3796148054589145,True,stromal,False,False
+Fibroblast,rna,CD69,61818,,False,stromal,False,False
+Fibroblast,rna,CD68,61818,0.1216653139928446,True,stromal,True,True
+Fibroblast,rna,CD155,61818,0.03760464074486708,False,stromal,False,False
+Fibroblast,rna,CD314,61818,0.0003097911826666987,False,stromal,False,False
+Fibroblast,rna,CD304,61818,0.023455029383091498,True,stromal,False,False
+Fibroblast,rna,CD16,61818,0.0036423887772242037,False,stromal,False,False
+Fibroblast,rna,CD195,61818,4.987794870723818e-06,False,stromal,False,False
+Fibroblast,rna,CD192,61818,-3.960382932673971e-05,False,stromal,False,False
+Fibroblast,rna,CD56,61818,0.037401860319963114,True,stromal,False,True
+Fibroblast,type_mean,CD45(2D1),61818,-0.10695247121281107,False,stromal,False,True
+Fibroblast,type_mean,CD3,61818,-0.16349346358727967,False,stromal,False,True
+Fibroblast,type_mean,CD31,61818,-0.19958212026465097,False,stromal,False,True
+Fibroblast,type_mean,CD19,61818,-0.04477837812416245,False,stromal,False,False
+Fibroblast,type_mean,CD11b,61818,-0.14702587008544044,False,stromal,False,False
+Fibroblast,type_mean,CD34,61818,-0.16356108142744527,True,stromal,False,False
+Fibroblast,type_mean,CD64,61818,-0.04808522172752503,False,stromal,False,False
+Fibroblast,type_mean,CD20,61818,-0.11162430101279938,False,stromal,False,True
+Fibroblast,type_mean,CD11c,61818,-0.10114701159099289,False,stromal,False,False
+Fibroblast,type_mean,FR-beta,61818,-0.2324370194902541,False,stromal,False,False
+Fibroblast,type_mean,CD44,61818,-0.1959225197049282,True,stromal,False,False
+Fibroblast,type_mean,CD146,61818,-0.12131391785271949,False,stromal,False,False
+Fibroblast,type_mean,HLA-DR,61818,-0.24997185530992305,False,stromal,False,True
+Fibroblast,type_mean,Podoplanin,61818,-0.27435081449896787,True,stromal,False,False
+Fibroblast,type_mean,CD45RO,61818,-0.09140670110612502,False,stromal,False,False
+Fibroblast,type_mean,CD90,61818,-0.2214773591243401,True,stromal,False,False
+Fibroblast,type_mean,CD206,61818,-0.10278235377695531,False,stromal,False,False
+Fibroblast,type_mean,CD112,61818,-0.11355317426960991,False,stromal,False,False
+Fibroblast,type_mean,CD8a,61818,-0.11558955317311896,False,stromal,False,True
+Fibroblast,type_mean,CD45RA,61818,-0.3357260077439243,False,stromal,False,False
+Fibroblast,type_mean,CD144,61818,-0.17222265325317498,False,stromal,False,False
+Fibroblast,type_mean,CD4,61818,-0.13560127455373358,False,stromal,False,True
+Fibroblast,type_mean,CD141,61818,-0.13763473250155772,False,stromal,False,False
+Fibroblast,type_mean,CD21,61818,-0.04968527211180618,False,stromal,False,False
+Fibroblast,type_mean,EGFR,61818,-0.13788450981434272,True,stromal,False,False
+Fibroblast,type_mean,CD278,61818,-0.04522718651868531,False,stromal,False,False
+Fibroblast,type_mean,CD279,61818,-0.21511897603432203,False,stromal,False,False
+Fibroblast,type_mean,CD27(LG.3A10),61818,-0.09509982001779489,False,stromal,False,False
+Fibroblast,type_mean,CD107a,61818,-0.14163561325790008,True,stromal,True,False
+Fibroblast,type_mean,CD127,61818,-0.040564093700969264,False,stromal,False,False
+Fibroblast,type_mean,CD38(HIT2),61818,-0.15453548686957738,False,stromal,False,False
+Fibroblast,type_mean,CD86,61818,-0.060365708300785005,False,stromal,False,False
+Fibroblast,type_mean,CD163,61818,-0.16457850145587466,False,stromal,False,False
+Fibroblast,type_mean,CD24,61818,-0.1180512011789858,False,stromal,False,False
+Fibroblast,type_mean,CD14,61818,-0.08468647738478187,False,stromal,False,True
+Fibroblast,type_mean,CD1c,61818,-0.08669911491827102,False,stromal,False,False
+Fibroblast,type_mean,CD55,61818,-0.06364235369702856,True,stromal,False,False
+Fibroblast,type_mean,CD69,61818,-0.2867044306531861,False,stromal,False,False
+Fibroblast,type_mean,CD68,61818,-0.007351082853214567,True,stromal,True,True
+Fibroblast,type_mean,CD155,61818,-0.15876836904839786,False,stromal,False,False
+Fibroblast,type_mean,CD314,61818,-0.1709609771629181,False,stromal,False,False
+Fibroblast,type_mean,CD304,61818,-0.13373788070498796,True,stromal,False,False
+Fibroblast,type_mean,CD16,61818,-0.06019487678625498,False,stromal,False,False
+Fibroblast,type_mean,CD195,61818,0.0020886330695873093,False,stromal,False,False
+Fibroblast,type_mean,CD192,61818,-0.027791709165537797,False,stromal,False,False
+Fibroblast,type_mean,CD56,61818,-0.16884980171857406,True,stromal,False,True
+Fibroblast,cvae,CD45(2D1),61818,0.11537415526701625,False,stromal,False,True
+Fibroblast,cvae,CD3,61818,-0.06448483171615284,False,stromal,False,True
+Fibroblast,cvae,CD31,61818,-0.03172623760891127,False,stromal,False,True
+Fibroblast,cvae,CD19,61818,0.002700163991859702,False,stromal,False,False
+Fibroblast,cvae,CD11b,61818,0.03667121674617241,False,stromal,False,False
+Fibroblast,cvae,CD34,61818,0.7892387047546375,True,stromal,False,False
+Fibroblast,cvae,CD64,61818,-0.004170692308581299,False,stromal,False,False
+Fibroblast,cvae,CD20,61818,0.008471989390264074,False,stromal,False,True
+Fibroblast,cvae,CD11c,61818,-0.052729461056022206,False,stromal,False,False
+Fibroblast,cvae,FR-beta,61818,0.015683642768150898,False,stromal,False,False
+Fibroblast,cvae,CD44,61818,0.4911449400718905,True,stromal,False,False
+Fibroblast,cvae,CD146,61818,0.19173259177954471,False,stromal,False,False
+Fibroblast,cvae,HLA-DR,61818,0.3907415748446193,False,stromal,False,True
+Fibroblast,cvae,Podoplanin,61818,0.5595255240668623,True,stromal,False,False
+Fibroblast,cvae,CD45RO,61818,-0.02332465411996172,False,stromal,False,False
+Fibroblast,cvae,CD90,61818,0.8301666518982107,True,stromal,False,False
+Fibroblast,cvae,CD206,61818,-0.07188474619863551,False,stromal,False,False
+Fibroblast,cvae,CD112,61818,0.1079390605709849,False,stromal,False,False
+Fibroblast,cvae,CD8a,61818,0.0105905241185876,False,stromal,False,True
+Fibroblast,cvae,CD45RA,61818,-0.09190266447593086,False,stromal,False,False
+Fibroblast,cvae,CD144,61818,-0.009523094251845948,False,stromal,False,False
+Fibroblast,cvae,CD4,61818,-0.07754753846747685,False,stromal,False,True
+Fibroblast,cvae,CD141,61818,0.2467161239620803,False,stromal,False,False
+Fibroblast,cvae,CD21,61818,-0.0010865693542039376,False,stromal,False,False
+Fibroblast,cvae,EGFR,61818,0.23412575548234438,True,stromal,False,False
+Fibroblast,cvae,CD278,61818,0.008031912813833244,False,stromal,False,False
+Fibroblast,cvae,CD279,61818,-0.01661692117497695,False,stromal,False,False
+Fibroblast,cvae,CD27(LG.3A10),61818,0.009621135664924367,False,stromal,False,False
+Fibroblast,cvae,CD107a,61818,0.23551354973799768,True,stromal,True,False
+Fibroblast,cvae,CD127,61818,0.018884091075673386,False,stromal,False,False
+Fibroblast,cvae,CD38(HIT2),61818,0.29601519599707554,False,stromal,False,False
+Fibroblast,cvae,CD86,61818,-0.003274511788472079,False,stromal,False,False
+Fibroblast,cvae,CD163,61818,0.08967826402514516,False,stromal,False,False
+Fibroblast,cvae,CD24,61818,-0.05136927301209177,False,stromal,False,False
+Fibroblast,cvae,CD14,61818,-0.13184301125337353,False,stromal,False,True
+Fibroblast,cvae,CD1c,61818,-0.07872300903455695,False,stromal,False,False
+Fibroblast,cvae,CD55,61818,0.5383454784259816,True,stromal,False,False
+Fibroblast,cvae,CD69,61818,0.04540730017001576,False,stromal,False,False
+Fibroblast,cvae,CD68,61818,0.22311647686910596,True,stromal,True,True
+Fibroblast,cvae,CD155,61818,0.10781959738426761,False,stromal,False,False
+Fibroblast,cvae,CD314,61818,-0.04170520954633529,False,stromal,False,False
+Fibroblast,cvae,CD304,61818,0.09084881938995858,True,stromal,False,False
+Fibroblast,cvae,CD16,61818,-0.018890850148814437,False,stromal,False,False
+Fibroblast,cvae,CD195,61818,-0.030156847191952867,False,stromal,False,False
+Fibroblast,cvae,CD192,61818,0.030772213158245732,False,stromal,False,False
+Fibroblast,cvae,CD56,61818,0.011768242416139493,True,stromal,False,True
+Myeloid,totalvi,CD45(2D1),66654,0.3426633253084721,True,immune,False,True
+Myeloid,totalvi,CD3,66654,0.09305605555911269,False,immune,False,True
+Myeloid,totalvi,CD31,66654,0.2890425233683062,True,immune,False,True
+Myeloid,totalvi,CD19,66654,0.021309530100180066,False,immune,False,False
+Myeloid,totalvi,CD11b,66654,0.449463564161934,True,immune,False,False
+Myeloid,totalvi,CD34,66654,0.07134339548806368,False,immune,False,False
+Myeloid,totalvi,CD64,66654,0.622048626843473,True,immune,False,False
+Myeloid,totalvi,CD20,66654,0.037687157665621446,False,immune,False,True
+Myeloid,totalvi,CD11c,66654,0.6061924938738847,True,immune,False,False
+Myeloid,totalvi,FR-beta,66654,0.8410325326798638,True,immune,False,False
+Myeloid,totalvi,CD44,66654,0.6052337438482643,True,immune,False,False
+Myeloid,totalvi,CD146,66654,-0.0009135418585771755,False,immune,False,False
+Myeloid,totalvi,HLA-DR,66654,0.630117160369897,True,immune,False,True
+Myeloid,totalvi,Podoplanin,66654,0.2286720138849912,False,immune,False,False
+Myeloid,totalvi,CD45RO,66654,0.3626792604581412,True,immune,False,False
+Myeloid,totalvi,CD90,66654,0.4243726907515182,False,immune,False,False
+Myeloid,totalvi,CD206,66654,0.7339842571888442,True,immune,False,False
+Myeloid,totalvi,CD112,66654,0.43835519808294227,True,immune,False,False
+Myeloid,totalvi,CD8a,66654,0.03936654554503292,False,immune,False,True
+Myeloid,totalvi,CD45RA,66654,0.16531062004859035,False,immune,False,False
+Myeloid,totalvi,CD144,66654,-0.004226970174808525,False,immune,False,False
+Myeloid,totalvi,CD4,66654,0.20794583750532838,False,immune,False,True
+Myeloid,totalvi,CD141,66654,0.2895349205963233,True,immune,False,False
+Myeloid,totalvi,CD21,66654,0.008987137813934159,False,immune,False,False
+Myeloid,totalvi,EGFR,66654,0.08610820196454141,False,immune,False,False
+Myeloid,totalvi,CD278,66654,-0.005017990437166255,False,immune,False,False
+Myeloid,totalvi,CD279,66654,-0.010132167656686853,False,immune,False,False
+Myeloid,totalvi,CD27(LG.3A10),66654,-0.030040407737853714,False,immune,False,False
+Myeloid,totalvi,CD107a,66654,0.6296758360308257,True,immune,True,False
+Myeloid,totalvi,CD127,66654,0.14860758567938387,False,immune,False,False
+Myeloid,totalvi,CD38(HIT2),66654,0.37459357608949495,True,immune,False,False
+Myeloid,totalvi,CD86,66654,0.44264277161919596,True,immune,False,False
+Myeloid,totalvi,CD163,66654,0.6656180849074804,True,immune,False,False
+Myeloid,totalvi,CD24,66654,-0.0780379924273349,False,immune,False,False
+Myeloid,totalvi,CD14,66654,0.46201820816295863,True,immune,False,True
+Myeloid,totalvi,CD1c,66654,0.3760425258107323,True,immune,False,False
+Myeloid,totalvi,CD55,66654,0.5623448303006371,True,immune,False,False
+Myeloid,totalvi,CD69,66654,0.20317212753291558,False,immune,False,False
+Myeloid,totalvi,CD68,66654,0.48366916954892086,True,immune,True,True
+Myeloid,totalvi,CD155,66654,0.2668237728578202,True,immune,False,False
+Myeloid,totalvi,CD314,66654,-0.048818219256596275,False,immune,False,False
+Myeloid,totalvi,CD304,66654,0.08584817625566073,False,immune,False,False
+Myeloid,totalvi,CD16,66654,0.19923455204556417,True,immune,False,False
+Myeloid,totalvi,CD195,66654,0.2590145731319279,False,immune,False,False
+Myeloid,totalvi,CD192,66654,0.5327013494462272,True,immune,False,False
+Myeloid,totalvi,CD56,66654,-0.09821850290934091,False,immune,False,True
+Myeloid,state_mean,CD45(2D1),66654,0.300502435318557,True,immune,False,True
+Myeloid,state_mean,CD3,66654,0.08502050042950085,False,immune,False,True
+Myeloid,state_mean,CD31,66654,0.2243905894975674,True,immune,False,True
+Myeloid,state_mean,CD19,66654,0.01839921911686716,False,immune,False,False
+Myeloid,state_mean,CD11b,66654,0.33062154717504544,True,immune,False,False
+Myeloid,state_mean,CD34,66654,0.09286332122192692,False,immune,False,False
+Myeloid,state_mean,CD64,66654,0.34563129077752,True,immune,False,False
+Myeloid,state_mean,CD20,66654,0.07847185233400172,False,immune,False,True
+Myeloid,state_mean,CD11c,66654,0.4212893692409011,True,immune,False,False
+Myeloid,state_mean,FR-beta,66654,0.7304905921063132,True,immune,False,False
+Myeloid,state_mean,CD44,66654,0.4170266654712198,True,immune,False,False
+Myeloid,state_mean,CD146,66654,0.15571585583555836,False,immune,False,False
+Myeloid,state_mean,HLA-DR,66654,0.5422916863713888,True,immune,False,True
+Myeloid,state_mean,Podoplanin,66654,0.16155694431359538,False,immune,False,False
+Myeloid,state_mean,CD45RO,66654,0.31564999467086713,True,immune,False,False
+Myeloid,state_mean,CD90,66654,0.3695472769429882,False,immune,False,False
+Myeloid,state_mean,CD206,66654,0.583124733507476,True,immune,False,False
+Myeloid,state_mean,CD112,66654,0.22792358053112352,True,immune,False,False
+Myeloid,state_mean,CD8a,66654,0.13980212845019083,False,immune,False,True
+Myeloid,state_mean,CD45RA,66654,0.1833565479874438,False,immune,False,False
+Myeloid,state_mean,CD144,66654,0.06347138281722721,False,immune,False,False
+Myeloid,state_mean,CD4,66654,0.2790462250930684,False,immune,False,True
+Myeloid,state_mean,CD141,66654,0.12319488703925571,True,immune,False,False
+Myeloid,state_mean,CD21,66654,0.13426145943058737,False,immune,False,False
+Myeloid,state_mean,EGFR,66654,0.028019070998964016,False,immune,False,False
+Myeloid,state_mean,CD278,66654,0.1191444026676302,False,immune,False,False
+Myeloid,state_mean,CD279,66654,0.0950619745934636,False,immune,False,False
+Myeloid,state_mean,CD27(LG.3A10),66654,0.16078263918879698,False,immune,False,False
+Myeloid,state_mean,CD107a,66654,0.5574872466853518,True,immune,True,False
+Myeloid,state_mean,CD127,66654,0.13733666252380136,False,immune,False,False
+Myeloid,state_mean,CD38(HIT2),66654,0.14260199454945277,True,immune,False,False
+Myeloid,state_mean,CD86,66654,0.3618952665853154,True,immune,False,False
+Myeloid,state_mean,CD163,66654,0.46914727752267016,True,immune,False,False
+Myeloid,state_mean,CD24,66654,0.16782837619383656,False,immune,False,False
+Myeloid,state_mean,CD14,66654,0.386493801083334,True,immune,False,True
+Myeloid,state_mean,CD1c,66654,0.36472704358828173,True,immune,False,False
+Myeloid,state_mean,CD55,66654,0.43698208645797026,True,immune,False,False
+Myeloid,state_mean,CD69,66654,0.2819371304540447,False,immune,False,False
+Myeloid,state_mean,CD68,66654,0.3940090911910033,True,immune,True,True
+Myeloid,state_mean,CD155,66654,0.1630965030733955,True,immune,False,False
+Myeloid,state_mean,CD314,66654,-0.0626200271601277,False,immune,False,False
+Myeloid,state_mean,CD304,66654,0.11634219688241491,False,immune,False,False
+Myeloid,state_mean,CD16,66654,0.052658000995680465,True,immune,False,False
+Myeloid,state_mean,CD195,66654,0.30244635757277333,False,immune,False,False
+Myeloid,state_mean,CD192,66654,0.504586179434771,True,immune,False,False
+Myeloid,state_mean,CD56,66654,0.08796159084559123,False,immune,False,True
+Myeloid,state_mean_pred,CD45(2D1),66654,0.20361701986964387,True,immune,False,True
+Myeloid,state_mean_pred,CD3,66654,0.06445111974132582,False,immune,False,True
+Myeloid,state_mean_pred,CD31,66654,0.17733149096079978,True,immune,False,True
+Myeloid,state_mean_pred,CD19,66654,0.005191066256411571,False,immune,False,False
+Myeloid,state_mean_pred,CD11b,66654,0.29697751585292465,True,immune,False,False
+Myeloid,state_mean_pred,CD34,66654,0.08568643884034509,False,immune,False,False
+Myeloid,state_mean_pred,CD64,66654,0.27596292278538415,True,immune,False,False
+Myeloid,state_mean_pred,CD20,66654,0.07737399579231598,False,immune,False,True
+Myeloid,state_mean_pred,CD11c,66654,0.3909798827104162,True,immune,False,False
+Myeloid,state_mean_pred,FR-beta,66654,0.7081707548113121,True,immune,False,False
+Myeloid,state_mean_pred,CD44,66654,0.3604861737354332,True,immune,False,False
+Myeloid,state_mean_pred,CD146,66654,0.12883687902693744,False,immune,False,False
+Myeloid,state_mean_pred,HLA-DR,66654,0.45861833082869313,True,immune,False,True
+Myeloid,state_mean_pred,Podoplanin,66654,0.13604260825728298,False,immune,False,False
+Myeloid,state_mean_pred,CD45RO,66654,0.17815616187732253,True,immune,False,False
+Myeloid,state_mean_pred,CD90,66654,0.36940984500055435,False,immune,False,False
+Myeloid,state_mean_pred,CD206,66654,0.5400658157552244,True,immune,False,False
+Myeloid,state_mean_pred,CD112,66654,0.1997087107649499,True,immune,False,False
+Myeloid,state_mean_pred,CD8a,66654,0.13609093926586222,False,immune,False,True
+Myeloid,state_mean_pred,CD45RA,66654,0.15678763653900113,False,immune,False,False
+Myeloid,state_mean_pred,CD144,66654,0.05036421240105588,False,immune,False,False
+Myeloid,state_mean_pred,CD4,66654,0.21830614167244167,False,immune,False,True
+Myeloid,state_mean_pred,CD141,66654,0.12167591349765065,True,immune,False,False
+Myeloid,state_mean_pred,CD21,66654,0.12900648780464047,False,immune,False,False
+Myeloid,state_mean_pred,EGFR,66654,0.0027647878301801485,False,immune,False,False
+Myeloid,state_mean_pred,CD278,66654,0.10735049674188966,False,immune,False,False
+Myeloid,state_mean_pred,CD279,66654,0.07422992952270677,False,immune,False,False
+Myeloid,state_mean_pred,CD27(LG.3A10),66654,0.1508091183382894,False,immune,False,False
+Myeloid,state_mean_pred,CD107a,66654,0.5162276311007388,True,immune,True,False
+Myeloid,state_mean_pred,CD127,66654,0.12062810562526523,False,immune,False,False
+Myeloid,state_mean_pred,CD38(HIT2),66654,0.07136487503051143,True,immune,False,False
+Myeloid,state_mean_pred,CD86,66654,0.3220065012369567,True,immune,False,False
+Myeloid,state_mean_pred,CD163,66654,0.44831034658464086,True,immune,False,False
+Myeloid,state_mean_pred,CD24,66654,0.1641651770494979,False,immune,False,False
+Myeloid,state_mean_pred,CD14,66654,0.3302147069921174,True,immune,False,True
+Myeloid,state_mean_pred,CD1c,66654,0.357509218652748,True,immune,False,False
+Myeloid,state_mean_pred,CD55,66654,0.3896756343482325,True,immune,False,False
+Myeloid,state_mean_pred,CD69,66654,0.2630322808578281,False,immune,False,False
+Myeloid,state_mean_pred,CD68,66654,0.3470742588866608,True,immune,True,True
+Myeloid,state_mean_pred,CD155,66654,0.125766361634735,True,immune,False,False
+Myeloid,state_mean_pred,CD314,66654,-0.09522119927925098,False,immune,False,False
+Myeloid,state_mean_pred,CD304,66654,0.08251045469597246,False,immune,False,False
+Myeloid,state_mean_pred,CD16,66654,0.007111083693369528,True,immune,False,False
+Myeloid,state_mean_pred,CD195,66654,0.25908727272266496,False,immune,False,False
+Myeloid,state_mean_pred,CD192,66654,0.47054377502318623,True,immune,False,False
+Myeloid,state_mean_pred,CD56,66654,0.04793582329309223,False,immune,False,True
+Myeloid,knn_mean,CD45(2D1),66654,0.3596192281151867,True,immune,False,True
+Myeloid,knn_mean,CD3,66654,0.09597847076176234,False,immune,False,True
+Myeloid,knn_mean,CD31,66654,0.2951471901670927,True,immune,False,True
+Myeloid,knn_mean,CD19,66654,0.036354519296329976,False,immune,False,False
+Myeloid,knn_mean,CD11b,66654,0.455975891518589,True,immune,False,False
+Myeloid,knn_mean,CD34,66654,0.14162949640395756,False,immune,False,False
+Myeloid,knn_mean,CD64,66654,0.6196380436402635,True,immune,False,False
+Myeloid,knn_mean,CD20,66654,0.05950560887937886,False,immune,False,True
+Myeloid,knn_mean,CD11c,66654,0.6182535512363788,True,immune,False,False
+Myeloid,knn_mean,FR-beta,66654,0.8211471781491743,True,immune,False,False
+Myeloid,knn_mean,CD44,66654,0.5607964558811747,True,immune,False,False
+Myeloid,knn_mean,CD146,66654,0.1366300973135264,False,immune,False,False
+Myeloid,knn_mean,HLA-DR,66654,0.6010512199366232,True,immune,False,True
+Myeloid,knn_mean,Podoplanin,66654,0.17215551063783763,False,immune,False,False
+Myeloid,knn_mean,CD45RO,66654,0.34980655122294424,True,immune,False,False
+Myeloid,knn_mean,CD90,66654,0.4044980096505465,False,immune,False,False
+Myeloid,knn_mean,CD206,66654,0.698217096005891,True,immune,False,False
+Myeloid,knn_mean,CD112,66654,0.4635474867375469,True,immune,False,False
+Myeloid,knn_mean,CD8a,66654,0.13636006825537947,False,immune,False,True
+Myeloid,knn_mean,CD45RA,66654,0.19830540087502,False,immune,False,False
+Myeloid,knn_mean,CD144,66654,0.10150177946694655,False,immune,False,False
+Myeloid,knn_mean,CD4,66654,0.21062185191943497,False,immune,False,True
+Myeloid,knn_mean,CD141,66654,0.3601781170748855,True,immune,False,False
+Myeloid,knn_mean,CD21,66654,0.11098051948683448,False,immune,False,False
+Myeloid,knn_mean,EGFR,66654,0.11249212845313314,False,immune,False,False
+Myeloid,knn_mean,CD278,66654,0.09842417205744873,False,immune,False,False
+Myeloid,knn_mean,CD279,66654,0.10782867146602614,False,immune,False,False
+Myeloid,knn_mean,CD27(LG.3A10),66654,0.17078041338865108,False,immune,False,False
+Myeloid,knn_mean,CD107a,66654,0.6139615109856571,True,immune,True,False
+Myeloid,knn_mean,CD127,66654,0.1498028013455343,False,immune,False,False
+Myeloid,knn_mean,CD38(HIT2),66654,0.3814283138327932,True,immune,False,False
+Myeloid,knn_mean,CD86,66654,0.47574751642676616,True,immune,False,False
+Myeloid,knn_mean,CD163,66654,0.6338764438851038,True,immune,False,False
+Myeloid,knn_mean,CD24,66654,0.14723938769628397,False,immune,False,False
+Myeloid,knn_mean,CD14,66654,0.4410377197710083,True,immune,False,True
+Myeloid,knn_mean,CD1c,66654,0.3914712097278851,True,immune,False,False
+Myeloid,knn_mean,CD55,66654,0.5826626756152394,True,immune,False,False
+Myeloid,knn_mean,CD69,66654,0.28870234752466395,False,immune,False,False
+Myeloid,knn_mean,CD68,66654,0.4543273954526421,True,immune,True,True
+Myeloid,knn_mean,CD155,66654,0.2312418342653839,True,immune,False,False
+Myeloid,knn_mean,CD314,66654,-0.030662986934900664,False,immune,False,False
+Myeloid,knn_mean,CD304,66654,0.14916136824117043,False,immune,False,False
+Myeloid,knn_mean,CD16,66654,0.23338024037484273,True,immune,False,False
+Myeloid,knn_mean,CD195,66654,0.32102775291342817,False,immune,False,False
+Myeloid,knn_mean,CD192,66654,0.5808392472634208,True,immune,False,False
+Myeloid,knn_mean,CD56,66654,0.059717848588320445,False,immune,False,True
+Myeloid,rna,CD45(2D1),66654,,True,immune,False,True
+Myeloid,rna,CD3,66654,0.07553489859355585,False,immune,False,True
+Myeloid,rna,CD31,66654,0.19263667127043807,True,immune,False,True
+Myeloid,rna,CD19,66654,0.029054848682163122,False,immune,False,False
+Myeloid,rna,CD11b,66654,0.14659067758713396,True,immune,False,False
+Myeloid,rna,CD34,66654,0.03870136926585428,False,immune,False,False
+Myeloid,rna,CD64,66654,0.11976464401503621,True,immune,False,False
+Myeloid,rna,CD20,66654,0.09615095326064865,False,immune,False,True
+Myeloid,rna,CD11c,66654,0.13673629804438875,True,immune,False,False
+Myeloid,rna,FR-beta,66654,0.49616190313744474,True,immune,False,False
+Myeloid,rna,CD44,66654,0.2812479735106111,True,immune,False,False
+Myeloid,rna,CD146,66654,0.018000100830409874,False,immune,False,False
+Myeloid,rna,HLA-DR,66654,,True,immune,False,True
+Myeloid,rna,Podoplanin,66654,0.17422343665532927,False,immune,False,False
+Myeloid,rna,CD45RO,66654,,True,immune,False,False
+Myeloid,rna,CD90,66654,0.09177852378761238,False,immune,False,False
+Myeloid,rna,CD206,66654,0.4545921156302561,True,immune,False,False
+Myeloid,rna,CD112,66654,0.13243394980366704,True,immune,False,False
+Myeloid,rna,CD8a,66654,0.031106277617564154,False,immune,False,True
+Myeloid,rna,CD45RA,66654,,False,immune,False,False
+Myeloid,rna,CD144,66654,0.021721225961851626,False,immune,False,False
+Myeloid,rna,CD4,66654,0.15794674369766296,False,immune,False,True
+Myeloid,rna,CD141,66654,0.19308051745097235,True,immune,False,False
+Myeloid,rna,CD21,66654,0.014912632778885057,False,immune,False,False
+Myeloid,rna,EGFR,66654,0.027553248754482933,False,immune,False,False
+Myeloid,rna,CD278,66654,0.0059169695566233865,False,immune,False,False
+Myeloid,rna,CD279,66654,0.020551656728423327,False,immune,False,False
+Myeloid,rna,CD27(LG.3A10),66654,0.018583025532418196,False,immune,False,False
+Myeloid,rna,CD107a,66654,0.23389813350912306,True,immune,True,False
+Myeloid,rna,CD127,66654,,False,immune,False,False
+Myeloid,rna,CD38(HIT2),66654,0.10898969733264088,True,immune,False,False
+Myeloid,rna,CD86,66654,0.03771484390996272,True,immune,False,False
+Myeloid,rna,CD163,66654,0.2477379082369489,True,immune,False,False
+Myeloid,rna,CD24,66654,,False,immune,False,False
+Myeloid,rna,CD14,66654,0.3092988089310866,True,immune,False,True
+Myeloid,rna,CD1c,66654,0.38086370286540405,True,immune,False,False
+Myeloid,rna,CD55,66654,0.24756053853206716,True,immune,False,False
+Myeloid,rna,CD69,66654,,False,immune,False,False
+Myeloid,rna,CD68,66654,0.1656358164292262,True,immune,True,True
+Myeloid,rna,CD155,66654,0.055998095595213376,True,immune,False,False
+Myeloid,rna,CD314,66654,0.0016849470552196854,False,immune,False,False
+Myeloid,rna,CD304,66654,0.08324511761093002,False,immune,False,False
+Myeloid,rna,CD16,66654,0.02934308529489653,True,immune,False,False
+Myeloid,rna,CD195,66654,0.03517052197411223,False,immune,False,False
+Myeloid,rna,CD192,66654,0.22767525226088392,True,immune,False,False
+Myeloid,rna,CD56,66654,0.05881845979542234,False,immune,False,True
+Myeloid,type_mean,CD45(2D1),66654,-0.25355090737801983,True,immune,False,True
+Myeloid,type_mean,CD3,66654,-0.1373230503454905,False,immune,False,True
+Myeloid,type_mean,CD31,66654,-0.17982308282963042,True,immune,False,True
+Myeloid,type_mean,CD19,66654,-0.09988647434536616,False,immune,False,False
+Myeloid,type_mean,CD11b,66654,-0.213270642327619,True,immune,False,False
+Myeloid,type_mean,CD34,66654,-0.07754823041517758,False,immune,False,False
+Myeloid,type_mean,CD64,66654,-0.21988264211744082,True,immune,False,False
+Myeloid,type_mean,CD20,66654,-0.04297394229366452,False,immune,False,True
+Myeloid,type_mean,CD11c,66654,-0.15682739314994307,True,immune,False,False
+Myeloid,type_mean,FR-beta,66654,-0.1912565084079591,True,immune,False,False
+Myeloid,type_mean,CD44,66654,-0.2187102624715382,True,immune,False,False
+Myeloid,type_mean,CD146,66654,-0.14220632852032966,False,immune,False,False
+Myeloid,type_mean,HLA-DR,66654,-0.1520606910251188,True,immune,False,True
+Myeloid,type_mean,Podoplanin,66654,-0.11255162606103634,False,immune,False,False
+Myeloid,type_mean,CD45RO,66654,-0.21382347992967085,True,immune,False,False
+Myeloid,type_mean,CD90,66654,-0.10309966238921996,False,immune,False,False
+Myeloid,type_mean,CD206,66654,-0.1465172202638919,True,immune,False,False
+Myeloid,type_mean,CD112,66654,-0.22997557219402814,True,immune,False,False
+Myeloid,type_mean,CD8a,66654,-0.1479935509642001,False,immune,False,True
+Myeloid,type_mean,CD45RA,66654,-0.1912886950082877,False,immune,False,False
+Myeloid,type_mean,CD144,66654,-0.11163582558026698,False,immune,False,False
+Myeloid,type_mean,CD4,66654,-0.0768283885277161,False,immune,False,True
+Myeloid,type_mean,CD141,66654,-0.13351464759581994,True,immune,False,False
+Myeloid,type_mean,CD21,66654,-0.077022788787222,False,immune,False,False
+Myeloid,type_mean,EGFR,66654,-0.1557116969722273,False,immune,False,False
+Myeloid,type_mean,CD278,66654,-0.04800996720955742,False,immune,False,False
+Myeloid,type_mean,CD279,66654,-0.2534244970583284,False,immune,False,False
+Myeloid,type_mean,CD27(LG.3A10),66654,-0.16670621204135572,False,immune,False,False
+Myeloid,type_mean,CD107a,66654,-0.0984104531198024,True,immune,True,False
+Myeloid,type_mean,CD127,66654,-0.07278268854026061,False,immune,False,False
+Myeloid,type_mean,CD38(HIT2),66654,-0.19292593858605994,True,immune,False,False
+Myeloid,type_mean,CD86,66654,-0.1505581124178435,True,immune,False,False
+Myeloid,type_mean,CD163,66654,-0.22497128378162007,True,immune,False,False
+Myeloid,type_mean,CD24,66654,-0.07431454804170032,False,immune,False,False
+Myeloid,type_mean,CD14,66654,-0.16281831797202787,True,immune,False,True
+Myeloid,type_mean,CD1c,66654,-0.08583360571015691,True,immune,False,False
+Myeloid,type_mean,CD55,66654,-0.14719939313767544,True,immune,False,False
+Myeloid,type_mean,CD69,66654,-0.1520380928267579,False,immune,False,False
+Myeloid,type_mean,CD68,66654,-0.14354834214924495,True,immune,True,True
+Myeloid,type_mean,CD155,66654,-0.1764842605978701,True,immune,False,False
+Myeloid,type_mean,CD314,66654,-0.3528590796807139,False,immune,False,False
+Myeloid,type_mean,CD304,66654,-0.1104033442601623,False,immune,False,False
+Myeloid,type_mean,CD16,66654,-0.20611521949691078,True,immune,False,False
+Myeloid,type_mean,CD195,66654,-0.17458663857585052,False,immune,False,False
+Myeloid,type_mean,CD192,66654,-0.16488252492892924,True,immune,False,False
+Myeloid,type_mean,CD56,66654,-0.23335402784768897,False,immune,False,True
+Myeloid,cvae,CD45(2D1),66654,0.29078860486364067,True,immune,False,True
+Myeloid,cvae,CD3,66654,0.06142393511028502,False,immune,False,True
+Myeloid,cvae,CD31,66654,0.2849728112773352,True,immune,False,True
+Myeloid,cvae,CD19,66654,0.0317271925119112,False,immune,False,False
+Myeloid,cvae,CD11b,66654,0.30339115939220135,True,immune,False,False
+Myeloid,cvae,CD34,66654,0.08941609500744455,False,immune,False,False
+Myeloid,cvae,CD64,66654,0.47920285900445964,True,immune,False,False
+Myeloid,cvae,CD20,66654,0.04871876076029756,False,immune,False,True
+Myeloid,cvae,CD11c,66654,0.49044961190298025,True,immune,False,False
+Myeloid,cvae,FR-beta,66654,0.7489912000811738,True,immune,False,False
+Myeloid,cvae,CD44,66654,0.48492808730580395,True,immune,False,False
+Myeloid,cvae,CD146,66654,0.09436832439786834,False,immune,False,False
+Myeloid,cvae,HLA-DR,66654,0.5394764684954743,True,immune,False,True
+Myeloid,cvae,Podoplanin,66654,0.19017437982141844,False,immune,False,False
+Myeloid,cvae,CD45RO,66654,0.33514067884755666,True,immune,False,False
+Myeloid,cvae,CD90,66654,0.4002866082767192,False,immune,False,False
+Myeloid,cvae,CD206,66654,0.6408323929929409,True,immune,False,False
+Myeloid,cvae,CD112,66654,0.28402340623952577,True,immune,False,False
+Myeloid,cvae,CD8a,66654,0.07711038390495556,False,immune,False,True
+Myeloid,cvae,CD45RA,66654,0.221914767412011,False,immune,False,False
+Myeloid,cvae,CD144,66654,0.05272465666797941,False,immune,False,False
+Myeloid,cvae,CD4,66654,0.17523718791491621,False,immune,False,True
+Myeloid,cvae,CD141,66654,0.2400674152202592,True,immune,False,False
+Myeloid,cvae,CD21,66654,0.09760285103921551,False,immune,False,False
+Myeloid,cvae,EGFR,66654,0.09767397277262405,False,immune,False,False
+Myeloid,cvae,CD278,66654,0.06418192393350908,False,immune,False,False
+Myeloid,cvae,CD279,66654,0.07111256639150453,False,immune,False,False
+Myeloid,cvae,CD27(LG.3A10),66654,0.14351888185263378,False,immune,False,False
+Myeloid,cvae,CD107a,66654,0.5264711136754459,True,immune,True,False
+Myeloid,cvae,CD127,66654,0.11760072805158575,False,immune,False,False
+Myeloid,cvae,CD38(HIT2),66654,0.3349363620208375,True,immune,False,False
+Myeloid,cvae,CD86,66654,0.25547640372315,True,immune,False,False
+Myeloid,cvae,CD163,66654,0.5697649330355327,True,immune,False,False
+Myeloid,cvae,CD24,66654,0.058124524493196786,False,immune,False,False
+Myeloid,cvae,CD14,66654,0.3967417651613932,True,immune,False,True
+Myeloid,cvae,CD1c,66654,0.30506933782023304,True,immune,False,False
+Myeloid,cvae,CD55,66654,0.44580667076616937,True,immune,False,False
+Myeloid,cvae,CD69,66654,0.26222111860217817,False,immune,False,False
+Myeloid,cvae,CD68,66654,0.33261517079921,True,immune,True,True
+Myeloid,cvae,CD155,66654,0.23335222148894325,True,immune,False,False
+Myeloid,cvae,CD314,66654,0.05952950588656969,False,immune,False,False
+Myeloid,cvae,CD304,66654,0.0974191047920595,False,immune,False,False
+Myeloid,cvae,CD16,66654,0.18799798737002507,True,immune,False,False
+Myeloid,cvae,CD195,66654,0.17319526235983398,False,immune,False,False
+Myeloid,cvae,CD192,66654,0.4273415786385649,True,immune,False,False
+Myeloid,cvae,CD56,66654,0.08333352534483844,False,immune,False,True
+NK,totalvi,CD45(2D1),8039,0.027766686964021615,True,immune,False,True
+NK,totalvi,CD3,8039,-0.026980351663551738,False,immune,False,True
+NK,totalvi,CD31,8039,0.2517867324223942,False,immune,False,True
+NK,totalvi,CD19,8039,-0.03683799888831093,False,immune,False,False
+NK,totalvi,CD11b,8039,0.34464370641085745,True,immune,False,False
+NK,totalvi,CD34,8039,0.09839936641633432,False,immune,False,False
+NK,totalvi,CD64,8039,0.006218261411227119,False,immune,False,False
+NK,totalvi,CD20,8039,0.014225779637721486,False,immune,False,True
+NK,totalvi,CD11c,8039,0.1743817829640515,True,immune,False,False
+NK,totalvi,FR-beta,8039,0.062450887026891916,False,immune,False,False
+NK,totalvi,CD44,8039,0.660227205289076,False,immune,False,False
+NK,totalvi,CD146,8039,-0.040879389821335266,False,immune,False,False
+NK,totalvi,HLA-DR,8039,0.10401410496617108,False,immune,False,True
+NK,totalvi,Podoplanin,8039,0.032384528591889346,False,immune,False,False
+NK,totalvi,CD45RO,8039,0.03364081968595701,False,immune,False,False
+NK,totalvi,CD90,8039,0.059711336830909026,False,immune,False,False
+NK,totalvi,CD206,8039,0.01170725610209846,False,immune,False,False
+NK,totalvi,CD112,8039,0.008070971264456894,False,immune,False,False
+NK,totalvi,CD8a,8039,0.014525665449652028,False,immune,False,True
+NK,totalvi,CD45RA,8039,0.25197815484777036,True,immune,False,False
+NK,totalvi,CD144,8039,0.020476048619590886,False,immune,False,False
+NK,totalvi,CD4,8039,-0.07995931039630101,False,immune,False,True
+NK,totalvi,CD141,8039,0.03250433456342291,False,immune,False,False
+NK,totalvi,CD21,8039,-0.0129462239693872,False,immune,False,False
+NK,totalvi,EGFR,8039,0.0612827548030693,False,immune,False,False
+NK,totalvi,CD278,8039,-0.057157548657785065,False,immune,False,False
+NK,totalvi,CD279,8039,-0.003560901852781877,False,immune,False,False
+NK,totalvi,CD27(LG.3A10),8039,0.09637170046347679,False,immune,False,False
+NK,totalvi,CD107a,8039,0.0216383982545088,False,immune,True,False
+NK,totalvi,CD127,8039,0.22068618236259385,False,immune,False,False
+NK,totalvi,CD38(HIT2),8039,0.30463087181854565,True,immune,False,False
+NK,totalvi,CD86,8039,-0.054275967303116325,False,immune,False,False
+NK,totalvi,CD163,8039,0.017846332397621074,False,immune,False,False
+NK,totalvi,CD24,8039,-0.015654169602553572,False,immune,False,False
+NK,totalvi,CD14,8039,0.03709125037330814,False,immune,False,True
+NK,totalvi,CD1c,8039,-0.011380132459280011,False,immune,False,False
+NK,totalvi,CD55,8039,0.4437468248548795,False,immune,False,False
+NK,totalvi,CD69,8039,0.4708409857683342,True,immune,False,False
+NK,totalvi,CD68,8039,0.013328715480335597,False,immune,True,True
+NK,totalvi,CD155,8039,-0.021494290845928868,False,immune,False,False
+NK,totalvi,CD314,8039,0.2565880398624121,True,immune,False,False
+NK,totalvi,CD304,8039,-0.021269692378341983,False,immune,False,False
+NK,totalvi,CD16,8039,0.5347040158129905,True,immune,False,False
+NK,totalvi,CD195,8039,0.0847383582151901,False,immune,False,False
+NK,totalvi,CD192,8039,-0.014488684192245268,False,immune,False,False
+NK,totalvi,CD56,8039,0.36376999427213924,True,immune,False,True
+NK,state_mean,CD45(2D1),8039,0.32693059406708425,True,immune,False,True
+NK,state_mean,CD3,8039,-0.14439923116109898,False,immune,False,True
+NK,state_mean,CD31,8039,0.3625664173594914,False,immune,False,True
+NK,state_mean,CD19,8039,-0.05742025497445632,False,immune,False,False
+NK,state_mean,CD11b,8039,0.3984407611054295,True,immune,False,False
+NK,state_mean,CD34,8039,0.0740438307683251,False,immune,False,False
+NK,state_mean,CD64,8039,-0.049053651691919845,False,immune,False,False
+NK,state_mean,CD20,8039,-0.04233483147108421,False,immune,False,True
+NK,state_mean,CD11c,8039,0.41110874349410154,True,immune,False,False
+NK,state_mean,FR-beta,8039,-0.00991518272484131,False,immune,False,False
+NK,state_mean,CD44,8039,0.7190752157070884,False,immune,False,False
+NK,state_mean,CD146,8039,-0.12409338346406125,False,immune,False,False
+NK,state_mean,HLA-DR,8039,0.09124906844263159,False,immune,False,True
+NK,state_mean,Podoplanin,8039,-0.030821956172624666,False,immune,False,False
+NK,state_mean,CD45RO,8039,0.059329426078419574,False,immune,False,False
+NK,state_mean,CD90,8039,-0.02322430986632447,False,immune,False,False
+NK,state_mean,CD206,8039,-0.014350168740060194,False,immune,False,False
+NK,state_mean,CD112,8039,-0.04529931378471851,False,immune,False,False
+NK,state_mean,CD8a,8039,-0.07688831344296486,False,immune,False,True
+NK,state_mean,CD45RA,8039,0.4020216850079324,True,immune,False,False
+NK,state_mean,CD144,8039,-0.0051325681993192864,False,immune,False,False
+NK,state_mean,CD4,8039,-0.12005557119495536,False,immune,False,True
+NK,state_mean,CD141,8039,0.03170838703704985,False,immune,False,False
+NK,state_mean,CD21,8039,-0.05967387138997075,False,immune,False,False
+NK,state_mean,EGFR,8039,-0.048390926788059195,False,immune,False,False
+NK,state_mean,CD278,8039,0.126165843158406,False,immune,False,False
+NK,state_mean,CD279,8039,-0.08309449512195162,False,immune,False,False
+NK,state_mean,CD27(LG.3A10),8039,0.15409750797058772,False,immune,False,False
+NK,state_mean,CD107a,8039,0.04948051787631343,False,immune,True,False
+NK,state_mean,CD127,8039,0.24364496549775244,False,immune,False,False
+NK,state_mean,CD38(HIT2),8039,0.3554757923011325,True,immune,False,False
+NK,state_mean,CD86,8039,-0.05446596346090951,False,immune,False,False
+NK,state_mean,CD163,8039,-0.06785473795510474,False,immune,False,False
+NK,state_mean,CD24,8039,-0.0763651216850963,False,immune,False,False
+NK,state_mean,CD14,8039,0.044874714234913154,False,immune,False,True
+NK,state_mean,CD1c,8039,0.018898070816688314,False,immune,False,False
+NK,state_mean,CD55,8039,0.5261889915944917,False,immune,False,False
+NK,state_mean,CD69,8039,0.46620372002867577,True,immune,False,False
+NK,state_mean,CD68,8039,-0.015165271999402855,False,immune,True,True
+NK,state_mean,CD155,8039,-0.09410066084213316,False,immune,False,False
+NK,state_mean,CD314,8039,0.302658804958904,True,immune,False,False
+NK,state_mean,CD304,8039,-0.07253553616638445,False,immune,False,False
+NK,state_mean,CD16,8039,0.6888323370175031,True,immune,False,False
+NK,state_mean,CD195,8039,0.042337048039030774,False,immune,False,False
+NK,state_mean,CD192,8039,-0.023086307466738547,False,immune,False,False
+NK,state_mean,CD56,8039,0.3662655659448046,True,immune,False,True
+NK,state_mean_pred,CD45(2D1),8039,0.09542159563851031,True,immune,False,True
+NK,state_mean_pred,CD3,8039,-0.04826497487248653,False,immune,False,True
+NK,state_mean_pred,CD31,8039,0.163299313476164,False,immune,False,True
+NK,state_mean_pred,CD19,8039,-0.0509993515798725,False,immune,False,False
+NK,state_mean_pred,CD11b,8039,0.24595975650558735,True,immune,False,False
+NK,state_mean_pred,CD34,8039,0.06763708269216308,False,immune,False,False
+NK,state_mean_pred,CD64,8039,0.019205214081110266,False,immune,False,False
+NK,state_mean_pred,CD20,8039,-0.029908158956730255,False,immune,False,True
+NK,state_mean_pred,CD11c,8039,0.190569631739625,True,immune,False,False
+NK,state_mean_pred,FR-beta,8039,-0.01602100423870635,False,immune,False,False
+NK,state_mean_pred,CD44,8039,0.5831224979854606,False,immune,False,False
+NK,state_mean_pred,CD146,8039,-0.05764305345956479,False,immune,False,False
+NK,state_mean_pred,HLA-DR,8039,0.06250824422787603,False,immune,False,True
+NK,state_mean_pred,Podoplanin,8039,-0.03254821932818866,False,immune,False,False
+NK,state_mean_pred,CD45RO,8039,0.038193898401065456,False,immune,False,False
+NK,state_mean_pred,CD90,8039,-0.0153875542610259,False,immune,False,False
+NK,state_mean_pred,CD206,8039,0.010014478300079383,False,immune,False,False
+NK,state_mean_pred,CD112,8039,-0.026251760263054202,False,immune,False,False
+NK,state_mean_pred,CD8a,8039,-0.02749472410068532,False,immune,False,True
+NK,state_mean_pred,CD45RA,8039,0.18546305817600112,True,immune,False,False
+NK,state_mean_pred,CD144,8039,-0.0035554533625526143,False,immune,False,False
+NK,state_mean_pred,CD4,8039,-0.04748006245891014,False,immune,False,True
+NK,state_mean_pred,CD141,8039,-0.045318633414189236,False,immune,False,False
+NK,state_mean_pred,CD21,8039,-0.0036410639667736862,False,immune,False,False
+NK,state_mean_pred,EGFR,8039,-0.041628568969207996,False,immune,False,False
+NK,state_mean_pred,CD278,8039,0.01565127045155217,False,immune,False,False
+NK,state_mean_pred,CD279,8039,-0.030798668521353618,False,immune,False,False
+NK,state_mean_pred,CD27(LG.3A10),8039,0.09412676917075227,False,immune,False,False
+NK,state_mean_pred,CD107a,8039,0.025170147463865422,False,immune,True,False
+NK,state_mean_pred,CD127,8039,0.161365637416369,False,immune,False,False
+NK,state_mean_pred,CD38(HIT2),8039,0.25990801812692427,True,immune,False,False
+NK,state_mean_pred,CD86,8039,-0.021187540989636905,False,immune,False,False
+NK,state_mean_pred,CD163,8039,-0.032665739407775625,False,immune,False,False
+NK,state_mean_pred,CD24,8039,-0.023890041600739233,False,immune,False,False
+NK,state_mean_pred,CD14,8039,0.030520210459942396,False,immune,False,True
+NK,state_mean_pred,CD1c,8039,0.005824198719469809,False,immune,False,False
+NK,state_mean_pred,CD55,8039,0.42694940963412426,False,immune,False,False
+NK,state_mean_pred,CD69,8039,0.37104398378818493,True,immune,False,False
+NK,state_mean_pred,CD68,8039,-0.042983200016687734,False,immune,True,True
+NK,state_mean_pred,CD155,8039,0.00041996141895134535,False,immune,False,False
+NK,state_mean_pred,CD314,8039,0.14811272115789967,True,immune,False,False
+NK,state_mean_pred,CD304,8039,-0.029638426282653584,False,immune,False,False
+NK,state_mean_pred,CD16,8039,0.33286011986300174,True,immune,False,False
+NK,state_mean_pred,CD195,8039,0.03406564876505325,False,immune,False,False
+NK,state_mean_pred,CD192,8039,-0.01977703936450983,False,immune,False,False
+NK,state_mean_pred,CD56,8039,0.11251867143014264,True,immune,False,True
+NK,knn_mean,CD45(2D1),8039,0.060457941220671496,True,immune,False,True
+NK,knn_mean,CD3,8039,-0.004085140261333299,False,immune,False,True
+NK,knn_mean,CD31,8039,0.24041307836990425,False,immune,False,True
+NK,knn_mean,CD19,8039,-0.010556327423511369,False,immune,False,False
+NK,knn_mean,CD11b,8039,0.33023318004723357,True,immune,False,False
+NK,knn_mean,CD34,8039,0.07417384794144741,False,immune,False,False
+NK,knn_mean,CD64,8039,0.02855006592901439,False,immune,False,False
+NK,knn_mean,CD20,8039,0.012945390505287863,False,immune,False,True
+NK,knn_mean,CD11c,8039,0.2535201351502903,True,immune,False,False
+NK,knn_mean,FR-beta,8039,0.0597350174977452,False,immune,False,False
+NK,knn_mean,CD44,8039,0.6336436842311767,False,immune,False,False
+NK,knn_mean,CD146,8039,0.019008399556437166,False,immune,False,False
+NK,knn_mean,HLA-DR,8039,0.08666510770701921,False,immune,False,True
+NK,knn_mean,Podoplanin,8039,0.030282870395529644,False,immune,False,False
+NK,knn_mean,CD45RO,8039,0.02539587477655173,False,immune,False,False
+NK,knn_mean,CD90,8039,0.04436003343925709,False,immune,False,False
+NK,knn_mean,CD206,8039,0.04261611485463755,False,immune,False,False
+NK,knn_mean,CD112,8039,-0.010346672745585903,False,immune,False,False
+NK,knn_mean,CD8a,8039,-6.358167522759856e-06,False,immune,False,True
+NK,knn_mean,CD45RA,8039,0.2710791486438606,True,immune,False,False
+NK,knn_mean,CD144,8039,0.026102721206345048,False,immune,False,False
+NK,knn_mean,CD4,8039,-0.05266049584150524,False,immune,False,True
+NK,knn_mean,CD141,8039,-0.011038146159915496,False,immune,False,False
+NK,knn_mean,CD21,8039,0.00941943222889979,False,immune,False,False
+NK,knn_mean,EGFR,8039,0.005952536722877337,False,immune,False,False
+NK,knn_mean,CD278,8039,0.01430042042916872,False,immune,False,False
+NK,knn_mean,CD279,8039,0.013817817503404254,False,immune,False,False
+NK,knn_mean,CD27(LG.3A10),8039,0.09971398918278349,False,immune,False,False
+NK,knn_mean,CD107a,8039,0.03457221111697857,False,immune,True,False
+NK,knn_mean,CD127,8039,0.207462307589276,False,immune,False,False
+NK,knn_mean,CD38(HIT2),8039,0.33345774552513113,True,immune,False,False
+NK,knn_mean,CD86,8039,-0.009249755763383934,False,immune,False,False
+NK,knn_mean,CD163,8039,-0.025842663839122693,False,immune,False,False
+NK,knn_mean,CD24,8039,0.03172454229274403,False,immune,False,False
+NK,knn_mean,CD14,8039,0.03022211888553638,False,immune,False,True
+NK,knn_mean,CD1c,8039,0.018556979512621273,False,immune,False,False
+NK,knn_mean,CD55,8039,0.4456427309269063,False,immune,False,False
+NK,knn_mean,CD69,8039,0.43111834443142627,True,immune,False,False
+NK,knn_mean,CD68,8039,0.014228874273607936,False,immune,True,True
+NK,knn_mean,CD155,8039,0.0294778164692958,False,immune,False,False
+NK,knn_mean,CD314,8039,0.2343458061670315,True,immune,False,False
+NK,knn_mean,CD304,8039,0.02708001911994752,False,immune,False,False
+NK,knn_mean,CD16,8039,0.5210352593344162,True,immune,False,False
+NK,knn_mean,CD195,8039,0.06288527963051567,False,immune,False,False
+NK,knn_mean,CD192,8039,0.005400353145597407,False,immune,False,False
+NK,knn_mean,CD56,8039,0.2134265950312292,True,immune,False,True
+NK,rna,CD45(2D1),8039,,True,immune,False,True
+NK,rna,CD3,8039,-0.0067713236798179685,False,immune,False,True
+NK,rna,CD31,8039,0.14238869797786538,False,immune,False,True
+NK,rna,CD19,8039,-0.007594739971252199,False,immune,False,False
+NK,rna,CD11b,8039,0.03821895836678775,True,immune,False,False
+NK,rna,CD34,8039,0.025060759697616713,False,immune,False,False
+NK,rna,CD64,8039,-0.005477112888987191,False,immune,False,False
+NK,rna,CD20,8039,0.0227720023852732,False,immune,False,True
+NK,rna,CD11c,8039,0.16052170665285548,True,immune,False,False
+NK,rna,FR-beta,8039,0.01650328607889757,False,immune,False,False
+NK,rna,CD44,8039,0.45574817745358936,False,immune,False,False
+NK,rna,CD146,8039,-0.006593326015731001,False,immune,False,False
+NK,rna,HLA-DR,8039,,False,immune,False,True
+NK,rna,Podoplanin,8039,0.014490904611884788,False,immune,False,False
+NK,rna,CD45RO,8039,,False,immune,False,False
+NK,rna,CD90,8039,0.04514467713177103,False,immune,False,False
+NK,rna,CD206,8039,0.00457587223611153,False,immune,False,False
+NK,rna,CD112,8039,-0.0051823334968523795,False,immune,False,False
+NK,rna,CD8a,8039,0.0767358742175247,False,immune,False,True
+NK,rna,CD45RA,8039,,True,immune,False,False
+NK,rna,CD144,8039,-0.011591006203883288,False,immune,False,False
+NK,rna,CD4,8039,-0.0011439536568659996,False,immune,False,True
+NK,rna,CD141,8039,0.009414006363077957,False,immune,False,False
+NK,rna,CD21,8039,,False,immune,False,False
+NK,rna,EGFR,8039,0.016670796601086578,False,immune,False,False
+NK,rna,CD278,8039,0.047544754266146426,False,immune,False,False
+NK,rna,CD279,8039,0.029647549645293203,False,immune,False,False
+NK,rna,CD27(LG.3A10),8039,0.0850050057041055,False,immune,False,False
+NK,rna,CD107a,8039,0.021275218025021202,False,immune,True,False
+NK,rna,CD127,8039,,False,immune,False,False
+NK,rna,CD38(HIT2),8039,0.15936964811052984,True,immune,False,False
+NK,rna,CD86,8039,0.005487975014402236,False,immune,False,False
+NK,rna,CD163,8039,0.006855887996361188,False,immune,False,False
+NK,rna,CD24,8039,,False,immune,False,False
+NK,rna,CD14,8039,-0.004949386476775034,False,immune,False,True
+NK,rna,CD1c,8039,0.005067579478929403,False,immune,False,False
+NK,rna,CD55,8039,0.07575955497915574,False,immune,False,False
+NK,rna,CD69,8039,,True,immune,False,False
+NK,rna,CD68,8039,0.017307869967213646,False,immune,True,True
+NK,rna,CD155,8039,-0.004874144718056168,False,immune,False,False
+NK,rna,CD314,8039,0.02837761155939821,True,immune,False,False
+NK,rna,CD304,8039,0.013590136722430254,False,immune,False,False
+NK,rna,CD16,8039,0.1050696331842578,True,immune,False,False
+NK,rna,CD195,8039,0.021994685517852417,False,immune,False,False
+NK,rna,CD192,8039,0.019857761078271443,False,immune,False,False
+NK,rna,CD56,8039,0.2081319078065469,True,immune,False,True
+NK,type_mean,CD45(2D1),8039,-0.1218507781097186,True,immune,False,True
+NK,type_mean,CD3,8039,-0.20302992963850497,False,immune,False,True
+NK,type_mean,CD31,8039,-0.18042852158947348,False,immune,False,True
+NK,type_mean,CD19,8039,-0.04753641292701851,False,immune,False,False
+NK,type_mean,CD11b,8039,-0.07209863796402238,True,immune,False,False
+NK,type_mean,CD34,8039,-0.11448256162508824,False,immune,False,False
+NK,type_mean,CD64,8039,-0.03301228504653064,False,immune,False,False
+NK,type_mean,CD20,8039,-0.08798388622461235,False,immune,False,True
+NK,type_mean,CD11c,8039,-0.17056771030730694,True,immune,False,False
+NK,type_mean,FR-beta,8039,-0.22095617173855778,False,immune,False,False
+NK,type_mean,CD44,8039,-0.2825563385834414,False,immune,False,False
+NK,type_mean,CD146,8039,-0.15960379342438433,False,immune,False,False
+NK,type_mean,HLA-DR,8039,-0.034096762514535695,False,immune,False,True
+NK,type_mean,Podoplanin,8039,-0.1001627818092126,False,immune,False,False
+NK,type_mean,CD45RO,8039,-0.02089666003594589,False,immune,False,False
+NK,type_mean,CD90,8039,-0.10833136212545853,False,immune,False,False
+NK,type_mean,CD206,8039,-0.056163204288310245,False,immune,False,False
+NK,type_mean,CD112,8039,-0.09944645302693038,False,immune,False,False
+NK,type_mean,CD8a,8039,-0.12271640517226222,False,immune,False,True
+NK,type_mean,CD45RA,8039,-0.13996047841961276,True,immune,False,False
+NK,type_mean,CD144,8039,-0.13882226066473302,False,immune,False,False
+NK,type_mean,CD4,8039,-0.11825335761538573,False,immune,False,True
+NK,type_mean,CD141,8039,-0.052741357467488016,False,immune,False,False
+NK,type_mean,CD21,8039,-0.0698731430983689,False,immune,False,False
+NK,type_mean,EGFR,8039,-0.09239328768487588,False,immune,False,False
+NK,type_mean,CD278,8039,-0.09515973251008075,False,immune,False,False
+NK,type_mean,CD279,8039,-0.12407322321042383,False,immune,False,False
+NK,type_mean,CD27(LG.3A10),8039,-0.1720369034995874,False,immune,False,False
+NK,type_mean,CD107a,8039,-0.012722748838375408,False,immune,True,False
+NK,type_mean,CD127,8039,-0.0944498731128466,False,immune,False,False
+NK,type_mean,CD38(HIT2),8039,-0.06614381797250742,True,immune,False,False
+NK,type_mean,CD86,8039,-0.08981009130817642,False,immune,False,False
+NK,type_mean,CD163,8039,-0.07871695292149872,False,immune,False,False
+NK,type_mean,CD24,8039,-0.13211017029409508,False,immune,False,False
+NK,type_mean,CD14,8039,-0.04993871679418436,False,immune,False,True
+NK,type_mean,CD1c,8039,-0.02921291686811598,False,immune,False,False
+NK,type_mean,CD55,8039,-0.11341025324717048,False,immune,False,False
+NK,type_mean,CD69,8039,-0.24127080425170966,True,immune,False,False
+NK,type_mean,CD68,8039,-0.07809835001092652,False,immune,True,True
+NK,type_mean,CD155,8039,-0.11108855436491975,False,immune,False,False
+NK,type_mean,CD314,8039,-0.2035721752562832,True,immune,False,False
+NK,type_mean,CD304,8039,-0.06865339994423499,False,immune,False,False
+NK,type_mean,CD16,8039,-0.21056575540919797,True,immune,False,False
+NK,type_mean,CD195,8039,-0.10555092945696466,False,immune,False,False
+NK,type_mean,CD192,8039,-0.07558145681762483,False,immune,False,False
+NK,type_mean,CD56,8039,-0.23369725530566043,True,immune,False,True
+NK,cvae,CD45(2D1),8039,0.12446975555230243,True,immune,False,True
+NK,cvae,CD3,8039,0.0052728146223883395,False,immune,False,True
+NK,cvae,CD31,8039,0.1217185095571464,False,immune,False,True
+NK,cvae,CD19,8039,-0.010970419629517397,False,immune,False,False
+NK,cvae,CD11b,8039,0.21088317039029614,True,immune,False,False
+NK,cvae,CD34,8039,0.09836609398792151,False,immune,False,False
+NK,cvae,CD64,8039,0.021325734511766347,False,immune,False,False
+NK,cvae,CD20,8039,-0.008036599009263838,False,immune,False,True
+NK,cvae,CD11c,8039,0.24189723626887236,True,immune,False,False
+NK,cvae,FR-beta,8039,0.06815250807204108,False,immune,False,False
+NK,cvae,CD44,8039,0.5132413169600194,False,immune,False,False
+NK,cvae,CD146,8039,-0.029778352188029024,False,immune,False,False
+NK,cvae,HLA-DR,8039,0.0606650880226705,False,immune,False,True
+NK,cvae,Podoplanin,8039,-0.0047976779137070364,False,immune,False,False
+NK,cvae,CD45RO,8039,0.04208429542343418,False,immune,False,False
+NK,cvae,CD90,8039,0.04863527091568821,False,immune,False,False
+NK,cvae,CD206,8039,-0.01276619121456746,False,immune,False,False
+NK,cvae,CD112,8039,0.02427735896882742,False,immune,False,False
+NK,cvae,CD8a,8039,-0.04542458161266922,False,immune,False,True
+NK,cvae,CD45RA,8039,0.19708403446942205,True,immune,False,False
+NK,cvae,CD144,8039,0.055451879279786946,False,immune,False,False
+NK,cvae,CD4,8039,0.020300775395332725,False,immune,False,True
+NK,cvae,CD141,8039,0.016414418144629142,False,immune,False,False
+NK,cvae,CD21,8039,-0.012764221433513448,False,immune,False,False
+NK,cvae,EGFR,8039,0.032507915051851646,False,immune,False,False
+NK,cvae,CD278,8039,0.014558780124372273,False,immune,False,False
+NK,cvae,CD279,8039,0.0303445104721605,False,immune,False,False
+NK,cvae,CD27(LG.3A10),8039,0.07804928379823968,False,immune,False,False
+NK,cvae,CD107a,8039,0.03527834979662269,False,immune,True,False
+NK,cvae,CD127,8039,0.08488393703279554,False,immune,False,False
+NK,cvae,CD38(HIT2),8039,0.2791559831081085,True,immune,False,False
+NK,cvae,CD86,8039,0.018998609580936264,False,immune,False,False
+NK,cvae,CD163,8039,0.0005358240122255216,False,immune,False,False
+NK,cvae,CD24,8039,-0.0462552870359766,False,immune,False,False
+NK,cvae,CD14,8039,-0.037093390941775904,False,immune,False,True
+NK,cvae,CD1c,8039,-0.007425976501787197,False,immune,False,False
+NK,cvae,CD55,8039,0.2680547386524617,False,immune,False,False
+NK,cvae,CD69,8039,0.40499169712718486,True,immune,False,False
+NK,cvae,CD68,8039,-0.025556614988193435,False,immune,True,True
+NK,cvae,CD155,8039,-0.009784902526958222,False,immune,False,False
+NK,cvae,CD314,8039,0.19940447130018418,True,immune,False,False
+NK,cvae,CD304,8039,0.027139203002125342,False,immune,False,False
+NK,cvae,CD16,8039,0.5405929697216224,True,immune,False,False
+NK,cvae,CD195,8039,0.0409529401374648,False,immune,False,False
+NK,cvae,CD192,8039,-0.021651569702413057,False,immune,False,False
+NK,cvae,CD56,8039,0.1990558457836892,True,immune,False,True
+T cell,totalvi,CD45(2D1),87703,0.2621619497170958,True,immune,False,True
+T cell,totalvi,CD3,87703,0.17347929594643297,True,immune,False,True
+T cell,totalvi,CD31,87703,0.42924540022294005,False,immune,False,True
+T cell,totalvi,CD19,87703,0.011210149666132464,False,immune,False,False
+T cell,totalvi,CD11b,87703,0.15324820184198132,False,immune,False,False
+T cell,totalvi,CD34,87703,0.03649127082593681,False,immune,False,False
+T cell,totalvi,CD64,87703,-0.025173505681251516,False,immune,False,False
+T cell,totalvi,CD20,87703,0.011143254585126952,False,immune,False,True
+T cell,totalvi,CD11c,87703,0.08478605925908458,False,immune,False,False
+T cell,totalvi,FR-beta,87703,0.0843557924353822,False,immune,False,False
+T cell,totalvi,CD44,87703,0.4161355890985977,True,immune,False,False
+T cell,totalvi,CD146,87703,0.15934367235295907,False,immune,False,False
+T cell,totalvi,HLA-DR,87703,0.30507684011692926,False,immune,False,True
+T cell,totalvi,Podoplanin,87703,0.014387603819392058,False,immune,False,False
+T cell,totalvi,CD45RO,87703,0.45123350545424495,True,immune,False,False
+T cell,totalvi,CD90,87703,0.04591697342246614,False,immune,False,False
+T cell,totalvi,CD206,87703,-0.024438563527911267,False,immune,False,False
+T cell,totalvi,CD112,87703,-0.004394536985655742,False,immune,False,False
+T cell,totalvi,CD8a,87703,0.5535329066098363,True,immune,False,True
+T cell,totalvi,CD45RA,87703,0.3709398491352408,False,immune,False,False
+T cell,totalvi,CD144,87703,0.05781210684517168,False,immune,False,False
+T cell,totalvi,CD4,87703,0.6402057741175133,True,immune,False,True
+T cell,totalvi,CD141,87703,0.02320987781832002,False,immune,False,False
+T cell,totalvi,CD21,87703,0.0018521338239769732,False,immune,False,False
+T cell,totalvi,EGFR,87703,0.0476762972189005,False,immune,False,False
+T cell,totalvi,CD278,87703,0.1510901521607743,True,immune,False,False
+T cell,totalvi,CD279,87703,0.5254409081209143,True,immune,False,False
+T cell,totalvi,CD27(LG.3A10),87703,0.36861756162950315,True,immune,False,False
+T cell,totalvi,CD107a,87703,0.015018019231129427,False,immune,True,False
+T cell,totalvi,CD127,87703,0.5458437334054342,True,immune,False,False
+T cell,totalvi,CD38(HIT2),87703,0.14012608219550146,False,immune,False,False
+T cell,totalvi,CD86,87703,-0.025140564681144208,False,immune,False,False
+T cell,totalvi,CD163,87703,-0.037115931863916006,False,immune,False,False
+T cell,totalvi,CD24,87703,-0.01062760771742176,False,immune,False,False
+T cell,totalvi,CD14,87703,-0.005661435565109013,False,immune,False,True
+T cell,totalvi,CD1c,87703,0.017489281393625516,False,immune,False,False
+T cell,totalvi,CD55,87703,0.4630198026179488,False,immune,False,False
+T cell,totalvi,CD69,87703,0.29218240296011666,True,immune,False,False
+T cell,totalvi,CD68,87703,0.010318382231780544,False,immune,True,True
+T cell,totalvi,CD155,87703,-0.04556352352673227,False,immune,False,False
+T cell,totalvi,CD314,87703,0.5003425966985547,True,immune,False,False
+T cell,totalvi,CD304,87703,-0.04524924489431542,False,immune,False,False
+T cell,totalvi,CD16,87703,-0.010692272162146079,False,immune,False,False
+T cell,totalvi,CD195,87703,0.4062696245310138,True,immune,False,False
+T cell,totalvi,CD192,87703,0.017994793113538132,False,immune,False,False
+T cell,totalvi,CD56,87703,-0.012840455431264101,True,immune,False,True
+T cell,state_mean,CD45(2D1),87703,0.22533779924265937,True,immune,False,True
+T cell,state_mean,CD3,87703,0.1602365530686964,True,immune,False,True
+T cell,state_mean,CD31,87703,0.4565413221061703,False,immune,False,True
+T cell,state_mean,CD19,87703,0.04901855013574909,False,immune,False,False
+T cell,state_mean,CD11b,87703,0.15637738827052938,False,immune,False,False
+T cell,state_mean,CD34,87703,0.04386793682588038,False,immune,False,False
+T cell,state_mean,CD64,87703,0.013761963163047527,False,immune,False,False
+T cell,state_mean,CD20,87703,0.011775525093188402,False,immune,False,True
+T cell,state_mean,CD11c,87703,0.07496935974154562,False,immune,False,False
+T cell,state_mean,FR-beta,87703,-0.03707666291493218,False,immune,False,False
+T cell,state_mean,CD44,87703,0.33992738122666566,True,immune,False,False
+T cell,state_mean,CD146,87703,0.1751661517835171,False,immune,False,False
+T cell,state_mean,HLA-DR,87703,0.3091271650614502,False,immune,False,True
+T cell,state_mean,Podoplanin,87703,0.016141550411968474,False,immune,False,False
+T cell,state_mean,CD45RO,87703,0.4659775815668315,True,immune,False,False
+T cell,state_mean,CD90,87703,-0.044390179220898766,False,immune,False,False
+T cell,state_mean,CD206,87703,0.04665313686657564,False,immune,False,False
+T cell,state_mean,CD112,87703,0.032509033138543926,False,immune,False,False
+T cell,state_mean,CD8a,87703,0.6086505753846853,True,immune,False,True
+T cell,state_mean,CD45RA,87703,0.3824785284326585,False,immune,False,False
+T cell,state_mean,CD144,87703,0.08958405072659291,False,immune,False,False
+T cell,state_mean,CD4,87703,0.6335115130112368,True,immune,False,True
+T cell,state_mean,CD141,87703,0.06165297231382829,False,immune,False,False
+T cell,state_mean,CD21,87703,0.04353870871418579,False,immune,False,False
+T cell,state_mean,EGFR,87703,-0.0005920491249788747,False,immune,False,False
+T cell,state_mean,CD278,87703,0.37523559730634093,True,immune,False,False
+T cell,state_mean,CD279,87703,0.5090987148041329,True,immune,False,False
+T cell,state_mean,CD27(LG.3A10),87703,0.33892611094146974,True,immune,False,False
+T cell,state_mean,CD107a,87703,0.017900725333057203,False,immune,True,False
+T cell,state_mean,CD127,87703,0.5639536335463055,True,immune,False,False
+T cell,state_mean,CD38(HIT2),87703,0.16307225974573353,False,immune,False,False
+T cell,state_mean,CD86,87703,-0.003504508433041992,False,immune,False,False
+T cell,state_mean,CD163,87703,0.024305748968960147,False,immune,False,False
+T cell,state_mean,CD24,87703,-0.04109054240488371,False,immune,False,False
+T cell,state_mean,CD14,87703,0.05696964000298423,False,immune,False,True
+T cell,state_mean,CD1c,87703,0.03171955193847331,False,immune,False,False
+T cell,state_mean,CD55,87703,0.4656198516541077,False,immune,False,False
+T cell,state_mean,CD69,87703,0.24399787652736568,True,immune,False,False
+T cell,state_mean,CD68,87703,-0.024298253173629825,False,immune,True,True
+T cell,state_mean,CD155,87703,-0.022439194975217177,False,immune,False,False
+T cell,state_mean,CD314,87703,0.47284344854467586,True,immune,False,False
+T cell,state_mean,CD304,87703,0.043305228348884714,False,immune,False,False
+T cell,state_mean,CD16,87703,0.03552548815727843,False,immune,False,False
+T cell,state_mean,CD195,87703,0.3852880095060216,True,immune,False,False
+T cell,state_mean,CD192,87703,0.11783123897758592,False,immune,False,False
+T cell,state_mean,CD56,87703,0.0573296256671982,True,immune,False,True
+T cell,state_mean_pred,CD45(2D1),87703,0.17290102585474101,True,immune,False,True
+T cell,state_mean_pred,CD3,87703,0.09175094119600148,True,immune,False,True
+T cell,state_mean_pred,CD31,87703,0.3678523374943806,False,immune,False,True
+T cell,state_mean_pred,CD19,87703,0.04305031916274563,False,immune,False,False
+T cell,state_mean_pred,CD11b,87703,0.11492745274207646,False,immune,False,False
+T cell,state_mean_pred,CD34,87703,0.0342341808158223,False,immune,False,False
+T cell,state_mean_pred,CD64,87703,0.014866593867277266,False,immune,False,False
+T cell,state_mean_pred,CD20,87703,-0.005944115213759877,False,immune,False,True
+T cell,state_mean_pred,CD11c,87703,0.0442334273689998,False,immune,False,False
+T cell,state_mean_pred,FR-beta,87703,-0.039570299907040946,False,immune,False,False
+T cell,state_mean_pred,CD44,87703,0.2245006835591829,True,immune,False,False
+T cell,state_mean_pred,CD146,87703,0.13733250376310518,False,immune,False,False
+T cell,state_mean_pred,HLA-DR,87703,0.2684290353732033,False,immune,False,True
+T cell,state_mean_pred,Podoplanin,87703,0.021737042484541984,False,immune,False,False
+T cell,state_mean_pred,CD45RO,87703,0.3087866510505062,True,immune,False,False
+T cell,state_mean_pred,CD90,87703,-0.05488602610812463,False,immune,False,False
+T cell,state_mean_pred,CD206,87703,0.04919937632743444,False,immune,False,False
+T cell,state_mean_pred,CD112,87703,0.022715906683826715,False,immune,False,False
+T cell,state_mean_pred,CD8a,87703,0.44579334150298977,True,immune,False,True
+T cell,state_mean_pred,CD45RA,87703,0.2750575764278977,False,immune,False,False
+T cell,state_mean_pred,CD144,87703,0.02300981342413601,False,immune,False,False
+T cell,state_mean_pred,CD4,87703,0.511347323262389,True,immune,False,True
+T cell,state_mean_pred,CD141,87703,0.046624654048144,False,immune,False,False
+T cell,state_mean_pred,CD21,87703,0.04701017012410268,False,immune,False,False
+T cell,state_mean_pred,EGFR,87703,-0.00941263187263628,False,immune,False,False
+T cell,state_mean_pred,CD278,87703,0.26791944012644336,True,immune,False,False
+T cell,state_mean_pred,CD279,87703,0.4203930512268912,True,immune,False,False
+T cell,state_mean_pred,CD27(LG.3A10),87703,0.2152342098639131,True,immune,False,False
+T cell,state_mean_pred,CD107a,87703,0.008818006686780192,False,immune,True,False
+T cell,state_mean_pred,CD127,87703,0.44576524784786525,True,immune,False,False
+T cell,state_mean_pred,CD38(HIT2),87703,0.1308103065826648,False,immune,False,False
+T cell,state_mean_pred,CD86,87703,-0.007009972263332977,False,immune,False,False
+T cell,state_mean_pred,CD163,87703,0.0009243017980915148,False,immune,False,False
+T cell,state_mean_pred,CD24,87703,-0.029755966871235783,False,immune,False,False
+T cell,state_mean_pred,CD14,87703,0.03607751415408396,False,immune,False,True
+T cell,state_mean_pred,CD1c,87703,0.019885593884116697,False,immune,False,False
+T cell,state_mean_pred,CD55,87703,0.39916133021742095,False,immune,False,False
+T cell,state_mean_pred,CD69,87703,0.19166266309775165,True,immune,False,False
+T cell,state_mean_pred,CD68,87703,-0.023692928996436418,False,immune,True,True
+T cell,state_mean_pred,CD155,87703,-0.013732962589711961,False,immune,False,False
+T cell,state_mean_pred,CD314,87703,0.3636068471750276,True,immune,False,False
+T cell,state_mean_pred,CD304,87703,0.03725703809669387,False,immune,False,False
+T cell,state_mean_pred,CD16,87703,0.04118223639587992,False,immune,False,False
+T cell,state_mean_pred,CD195,87703,0.32324504976775553,True,immune,False,False
+T cell,state_mean_pred,CD192,87703,0.09698985119316579,False,immune,False,False
+T cell,state_mean_pred,CD56,87703,0.03744979611391169,True,immune,False,True
+T cell,knn_mean,CD45(2D1),87703,0.16041933600415464,True,immune,False,True
+T cell,knn_mean,CD3,87703,0.08381784193953075,True,immune,False,True
+T cell,knn_mean,CD31,87703,0.4242276520783961,False,immune,False,True
+T cell,knn_mean,CD19,87703,0.026110789947533877,False,immune,False,False
+T cell,knn_mean,CD11b,87703,0.1299337065653881,False,immune,False,False
+T cell,knn_mean,CD34,87703,0.050793653457437186,False,immune,False,False
+T cell,knn_mean,CD64,87703,0.017058177140290443,False,immune,False,False
+T cell,knn_mean,CD20,87703,0.023209211186472352,False,immune,False,True
+T cell,knn_mean,CD11c,87703,0.06884700069303192,False,immune,False,False
+T cell,knn_mean,FR-beta,87703,0.023996438777351324,False,immune,False,False
+T cell,knn_mean,CD44,87703,0.3359927750524745,True,immune,False,False
+T cell,knn_mean,CD146,87703,0.15502972652998245,False,immune,False,False
+T cell,knn_mean,HLA-DR,87703,0.29668235996861714,False,immune,False,True
+T cell,knn_mean,Podoplanin,87703,0.0397135754817735,False,immune,False,False
+T cell,knn_mean,CD45RO,87703,0.40050402195406337,True,immune,False,False
+T cell,knn_mean,CD90,87703,0.022883510021325073,False,immune,False,False
+T cell,knn_mean,CD206,87703,0.043138249231707115,False,immune,False,False
+T cell,knn_mean,CD112,87703,0.0027163921777706196,False,immune,False,False
+T cell,knn_mean,CD8a,87703,0.5286587323096098,True,immune,False,True
+T cell,knn_mean,CD45RA,87703,0.34143278729480264,False,immune,False,False
+T cell,knn_mean,CD144,87703,0.06147101887104612,False,immune,False,False
+T cell,knn_mean,CD4,87703,0.5849281574305149,True,immune,False,True
+T cell,knn_mean,CD141,87703,0.03143496182029328,False,immune,False,False
+T cell,knn_mean,CD21,87703,0.03391384123279795,False,immune,False,False
+T cell,knn_mean,EGFR,87703,0.025078361211190617,False,immune,False,False
+T cell,knn_mean,CD278,87703,0.33564078832450334,True,immune,False,False
+T cell,knn_mean,CD279,87703,0.5183097510901764,True,immune,False,False
+T cell,knn_mean,CD27(LG.3A10),87703,0.3265165838571766,True,immune,False,False
+T cell,knn_mean,CD107a,87703,0.01629247590599455,False,immune,True,False
+T cell,knn_mean,CD127,87703,0.5099341594099238,True,immune,False,False
+T cell,knn_mean,CD38(HIT2),87703,0.1505466088637584,False,immune,False,False
+T cell,knn_mean,CD86,87703,0.017311738823011003,False,immune,False,False
+T cell,knn_mean,CD163,87703,0.0036190778820818234,False,immune,False,False
+T cell,knn_mean,CD24,87703,0.009108731219257609,False,immune,False,False
+T cell,knn_mean,CD14,87703,0.028587528194035924,False,immune,False,True
+T cell,knn_mean,CD1c,87703,0.004610932222392588,False,immune,False,False
+T cell,knn_mean,CD55,87703,0.4683244492494473,False,immune,False,False
+T cell,knn_mean,CD69,87703,0.26649378075102004,True,immune,False,False
+T cell,knn_mean,CD68,87703,0.0027404414361356017,False,immune,True,True
+T cell,knn_mean,CD155,87703,0.007952001992636537,False,immune,False,False
+T cell,knn_mean,CD314,87703,0.4552931581322292,True,immune,False,False
+T cell,knn_mean,CD304,87703,0.04519224256897207,False,immune,False,False
+T cell,knn_mean,CD16,87703,0.052584885609138744,False,immune,False,False
+T cell,knn_mean,CD195,87703,0.3982691087916211,True,immune,False,False
+T cell,knn_mean,CD192,87703,0.08343848225964452,False,immune,False,False
+T cell,knn_mean,CD56,87703,0.06053685826143645,True,immune,False,True
+T cell,rna,CD45(2D1),87703,,True,immune,False,True
+T cell,rna,CD3,87703,0.0659274674488113,True,immune,False,True
+T cell,rna,CD31,87703,0.2181965752039313,False,immune,False,True
+T cell,rna,CD19,87703,0.00649879344568636,False,immune,False,False
+T cell,rna,CD11b,87703,0.046035937974429265,False,immune,False,False
+T cell,rna,CD34,87703,0.017952828264347218,False,immune,False,False
+T cell,rna,CD64,87703,-0.0024453837933988334,False,immune,False,False
+T cell,rna,CD20,87703,0.03496179568426425,False,immune,False,True
+T cell,rna,CD11c,87703,0.030593030161752528,False,immune,False,False
+T cell,rna,FR-beta,87703,0.016875713124886428,False,immune,False,False
+T cell,rna,CD44,87703,0.21025212714482716,True,immune,False,False
+T cell,rna,CD146,87703,0.1698898562866174,False,immune,False,False
+T cell,rna,HLA-DR,87703,,False,immune,False,True
+T cell,rna,Podoplanin,87703,0.006095539330997873,False,immune,False,False
+T cell,rna,CD45RO,87703,,True,immune,False,False
+T cell,rna,CD90,87703,0.04917311694886078,False,immune,False,False
+T cell,rna,CD206,87703,0.0015433608626556656,False,immune,False,False
+T cell,rna,CD112,87703,-4.704314879201449e-05,False,immune,False,False
+T cell,rna,CD8a,87703,0.45764048159388304,True,immune,False,True
+T cell,rna,CD45RA,87703,,False,immune,False,False
+T cell,rna,CD144,87703,-0.003597695265432441,False,immune,False,False
+T cell,rna,CD4,87703,0.31140651407906694,True,immune,False,True
+T cell,rna,CD141,87703,0.005420612291817159,False,immune,False,False
+T cell,rna,CD21,87703,0.006627600121825104,False,immune,False,False
+T cell,rna,EGFR,87703,0.013667875516933681,False,immune,False,False
+T cell,rna,CD278,87703,0.05272996398160555,True,immune,False,False
+T cell,rna,CD279,87703,0.11221407806433985,True,immune,False,False
+T cell,rna,CD27(LG.3A10),87703,0.10740293511459577,True,immune,False,False
+T cell,rna,CD107a,87703,0.026063606081485443,False,immune,True,False
+T cell,rna,CD127,87703,,True,immune,False,False
+T cell,rna,CD38(HIT2),87703,0.06332778687845503,False,immune,False,False
+T cell,rna,CD86,87703,0.011865786716601483,False,immune,False,False
+T cell,rna,CD163,87703,-0.0004888497249221538,False,immune,False,False
+T cell,rna,CD24,87703,,False,immune,False,False
+T cell,rna,CD14,87703,0.00013457952263415767,False,immune,False,True
+T cell,rna,CD1c,87703,0.0038382625793739545,False,immune,False,False
+T cell,rna,CD55,87703,0.1971880585020073,False,immune,False,False
+T cell,rna,CD69,87703,,True,immune,False,False
+T cell,rna,CD68,87703,-0.0018268102367818588,False,immune,True,True
+T cell,rna,CD155,87703,0.0021143051284304923,False,immune,False,False
+T cell,rna,CD314,87703,0.12558491676962213,True,immune,False,False
+T cell,rna,CD304,87703,0.0006440651406861708,False,immune,False,False
+T cell,rna,CD16,87703,0.009114330525027498,False,immune,False,False
+T cell,rna,CD195,87703,0.059751503607227675,True,immune,False,False
+T cell,rna,CD192,87703,0.053853992452735894,False,immune,False,False
+T cell,rna,CD56,87703,0.053935958155652226,True,immune,False,True
+T cell,type_mean,CD45(2D1),87703,-0.2155487201851079,True,immune,False,True
+T cell,type_mean,CD3,87703,-0.14351835127138396,True,immune,False,True
+T cell,type_mean,CD31,87703,-0.1135280892698693,False,immune,False,True
+T cell,type_mean,CD19,87703,-0.057085293442225696,False,immune,False,False
+T cell,type_mean,CD11b,87703,-0.028653922351092036,False,immune,False,False
+T cell,type_mean,CD34,87703,-0.08387476929213841,False,immune,False,False
+T cell,type_mean,CD64,87703,-0.03608254769685882,False,immune,False,False
+T cell,type_mean,CD20,87703,-0.07670307966449533,False,immune,False,True
+T cell,type_mean,CD11c,87703,-0.0508400254584926,False,immune,False,False
+T cell,type_mean,FR-beta,87703,-0.17878173433175518,False,immune,False,False
+T cell,type_mean,CD44,87703,-0.1216952982403208,True,immune,False,False
+T cell,type_mean,CD146,87703,-0.08968183022821878,False,immune,False,False
+T cell,type_mean,HLA-DR,87703,-0.0686007451615732,False,immune,False,True
+T cell,type_mean,Podoplanin,87703,-0.05239544492478648,False,immune,False,False
+T cell,type_mean,CD45RO,87703,-0.11518237713070716,True,immune,False,False
+T cell,type_mean,CD90,87703,-0.1300582433321243,False,immune,False,False
+T cell,type_mean,CD206,87703,-0.0568517864832145,False,immune,False,False
+T cell,type_mean,CD112,87703,-0.04994424572385216,False,immune,False,False
+T cell,type_mean,CD8a,87703,-0.1248218696214058,True,immune,False,True
+T cell,type_mean,CD45RA,87703,-0.0851750988731878,False,immune,False,False
+T cell,type_mean,CD144,87703,-0.14133463329400386,False,immune,False,False
+T cell,type_mean,CD4,87703,-0.057779083414798295,True,immune,False,True
+T cell,type_mean,CD141,87703,-0.04159493316169175,False,immune,False,False
+T cell,type_mean,CD21,87703,-0.02822577261028084,False,immune,False,False
+T cell,type_mean,EGFR,87703,-0.08247191994969746,False,immune,False,False
+T cell,type_mean,CD278,87703,-0.18020218949547168,True,immune,False,False
+T cell,type_mean,CD279,87703,-0.15446889446912515,True,immune,False,False
+T cell,type_mean,CD27(LG.3A10),87703,-0.13538639403967165,True,immune,False,False
+T cell,type_mean,CD107a,87703,-0.04245225490810203,False,immune,True,False
+T cell,type_mean,CD127,87703,-0.03673245427890121,True,immune,False,False
+T cell,type_mean,CD38(HIT2),87703,-0.08992551093806693,False,immune,False,False
+T cell,type_mean,CD86,87703,-0.0664310298623498,False,immune,False,False
+T cell,type_mean,CD163,87703,-0.10483400785419926,False,immune,False,False
+T cell,type_mean,CD24,87703,-0.11575035284033558,False,immune,False,False
+T cell,type_mean,CD14,87703,-0.05990339829548292,False,immune,False,True
+T cell,type_mean,CD1c,87703,-0.03221036530072629,False,immune,False,False
+T cell,type_mean,CD55,87703,-0.0810554360204987,False,immune,False,False
+T cell,type_mean,CD69,87703,-0.08599872107336412,True,immune,False,False
+T cell,type_mean,CD68,87703,-0.0891071920626174,False,immune,True,True
+T cell,type_mean,CD155,87703,-0.07778428394894744,False,immune,False,False
+T cell,type_mean,CD314,87703,-0.20391483858240628,True,immune,False,False
+T cell,type_mean,CD304,87703,-0.04282337688869353,False,immune,False,False
+T cell,type_mean,CD16,87703,-0.06847859440115757,False,immune,False,False
+T cell,type_mean,CD195,87703,-0.11704551387751064,True,immune,False,False
+T cell,type_mean,CD192,87703,-0.03536258811291782,False,immune,False,False
+T cell,type_mean,CD56,87703,-0.0724997073994849,True,immune,False,True
+T cell,cvae,CD45(2D1),87703,0.20308409219261878,True,immune,False,True
+T cell,cvae,CD3,87703,0.0963883282368352,True,immune,False,True
+T cell,cvae,CD31,87703,0.36377019353095646,False,immune,False,True
+T cell,cvae,CD19,87703,0.03743107539086994,False,immune,False,False
+T cell,cvae,CD11b,87703,0.06769718085307268,False,immune,False,False
+T cell,cvae,CD34,87703,0.0680699138283629,False,immune,False,False
+T cell,cvae,CD64,87703,0.0018494817316503699,False,immune,False,False
+T cell,cvae,CD20,87703,0.017447324469798273,False,immune,False,True
+T cell,cvae,CD11c,87703,0.05117221132188353,False,immune,False,False
+T cell,cvae,FR-beta,87703,0.03402900797766898,False,immune,False,False
+T cell,cvae,CD44,87703,0.36627253218278166,True,immune,False,False
+T cell,cvae,CD146,87703,0.13483595726338288,False,immune,False,False
+T cell,cvae,HLA-DR,87703,0.30203881133563587,False,immune,False,True
+T cell,cvae,Podoplanin,87703,0.00599702674650506,False,immune,False,False
+T cell,cvae,CD45RO,87703,0.3182402053646953,True,immune,False,False
+T cell,cvae,CD90,87703,0.01082254254703927,False,immune,False,False
+T cell,cvae,CD206,87703,-0.02133405715625182,False,immune,False,False
+T cell,cvae,CD112,87703,-0.0017765671921661501,False,immune,False,False
+T cell,cvae,CD8a,87703,0.4759171515745702,True,immune,False,True
+T cell,cvae,CD45RA,87703,0.32324662323792575,False,immune,False,False
+T cell,cvae,CD144,87703,0.03564112357031373,False,immune,False,False
+T cell,cvae,CD4,87703,0.4710180982738786,True,immune,False,True
+T cell,cvae,CD141,87703,0.04151241020950563,False,immune,False,False
+T cell,cvae,CD21,87703,0.022640979011918774,False,immune,False,False
+T cell,cvae,EGFR,87703,0.02730450137363712,False,immune,False,False
+T cell,cvae,CD278,87703,0.2209116781247033,True,immune,False,False
+T cell,cvae,CD279,87703,0.40987271742401266,True,immune,False,False
+T cell,cvae,CD27(LG.3A10),87703,0.18301554546697563,True,immune,False,False
+T cell,cvae,CD107a,87703,0.031697905434153364,False,immune,True,False
+T cell,cvae,CD127,87703,0.38782220315028937,True,immune,False,False
+T cell,cvae,CD38(HIT2),87703,0.1392897165939041,False,immune,False,False
+T cell,cvae,CD86,87703,0.024842059060751952,False,immune,False,False
+T cell,cvae,CD163,87703,0.0023334995931441017,False,immune,False,False
+T cell,cvae,CD24,87703,-0.06152456105858384,False,immune,False,False
+T cell,cvae,CD14,87703,-0.014619577983563102,False,immune,False,True
+T cell,cvae,CD1c,87703,0.01857423951063043,False,immune,False,False
+T cell,cvae,CD55,87703,0.3797096263374316,False,immune,False,False
+T cell,cvae,CD69,87703,0.25012273771286114,True,immune,False,False
+T cell,cvae,CD68,87703,-0.030325072326725246,False,immune,True,True
+T cell,cvae,CD155,87703,-0.006778127512734287,False,immune,False,False
+T cell,cvae,CD314,87703,0.39776200511116777,True,immune,False,False
+T cell,cvae,CD304,87703,-0.023533641897806334,False,immune,False,False
+T cell,cvae,CD16,87703,0.0007144626443656018,False,immune,False,False
+T cell,cvae,CD195,87703,0.2483754237312126,True,immune,False,False
+T cell,cvae,CD192,87703,0.05223663821109045,False,immune,False,False
+T cell,cvae,CD56,87703,-0.0017242903426175297,True,immune,False,True

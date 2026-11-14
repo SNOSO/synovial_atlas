@@ -1,0 +1,6 @@
+fold,reference_epochs,reference_cap,query_epochs,query_cap,reference_reached_cap,query_reached_cap
+0,100,100,100,100,True,True
+1,100,100,100,100,True,True
+2,100,100,100,100,True,True
+3,100,100,100,100,True,True
+4,100,100,100,100,True,True

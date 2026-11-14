@@ -1,0 +1,20 @@
+host c3cpu-a2-u21-4  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 35654643 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  commit 4a7d781 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available False
+arguments: --run inner_e1000 --add-run cvae_fixbg_combc_d24_w256_own0.1 --out results/phase1_cvae/compare_inner_cvae_fixbg_combc_d24_w256_own0.1
+5 folds, 270,422 held out cells, 70 donors
+5 folds, 270,422 held out cells, 70 donors
+cvae against totalVI: pooled difference +0.021, 90% interval +0.006 to +0.033 (margin -0.03: met); guard -0.04: met
+                      cell_type  n_proteins  difference  ci_lo  ci_hi    sd method      test  passed  margin  guard
+                         B cell        15.0       0.031  0.001  0.058 0.018   cvae cell type    True   -0.03  -0.04
+                    Endothelial        12.0      -0.001 -0.046  0.054 0.030   cvae cell type    True   -0.03  -0.04
+                     Fibroblast        10.0       0.023 -0.012  0.044 0.017   cvae cell type    True   -0.03  -0.04
+                        Myeloid        23.0       0.003 -0.020  0.032 0.016   cvae cell type    True   -0.03  -0.04
+                             NK         9.0       0.066  0.014  0.119 0.032   cvae cell type    True   -0.03  -0.04
+                         T cell        14.0       0.018  0.002  0.032 0.009   cvae cell type    True   -0.03  -0.04
+pooled (median over cell types)         NaN       0.021  0.006  0.033 0.008   cvae    pooled    True   -0.03  -0.04
+totalvi: gate vs annotated cluster mean PASSED; vs transferred PASSED
+knn_mean: gate vs annotated cluster mean PASSED; vs transferred PASSED
+cvae: gate vs annotated cluster mean PASSED; vs transferred PASSED
+see results/phase1_cvae/compare_inner_cvae_fixbg_combc_d24_w256_own0.1/README.md and results/phase1_cvae/compare_inner_cvae_fixbg_combc_d24_w256_own0.1/method_choice.csv

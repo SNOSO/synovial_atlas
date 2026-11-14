@@ -1,0 +1,18 @@
+host c3gpu-a9-u33-1  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 35616761 task 4
+code /projects/sreynoso@xsede.org/synovial_atlas  commit 4a7d781 (from CODE_VERSION, packed by slurm/pack_code.sh)
+panel /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/gene_panel.json /scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324/gene_panel.json
+scvi 1.4.1  torch 2.4.0+cu121  cuda available True
+arguments: --run-name cvae_fixbg_combc_d24_w256_own0.1_thin_PSRGEN_051_023PA4 --model-from cvae_fixbg_combc_d24_w256_own0.1 --thin-profile profile_PSRGEN_051_023PA4.npz
+name, memory.total [MiB]
+NVIDIA A100 80GB PCIe, 81920 MiB
+[      1s] torch 2.4.0+cu121, device cuda; writing /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/donor_k5_cvae_fixbg_combc_d24_w256_own0.1_thin_PSRGEN_051_023PA4/fold4
+[      7s] background fixed (per fold inputs: /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/cvae_folds_donor_k5)
+[      7s] fold 4: train 225,598 cells / 58 donors; inner validation 27,107 / 7; held out 61,306 / 14; 5009 genes, 46 proteins, 7 pools
+[     33s] thinned held out RNA to PSRGEN_051_023PA4: median counts 1172 -> 289 (target 290)
+[     33s] batches: device (the same bits as the host path on 3 batches of random rows)
+[     33s] 39 proteins with their own gene on the panel (L_own)
+[     33s] model loaded from cvae_fixbg_combc_d24_w256_own0.1 (epoch 26)
+[    121s] predicted 61,306 held out cells in 88s
+[    130s] held out: prior predictive log likelihood -145.38, ELBO -142.08, importance weighted -139.34; 90% count coverage 0.868; negative own gene slopes 0.028
+[    130s] wrote /scratch/alpine/sreynoso@xsede.org/synatlas/phase1/donor_k5_cvae_fixbg_combc_d24_w256_own0.1_thin_PSRGEN_051_023PA4/fold4
+GPU use: mean 2% over 27 samples 5 s apart; most memory used 2469 MiB (results/phase1_cvae/logs/synatlas_p1_cvae_35616761_4_gpu.csv)

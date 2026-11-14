@@ -1,0 +1,85 @@
+stratum,lineage,method,median,count
+E + F + M,immune,cvae,0.28057502360530756,61
+E + F + M,immune,knn_mean,0.3327908831036868,61
+E + F + M,immune,rna,0.12812176119287175,43
+E + F + M,immune,state_mean,0.31994595747393195,61
+E + F + M,immune,state_mean_pred,0.22126155243382237,61
+E + F + M,immune,totalvi,0.35875422778557026,61
+E + F + M,immune,type_mean,-0.07506902544626064,61
+E + F + M,stromal,cvae,0.21821317938981488,22
+E + F + M,stromal,knn_mean,0.27700133497915885,22
+E + F + M,stromal,rna,0.0929165732333785,21
+E + F + M,stromal,state_mean,0.09452097253533037,22
+E + F + M,stromal,state_mean_pred,0.07947350750337585,22
+E + F + M,stromal,totalvi,0.34123918085467786,22
+E + F + M,stromal,type_mean,-0.22851122067810903,22
+F,immune,cvae,0.2576044549385006,61
+F,immune,knn_mean,0.3582540419480266,61
+F,immune,rna,0.1264875957860326,46
+F,immune,state_mean,0.3758434914141077,61
+F,immune,state_mean_pred,0.25317591683598106,61
+F,immune,totalvi,0.3672920021893301,61
+F,immune,type_mean,-0.13122341936838294,61
+F,stromal,cvae,0.29227389442856244,22
+F,stromal,knn_mean,0.2983265056218203,22
+F,stromal,rna,0.1240258411992006,21
+F,stromal,state_mean,0.15008850750190628,22
+F,stromal,state_mean_pred,0.09971805558789679,22
+F,stromal,totalvi,0.347531387978113,22
+F,stromal,type_mean,-0.17143282177489033,22
+M,immune,cvae,0.2859914378525552,61
+M,immune,knn_mean,0.3877159361578663,61
+M,immune,rna,0.1528269066039596,46
+M,immune,state_mean,0.3768769951243752,61
+M,immune,state_mean_pred,0.24610925757337931,61
+M,immune,totalvi,0.38316192590920156,61
+M,immune,type_mean,-0.12391907964603861,61
+M,stromal,cvae,0.23069130573338187,22
+M,stromal,knn_mean,0.3329656269769314,22
+M,stromal,rna,0.14123575697315427,21
+M,stromal,state_mean,0.10374144023428312,22
+M,stromal,state_mean_pred,0.09647876492452831,22
+M,stromal,totalvi,0.32956085727750295,22
+M,stromal,type_mean,-0.11133770835368803,22
+T + B,immune,cvae,0.3018197310603941,61
+T + B,immune,knn_mean,0.426334833456925,61
+T + B,immune,rna,0.16926150285173053,46
+T + B,immune,state_mean,0.42443065681001046,61
+T + B,immune,state_mean_pred,0.3265043530919904,61
+T + B,immune,totalvi,0.4385935461602478,61
+T + B,immune,type_mean,-0.14034393572873657,61
+T + B,stromal,cvae,0.3214894980062898,22
+T + B,stromal,knn_mean,0.37115047287343533,22
+T + B,stromal,rna,0.16258285265326952,21
+T + B,stromal,state_mean,0.18685479909331226,22
+T + B,stromal,state_mean_pred,0.185622564638926,22
+T + B,stromal,totalvi,0.3433702042832669,22
+T + B,stromal,type_mean,-0.0788151494688928,22
+T + F,immune,cvae,0.31255054365532564,61
+T + F,immune,knn_mean,0.4142541601192123,61
+T + F,immune,rna,0.1492141302951226,46
+T + F,immune,state_mean,0.4391472412954744,61
+T + F,immune,state_mean_pred,0.3417492141482278,61
+T + F,immune,totalvi,0.40999331926390326,61
+T + F,immune,type_mean,-0.028647217367006112,61
+T + F,stromal,cvae,0.3509836805070607,22
+T + F,stromal,knn_mean,0.33827678687627594,22
+T + F,stromal,rna,0.17323427671987277,21
+T + F,stromal,state_mean,0.24418328039369808,22
+T + F,stromal,state_mean_pred,0.22036472939443502,22
+T + F,stromal,totalvi,0.3293162426078864,22
+T + F,stromal,type_mean,-0.029717930327909925,22
+T + M,immune,cvae,0.36790082394558177,61
+T + M,immune,knn_mean,0.4619638914251024,61
+T + M,immune,rna,0.19956934865601156,46
+T + M,immune,state_mean,0.4709262308581991,61
+T + M,immune,state_mean_pred,0.3475141372552481,61
+T + M,immune,totalvi,0.46910891184885906,61
+T + M,immune,type_mean,-0.17578714124021896,61
+T + M,stromal,cvae,0.3601368048440777,22
+T + M,stromal,knn_mean,0.28536792914914444,22
+T + M,stromal,rna,0.1160123277971519,21
+T + M,stromal,state_mean,0.1675366425385349,22
+T + M,stromal,state_mean_pred,0.15044916060098223,22
+T + M,stromal,totalvi,0.2963657703313331,22
+T + M,stromal,type_mean,-0.008852236801302043,22

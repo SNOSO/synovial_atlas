@@ -1,0 +1,6 @@
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/torch/cuda/__init__.py:654: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/numpy/lib/_nanfunctions_impl.py:1617: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/numpy/lib/_nanfunctions_impl.py:1617: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
