@@ -29,6 +29,7 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `compare_inner_<run>/` | the same against totalVI stopped on the same inner validation donors | `phase1/evaluate.py --run inner_e1000 --add-run <run> --out ...` (1,000 epoch caps; `inner_e500`, with 500, until 2026-11-06) |
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
 | `compare_inner_thin_<slide>/` | the same against `inner_e1000`'s runs thinned to the same slide (added on 2026-10-29; `inner_e500`'s until 2026-11-06) | `phase1/evaluate.py --run inner_e1000_thin_<slide> --add-run <run>_thin_<slide> --out ...` |
+| `depth_bins_<run>/` | **computed on the Mac from Alpine's thinned predictions** (Mac debugging, 2026-11-13): the stress test's difference by depth bin, each cell's panel transcripts after thinning in the bins of the main README's goal 5 proposal, per slide against both totalVI baselines (`depth_bins.csv`), each cell type's difference per bin (`depth_bins_by_type.csv`) and each fold's redone thinning report against the stored one (`thinning_check.csv`), with `log.txt` | `phase1/stress_depth_bins.py --run <run> --slides <slide> --out ...`, on a Mac with the thinned runs' predictions and the profiles in its work folder |
 
 On Alpine the scripts write into this folder of the code checkout
 (`/projects/$USER/synovial_atlas/results/phase1_cvae/`); copy it from there into this one to keep it.
@@ -1081,7 +1082,9 @@ On Alpine the scripts write into this folder of the code checkout
     phase 1. For the four thinned comparisons they print "margin −0.03: NOT met; guard −0.04: NOT met": that is the
     default margin and guard, not the stress test's line, as for the `passed` column. Each `.err` holds torch's
     warning that it can't initialize NVML (a CPU node) and two numpy "All-NaN slice encountered" warnings, the same
-    in all six. These are untraced.
+    in all six. These are untraced. They don't affect the four thinned comparisons, which the Mac reproduced without
+    the warning (the next entry); the two full depth jobs (35654640 and 35654643) carry the same two warnings and
+    weren't rerun on the Mac.
   - **`final/`:** the seeds' `spread.csv` is byte for byte `seeds_combc/`'s, so the seeds' result stands as recorded
     (7744d7b). The stress test's own summary: the overall 90% count coverage of held out ADT counts per fold
     (`gap.csv`) is 0.887, 0.895, 0.909, 0.912 and 0.907 on 100153F1S and 0.840, 0.849, 0.880, 0.882 and 0.868 on
@@ -1092,3 +1095,55 @@ On Alpine the scripts write into this folder of the code checkout
     to 0.529 (B cell) on 100153F1S and 0.211 (NK) to 0.363 (fibroblast) on PSRGEN_051_023PA4. `selection.csv` makes
     no choice, since the runs are not one per setting. The job's `.err` holds torch's NVML warning and a pandas
     FutureWarning about concatenating empty or all NA entries (`evaluate_cvae.py` line 240).
+- 2026-11-13, the stress test by depth bin, **computed on the Mac from Alpine's thinned predictions** (Mac debugging,
+  at the user's request; nothing was trained or predicted on the Mac; `depth_bins_<run>/`,
+  `phase1/stress_depth_bins.py`). The predictions of the six thinned runs and the two thinning profiles were copied
+  from Alpine into `work/phase1/`. Each cell's panel transcripts after thinning are not stored, so each fold's
+  thinning was redone as `train_cvae.py` did it on Alpine, with the same profile, code and seed. The check compares
+  the stored summary report: the redone thinning's report (median counts and genes before and after, their targets,
+  the share of cells short of their target depth and the share of genes without an efficiency) equals the one in the
+  model's thinned predictions in all ten folds (`thinning_check.csv`). Over all cells the same statistic reproduces
+  each of the four thinned comparisons' `noninferiority.csv` in its pooled point and every cell type's difference, to
+  within 1e−16, and for 100153F1S against phase 1's totalVI also in its 1,000 draw interval. The bins are the panel
+  transcripts per cell of the main README's goal 5 proposal (under 100, 100 to 249, 250 to 499, 500 and over), and
+  each bin's statistic is the stress test's, with its 90% donor interval (1,000 draws) and the pooled test's expressed
+  proteins from all held out cells. Every bin holds at least 2,000 cells from at least 10 donors (69 or 70). The all
+  cells rows show Alpine's intervals:
+
+  | 100153F1S | Cells | Against phase 1's totalVI | Against `inner_e1000` |
+  |---|---|---|---|
+  | under 100 | 13,550 | −0.075 (−0.110 to −0.030) | −0.082 (−0.113 to −0.037) |
+  | 100 to 249 | 43,893 | −0.105 (−0.120 to −0.054) | −0.092 (−0.115 to −0.057) |
+  | 250 to 499 | 90,827 | −0.056 (−0.071 to −0.022) | −0.064 (−0.076 to −0.025) |
+  | 500 and over | 122,152 | −0.003 (−0.021 to +0.032) | −0.039 (−0.047 to −0.002) |
+  | all cells | 270,422 | −0.032 (−0.050 to −0.012) | −0.041 (−0.060 to −0.023) |
+
+  | PSRGEN_051_023PA4 | Cells | Against phase 1's totalVI | Against `inner_e1000` |
+  |---|---|---|---|
+  | under 100 | 36,831 | −0.084 (−0.120 to −0.051) | −0.086 (−0.110 to −0.047) |
+  | 100 to 249 | 78,582 | −0.106 (−0.132 to −0.069) | −0.080 (−0.106 to −0.050) |
+  | 250 to 499 | 97,534 | −0.077 (−0.102 to −0.054) | −0.077 (−0.120 to −0.053) |
+  | 500 and over | 57,475 | −0.009 (−0.079 to −0.009) | −0.015 (−0.062 to −0.001) |
+  | all cells | 270,422 | −0.099 (−0.111 to −0.064) | −0.097 (−0.119 to −0.065) |
+
+  - **Where the gap sits:** not only in the shallowest cells. In all four comparisons every bin under 500
+    transcripts has its interval below 0, and the gap is largest at 100 to 249 in three of the four (on
+    PSRGEN_051_023PA4 against `inner_e1000` it is largest under 100, −0.086 against −0.080). At 500 and over the gap
+    is smaller, and only 100153F1S against phase 1's totalVI has an interval including 0.
+  - **The slides' depth mix:** against phase 1's totalVI, weighting each bin by its cells gives about −0.041 on
+    100153F1S and −0.072 on PSRGEN_051_023PA4, against −0.032 and −0.099 over all cells, so by that rough measure
+    the depth mix accounts for roughly half of the difference between the slides. Against `inner_e1000` the same
+    measure gives −0.058 and −0.066, against −0.041 and −0.097 over all cells, about a seventh of the difference.
+    Ranking all depths together goes opposite ways on the two slides: on 100153F1S the all cells gap is smaller than
+    the weighted bins, on PSRGEN_051_023PA4 larger than every bin but 100 to 249 (against `inner_e1000`, larger
+    than every bin). The statistic isn't a weighted average of the bins, so this is a reading.
+  - **Cell types:** a cell type with fewer than 50 cells in a bin drops out of it: endothelial in every under 100
+    bin, NK in PSRGEN_051_023PA4's 500 and over, so those bins' medians are over five cell types
+    (`depth_bins_by_type.csv`). In PSRGEN_051_023PA4's 500 and over against phase 1's totalVI the five run from
+    −0.090 to +0.086, and the point, −0.0095 to four decimals, sits just below the interval's upper end, −0.0092;
+    that interval is read loosely.
+  - **Query epochs, for information** (the logs and `history.csv`): phase 1's thinned totalVI ran its query to the
+    100 epoch cap in all 10 folds (35616745 and 35616746, 100 of 100 in each); `inner_e1000`'s thinned query stopped
+    early in all 10 (35616757 and 35616758), at 383, 345, 350, 460 and 228 of 1,000 epochs in folds 0 to 4 on
+    100153F1S and 317, 342, 372, 385 and 228 on PSRGEN_051_023PA4, each log ending its query with scvi-tools' early
+    stopping message.

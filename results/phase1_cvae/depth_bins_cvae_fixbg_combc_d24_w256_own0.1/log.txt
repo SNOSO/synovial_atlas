@@ -1,0 +1,49 @@
+Computed on the Mac from Alpine's thinned predictions (Mac debugging): nothing was trained or predicted on the Mac. The predictions of the stress test's six thinned runs and the two thinning profiles were copied from Alpine into work/phase1/ on 2026-11-13; phase1/stress_depth_bins.py ran as two processes, one per slide.
+
+== 100153F1S
+[      0s] arguments: {'work': 'work/phase1', 'scheme': 'donor_k5', 'run': 'cvae_fixbg_combc_d24_w256_own0.1', 'slides': ['100153F1S'], 'baselines': ['thin', 'inner_e1000_thin'], 'results': 'results/phase1_cvae', 'n_boot': 1000, 'min_cells': 50, 'seed': 0, 'min_bin_cells': 2000, 'min_bin_donors': 10, 'check': 'point', 'out': '/private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/100153F1S'}
+[      9s] reference: 314,011 cells, 5009 genes; profile 100153F1S
+[     22s] 100153F1S fold 0: thinning rebuilt, 41,652 cells, median 1302 -> 462; report the same as the stored one in every entry
+[     35s] 100153F1S fold 1: thinning rebuilt, 50,270 cells, median 1144 -> 462; report the same as the stored one in every entry
+[     50s] 100153F1S fold 2: thinning rebuilt, 59,369 cells, median 1242 -> 462; report the same as the stored one in every entry
+[     65s] 100153F1S fold 3: thinning rebuilt, 57,825 cells, median 1074 -> 462; report the same as the stored one in every entry
+[     80s] 100153F1S fold 4: thinning rebuilt, 61,306 cells, median 1172 -> 462; report the same as the stored one in every entry
+[     85s] 100153F1S against phase 1's totalVI: all 270,422 cells -0.0323; compare_thin_100153F1S/noninferiority.csv -0.0323 (-0.0500 to -0.0125); largest difference, pooled point and cell types: 8.33e-17
+[    135s] 100153F1S against phase 1's totalVI, under 100: 13,550 cells, 70 donors; -0.0748 (-0.1095 to -0.0295); model 0.153, totalVI 0.221
+[    304s] 100153F1S against phase 1's totalVI, 100 to 249: 43,893 cells, 69 donors; -0.1047 (-0.1202 to -0.0535); model 0.237, totalVI 0.342
+[   1429s] 100153F1S against phase 1's totalVI, 250 to 499: 90,827 cells, 70 donors; -0.0564 (-0.0705 to -0.0215); model 0.307, totalVI 0.386
+[   3384s] 100153F1S against phase 1's totalVI, 500 and over: 122,152 cells, 70 donors; -0.0032 (-0.0215 to +0.0324); model 0.437, totalVI 0.418
+[   3389s] 100153F1S against inner_e1000: all 270,422 cells -0.0409; compare_inner_thin_100153F1S/noninferiority.csv -0.0409 (-0.0597 to -0.0229); largest difference, pooled point and cell types: 7.98e-17
+[   3441s] 100153F1S against inner_e1000, under 100: 13,550 cells, 70 donors; -0.0817 (-0.1127 to -0.0374); model 0.153, totalVI 0.227
+[   3616s] 100153F1S against inner_e1000, 100 to 249: 43,893 cells, 69 donors; -0.0923 (-0.1145 to -0.0569); model 0.237, totalVI 0.335
+[   3992s] 100153F1S against inner_e1000, 250 to 499: 90,827 cells, 70 donors; -0.0641 (-0.0761 to -0.0248); model 0.307, totalVI 0.383
+[   4577s] 100153F1S against inner_e1000, 500 and over: 122,152 cells, 70 donors; -0.0395 (-0.0473 to -0.0022); model 0.437, totalVI 0.439
+[   4577s] wrote /private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/100153F1S
+
+== PSRGEN_051_023PA4
+[      0s] arguments: {'work': 'work/phase1', 'scheme': 'donor_k5', 'run': 'cvae_fixbg_combc_d24_w256_own0.1', 'slides': ['PSRGEN_051_023PA4'], 'baselines': ['thin', 'inner_e1000_thin'], 'results': 'results/phase1_cvae', 'n_boot': 1000, 'min_cells': 50, 'seed': 0, 'min_bin_cells': 2000, 'min_bin_donors': 10, 'check': 'point', 'out': '/private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/PSRGEN_051_023PA4'}
+[      9s] reference: 314,011 cells, 5009 genes; profile PSRGEN_051_023PA4
+[     21s] PSRGEN_051_023PA4 fold 0: thinning rebuilt, 41,652 cells, median 1302 -> 289; report the same as the stored one in every entry
+[     34s] PSRGEN_051_023PA4 fold 1: thinning rebuilt, 50,270 cells, median 1144 -> 289; report the same as the stored one in every entry
+[     49s] PSRGEN_051_023PA4 fold 2: thinning rebuilt, 59,369 cells, median 1242 -> 289; report the same as the stored one in every entry
+[     64s] PSRGEN_051_023PA4 fold 3: thinning rebuilt, 57,825 cells, median 1074 -> 289; report the same as the stored one in every entry
+[     79s] PSRGEN_051_023PA4 fold 4: thinning rebuilt, 61,306 cells, median 1172 -> 289; report the same as the stored one in every entry
+[     84s] PSRGEN_051_023PA4 against phase 1's totalVI: all 270,422 cells -0.0993; compare_thin_PSRGEN_051_023PA4/noninferiority.csv -0.0993 (-0.1107 to -0.0645); largest difference, pooled point and cell types: 8.33e-17
+[    230s] PSRGEN_051_023PA4 against phase 1's totalVI, under 100: 36,831 cells, 70 donors; -0.0843 (-0.1198 to -0.0513); model 0.125, totalVI 0.180
+[   1103s] PSRGEN_051_023PA4 against phase 1's totalVI, 100 to 249: 78,582 cells, 70 donors; -0.1062 (-0.1320 to -0.0688); model 0.287, totalVI 0.361
+[   3156s] PSRGEN_051_023PA4 against phase 1's totalVI, 250 to 499: 97,534 cells, 70 donors; -0.0774 (-0.1024 to -0.0538); model 0.325, totalVI 0.410
+[   3399s] PSRGEN_051_023PA4 against phase 1's totalVI, 500 and over: 57,475 cells, 70 donors; -0.0095 (-0.0789 to -0.0092); model 0.393, totalVI 0.443
+[   3404s] PSRGEN_051_023PA4 against inner_e1000: all 270,422 cells -0.0975; compare_inner_thin_PSRGEN_051_023PA4/noninferiority.csv -0.0975 (-0.1187 to -0.0649); largest difference, pooled point and cell types: 5.55e-17
+[   3553s] PSRGEN_051_023PA4 against inner_e1000, under 100: 36,831 cells, 70 donors; -0.0859 (-0.1099 to -0.0474); model 0.125, totalVI 0.209
+[   3893s] PSRGEN_051_023PA4 against inner_e1000, 100 to 249: 78,582 cells, 70 donors; -0.0804 (-0.1056 to -0.0504); model 0.287, totalVI 0.342
+[   4348s] PSRGEN_051_023PA4 against inner_e1000, 250 to 499: 97,534 cells, 70 donors; -0.0775 (-0.1199 to -0.0534); model 0.325, totalVI 0.433
+[   4588s] PSRGEN_051_023PA4 against inner_e1000, 500 and over: 57,475 cells, 70 donors; -0.0146 (-0.0620 to -0.0012); model 0.393, totalVI 0.460
+[   4588s] wrote /private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/PSRGEN_051_023PA4
+
+== first attempt, both slides in one process; it stopped on a timed out write of its log to the synced work folder, after redoing the 1,000 draw interval for 100153F1S against phase 1's totalVI
+[     21s] 100153F1S fold 0: thinning rebuilt, 41,652 cells, median 1302 -> 462; report the same as the stored one in every entry
+[     34s] 100153F1S fold 1: thinning rebuilt, 50,270 cells, median 1144 -> 462; report the same as the stored one in every entry
+[     49s] 100153F1S fold 2: thinning rebuilt, 59,369 cells, median 1242 -> 462; report the same as the stored one in every entry
+[     63s] 100153F1S fold 3: thinning rebuilt, 57,825 cells, median 1074 -> 462; report the same as the stored one in every entry
+[     80s] 100153F1S fold 4: thinning rebuilt, 61,306 cells, median 1172 -> 462; report the same as the stored one in every entry
+[   1342s] 100153F1S against phase 1's totalVI: all 270,422 cells -0.0323 (-0.0500 to -0.0125); compare_thin_100153F1S/noninferiority.csv -0.0323 (-0.0500 to -0.0125); largest difference 4.86e-17
