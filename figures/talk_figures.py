@@ -44,6 +44,24 @@ slide7_plan              the fix, conformal calibration (notes/conformal_calibra
                          Alpine's contest: each validation donor's coverage under the chosen version, a dot at each
                          donor's value (results/phase1_cvae/conformal_<run>/donors.csv and summary.json)
 
+Stage A's results (2026-11-13), four figures for the note to the project lead, every number from the committed
+tables in results/phase1_cvae/ (Alpine's, except the depth bins), each checked against noninferiority.csv:
+results1_heldout         held out donors: per cell type, the model's and inner_e1000's median Spearman over the type's
+                         expressed proteins, the median of the six highlighted; an inset with the test's pooled
+                         difference and its 90% donor interval against the -0.03 pass line (compare_inner_<run>/)
+results2_thinned         full depth against thinned RNA: each model's median over the six cell types at full depth and
+                         thinned as on each slide, the two thinned conditions highlighted (compare_inner_<run>/,
+                         compare_inner_thin_<slide>/; the depth medians from the model's thinned runs' logs)
+results3_depth_bins      the depth bins, one panel per slide: each model's median over the cell types by RNA counts
+                         per cell after thinning, each bin's share of cells and the test's difference under the axis,
+                         and the bins under 500 highlighted
+results3b_depth_test     the same bins: the test's difference against inner_e1000 with its 90% donor interval, against
+                         0 and the proposed robustness check's guard of -0.04 on each bin's point, the points under it highlighted
+    The depth bins are computed on the Mac from Alpine's predictions (depth_bins_<run>/depth_bins.csv).
+
+results1_heldout and results2_thinned are written twice: <name>_notes with the notes under the figure, and
+<name> without them, for sharing.
+
 Writes figures/talk/<name>.png (300 dpi) and .svg.
 """
 import argparse
@@ -110,7 +128,18 @@ def heading(ax, title, sub=None):
 
 def note(fig, text, x=0.995, ha="right", y=-0.02):
     """Where the numbers come from, small and muted, under the figure."""
-    fig.text(x, y, text, fontsize=11.5, color=MUTED, ha=ha, va="top", style="italic", linespacing=1.45)
+    return fig.text(x, y, text, fontsize=11.5, color=MUTED, ha=ha, va="top", style="italic", linespacing=1.45)
+
+
+def save_with_notes(fig, out, name, notes):
+    """The full version, with its notes under the figure, as <name>_notes; then the version for sharing, without them,
+    as <name>."""
+    for ext in ("png", "svg"):
+        fig.savefig(os.path.join(out, f"{name}_notes.{ext}"), dpi=300, bbox_inches="tight", facecolor="white")
+    print(f"wrote {os.path.join(out, name)}_notes.png and .svg")
+    for t in notes:
+        t.remove()
+    save(fig, out, name)
 
 
 def save(fig, out, name, tight=True):
@@ -1000,6 +1029,279 @@ def fig_plan(out, contest):
             "median_donor": round(float(cov.median()), 1), "donors_in_target": int(cov.between(85, 95).sum())}
 
 
+STAGE_A = os.path.join(os.path.dirname(HERE), "results", "phase1_cvae")
+DEPTH_BINS = ["under 100", "100 to 249", "250 to 499", "500 and over"]      # depth_bins.csv's bins
+SLIDES = ["100153F1S", "PSRGEN_051_023PA4"]
+LABEL_BOX = dict(boxstyle="round,pad=0.12", fc="white", ec="none")   # keeps a value label clear of the lines
+
+
+def fmt(v, n=3, sign=False):
+    """v rounded once, half away from zero, from its stored value, with a true minus sign."""
+    from decimal import ROUND_HALF_UP, Decimal
+    s = str(Decimal(repr(float(v))).quantize(Decimal(10) ** -n, rounding=ROUND_HALF_UP))
+    return "−" + s[1:] if s.startswith("-") else ("+" if sign else "") + s
+
+
+def stage_a_levels(folder):
+    """One comparison from Alpine's committed tables (results/phase1_cvae/<folder>/): each method's median within cell
+    type Spearman over the type's expressed proteins (spearman_by_type.csv), checked against noninferiority.csv's
+    differences, and noninferiority.csv's pooled row."""
+    d = os.path.join(STAGE_A, folder)
+    s = pd.read_csv(os.path.join(d, "spearman_by_type.csv"))
+    t = (s[s.expressed_in_type & s.method.isin(["cvae", "totalvi"])].groupby(["cell_type", "method"]).spearman.median()
+         .unstack())
+    ni = pd.read_csv(os.path.join(d, "noninferiority.csv"))
+    diff = ni[ni.test == "cell type"].set_index("cell_type").difference
+    assert np.allclose((t.cvae - t.totalvi).reindex(diff.index), diff, rtol=0, atol=1e-12), f"{folder}: levels differ"
+    return t, ni[ni.test == "pooled"].iloc[0]
+
+
+def thinned_medians():
+    """Each slide's median panel counts per cell before and after thinning, per fold, from the model's thinned runs'
+    committed logs (results/phase1_cvae/logs/)."""
+    import glob
+    import re
+    out = {}
+    for f in sorted(glob.glob(os.path.join(STAGE_A, "logs", "synatlas_p1_cvae_3561676[01]_[0-4].out"))):
+        for m in re.finditer(r"thinned held out RNA to (\S+): median counts (\d+) -> (\d+)", open(f).read()):
+            out.setdefault(m.group(1), []).append((int(m.group(2)), int(m.group(3))))
+    assert sorted(out) == SLIDES and all(len(v) == 5 for v in out.values()), "a thinned fold's log is missing"
+    return out
+
+
+def fig_results_heldout(out):
+    t, pooled = stage_a_levels(f"compare_inner_{RUN}")
+    _, p1 = stage_a_levels(f"compare_{RUN}")
+    order = t.cvae.sort_values().index.tolist()                   # best at the top
+    fig = plt.figure(figsize=(12, 6.1))
+    ax = fig.add_axes([0.16, 0.13, 0.5, 0.64])
+    ins = fig.add_axes([0.76, 0.3, 0.22, 0.26])
+    yt = np.arange(len(order)) + 1.3                             # the cell types, above the summary row at 0
+    ax.axhspan(-0.55, 0.55, color=MODEL[1], lw=0, zorder=0)      # the highlight: the median of the six
+    rows = [(yi, t.totalvi[c], t.cvae[c], False) for yi, c in zip(yt, order)]
+    rows.append((0, t.totalvi.median(), t.cvae.median(), True))
+    for yi, b, m, bold in rows:
+        ax.plot([b, m], [yi, yi], color="#d5dae0", lw=4, solid_capstyle="round", zorder=2)
+        ax.scatter([b], [yi], s=170, color=BASE, edgecolor="white", lw=1.6, zorder=3)
+        ax.scatter([m], [yi], s=170, color=MODEL[0], edgecolor="white", lw=1.6, zorder=4)
+        if abs(m - b) < 0.008:                                    # the dots overlap: totalVI as a ring around the model
+            ax.scatter([b], [yi], s=330, facecolor="none", edgecolor=BASE, lw=2.4, zorder=5)
+        (lv, lc), (rv, rc) = sorted([(b, GREY), (m, INK)], key=lambda p: p[0])
+        off = 0.013 if abs(m - b) < 0.008 else 0.008             # clear of the ring
+        ax.text(lv - off, yi, fmt(lv), va="center", ha="right", fontsize=13, color=lc,
+                fontweight="bold" if bold else "normal")
+        ax.text(rv + off, yi, fmt(rv), va="center", ha="left", fontsize=13, color=rc,
+                fontweight="bold" if bold else "normal")
+    top = order[-1]
+    ax.text(t.totalvi[top] - 0.008, yt[-1] + 0.5, "totalVI", ha="right", va="bottom", fontsize=12.5, color=GREY)
+    ax.text(t.cvae[top] + 0.008, yt[-1] + 0.5, "the model", ha="left", va="bottom", fontsize=12.5, color=MODEL[0],
+            fontweight="bold")
+    ax.axhline(0.65, color="#c9ced6", lw=1, zorder=1)
+    ax.set_xlim(0.3, 0.67), ax.set_ylim(-0.6, yt[-1] + 1.0)
+    ax.set_xticks([0.3, 0.4, 0.5, 0.6])
+    ax.set_xlabel(RHO, fontsize=13, color=GREY, labelpad=8)
+    style(ax, grid="x")
+    ax.spines["left"].set_visible(False)
+    ax.set_yticks([0] + list(yt), ["median of the six"] + order, fontsize=14, color=INK)
+    ax.get_yticklabels()[0].set_fontweight("bold")
+    heading(ax, "On donors it never saw, the model beats totalVI",
+            "each cell type's median over its expressed proteins; totalVI rerun to stop on the same\n"
+            "validation donors as the model")
+    # the formal test: the median of the six differences and its 90% donor interval, against the pass line
+    ins.plot([0, 0], [-0.7, 0.55], color="#c9ced6", lw=1, zorder=1)
+    ins.plot([-0.03, -0.03], [-0.7, 0.55], color=GREY, lw=1.4, ls=(0, (4, 3)), zorder=2)
+    ins.text(-0.03, 0.62, "pass line", fontsize=12, color=GREY, ha="center", va="bottom")
+    ins.plot([pooled.ci_lo, pooled.ci_hi], [0, 0], color=MODEL[0], lw=4, solid_capstyle="round", zorder=3)
+    ins.scatter([pooled.difference], [0], s=150, color=MODEL[0], edgecolor="white", lw=1.6, zorder=4)
+    ins.text(pooled.difference, 0.22, fmt(pooled.difference, sign=True), fontsize=14, fontweight="bold", color=INK,
+             ha="center", va="bottom")
+    ins.text(0.004, -0.2, f"90% interval\n{fmt(pooled.ci_lo, sign=True)} to {fmt(pooled.ci_hi, sign=True)}",
+             fontsize=11.5, color=GREY, ha="left", va="top", linespacing=1.25)
+    ins.set_xlim(-0.05, 0.065), ins.set_ylim(-0.7, 1.2)
+    ins.set_xticks([-0.03, 0, 0.03, 0.06], ["−0.03", "0", "+0.03", "+0.06"])
+    ins.set_yticks([])
+    style(ins, grid=None)
+    ins.spines["left"].set_visible(False)
+    ins.set_title("The formal test", loc="left", fontsize=14, fontweight="bold", color=INK, pad=30)
+    ins.annotate("the median of the six differences", xy=(0, 1), xycoords="axes fraction", xytext=(0, 8),
+                 textcoords="offset points", fontsize=11.5, color=GREY, ha="left", va="bottom")
+    n = note(fig, "Spearman ρ: 0 means the prediction is unrelated to the measured protein; 1 means cells come out "
+                  "in the measured order. 70 held out donors, 270,422 cells.\nThe test's statistic is the median of the "
+                  "six differences, not the difference of the two medians. Against phase 1's totalVI (stopped on a random "
+                  f"10% of training cells)\nit is {fmt(p1.difference, sign=True)} (90% interval {fmt(p1.ci_lo, sign=True)} "
+                  f"to {fmt(p1.ci_hi, sign=True)}). Alpine: results/phase1_cvae/compare_inner_<run>/ and compare_<run>/.",
+             x=0.0, ha="left")
+    save_with_notes(fig, out, "results1_heldout", [n])
+    return {"by_type": {c: [round(float(t.cvae[c]), 4), round(float(t.totalvi[c]), 4)] for c in t.index},
+            "median_of_six": [round(float(t.cvae.median()), 4), round(float(t.totalvi.median()), 4)],
+            "pooled_difference": [round(float(pooled[k]), 4) for k in ("difference", "ci_lo", "ci_hi")],
+            "phase1_pooled_difference": [round(float(p1[k]), 4) for k in ("difference", "ci_lo", "ci_hi")]}
+
+
+def fig_results_thinned(out):
+    inner = [f"compare_inner_{RUN}"] + [f"compare_inner_thin_{s}" for s in SLIDES]
+    phase1 = [f"compare_{RUN}"] + [f"compare_thin_{s}" for s in SLIDES]
+    got = [stage_a_levels(f) for f in inner]
+    m, b = [float(t.cvae.median()) for t, _ in got], [float(t.totalvi.median()) for t, _ in got]
+    test = [p for _, p in got[1:]]                                 # the test's pooled differences on thinned RNA
+    b1 = [float(stage_a_levels(f)[0].totalvi.median()) for f in phase1]
+    med = thinned_medians()
+    before = sorted({v for s in SLIDES for v, _ in med[s]})
+    after = {s: sorted({a for _, a in med[s]}) for s in SLIDES}
+    rng = lambda v: f"{v[0]:,}" if len(v) == 1 else f"{v[0]:,} to {v[-1]:,}"
+    fig, ax = plt.subplots(figsize=(12, 5.9))
+    x = np.arange(3)
+    ax.axvspan(0.55, 2.33, color=SHORT[1], lw=0, zorder=0)        # the highlight: both Xenium depths
+    ax.text(1.44, 0.585, "behind at both Xenium depths", fontsize=13.5, color=SHORT[0], fontweight="bold",
+            ha="center", va="top")
+    ax.plot(x, b, color=BASE, lw=3, marker="o", ms=12, mec="white", mew=1.8, zorder=3)
+    ax.plot(x, m, color=MODEL[0], lw=3.4, marker="o", ms=12, mec="white", mew=1.8, zorder=4)
+    for xi, mv, bv in zip(x, m, b):
+        up_m = mv >= bv
+        ax.text(xi + 0.04, mv + (0.012 if up_m else -0.012), fmt(mv), color=INK, fontsize=13.5, fontweight="bold",
+                ha="left", va="bottom" if up_m else "top", bbox=LABEL_BOX, zorder=6)
+        ax.text(xi + 0.04, bv + (-0.012 if up_m else 0.012), fmt(bv), color=GREY, fontsize=13.5, ha="left",
+                va="top" if up_m else "bottom", bbox=LABEL_BOX, zorder=6)
+    ax.text(x[-1] + 0.42, m[-1], "the model", color=MODEL[0], fontsize=13.5, fontweight="bold", va="center")
+    ax.text(x[-1] + 0.42, b[-1], "totalVI", color=GREY, fontsize=13.5, va="center")
+    ax.set_xticks(x, [f"full depth\nmedian {rng(before)}\nRNA counts per cell",
+                      f"thinned as on 100153F1S\nmedian {rng(after[SLIDES[0]])}\nRNA counts per cell",
+                      f"thinned as on PSRGEN_051_023PA4\nmedian {rng(after[SLIDES[1]])}\nRNA counts per cell"],
+                  fontsize=13.5, color=INK)
+    ax.set_xlim(-0.35, 2.85), ax.set_ylim(0.25, 0.6)
+    ax.set_yticks([0.3, 0.4, 0.5, 0.6])
+    ax.set_ylabel(RHO, fontsize=13, color=GREY, labelpad=8)
+    style(ax)
+    heading(ax, "When the RNA is as sparse as on Xenium, the model falls below totalVI",
+            "each model's median over the six cell types of its median over each type's expressed proteins;\n"
+            "both models get the same thinned RNA, and totalVI stops on the same validation donors as the model")
+    n = note(fig, "The test's statistic is the median of the six differences, not the difference of the two medians: "
+                  f"{fmt(test[0].difference, sign=True)} thinned as on 100153F1S and {fmt(test[1].difference, sign=True)} "
+                  "as on PSRGEN_051_023PA4.\nThe held out donors' RNA, thinned to each slide's RNA counts per cell and per "
+                  "gene detection (synatlas/thin.py); medians by fold, from the thinned runs' logs.\n"
+                  f"Phase 1's totalVI: {fmt(b1[0])}, {fmt(b1[1])} and {fmt(b1[2])}. Alpine: "
+                  "results/phase1_cvae/compare_inner_<run>/ and compare_inner_thin_<slide>/.", x=0.0, ha="left", y=-0.07)
+    save_with_notes(fig, out, "results2_thinned", [n])
+    return {"model": [round(v, 4) for v in m], "totalvi_inner_e1000": [round(v, 4) for v in b],
+            "test_thinned": [round(float(p.difference), 4) for p in test], "totalvi_phase1": [round(v, 4) for v in b1],
+            "median_counts_before": before, "median_counts_after": after}
+
+
+def depth_bin_rows(slide):
+    """depth_bins.csv's rows for one slide against inner_e1000, in bin order, with each bin's share of cells."""
+    db = pd.read_csv(os.path.join(STAGE_A, f"depth_bins_{RUN}", "depth_bins.csv"))
+    d = db[(db.slide == slide) & (db.baseline == "inner_e1000")].set_index("bin").loc[DEPTH_BINS]
+    return d.assign(share=d.n_cells / d.n_cells.sum())
+
+
+def bin_ticks(ax, d, test=False):
+    ax.set_xticks(np.arange(len(DEPTH_BINS)),
+                  [f"{lab}\n{fmt(100 * s, 0)}% of cells" + (f"\n{fmt(v, sign=True)}" if test else "")
+                   for lab, s, v in zip(DEPTH_BINS, d.share, d.difference)], fontsize=12.5, color=INK)
+    ax.set_xlabel("RNA counts per cell after thinning", fontsize=13, color=GREY, labelpad=8)
+
+
+MAC_NOTE = ("Computed on the Mac from Alpine's predictions (Mac debugging; results/phase1_cvae/depth_bins_<run>/, "
+            "phase1/stress_depth_bins.py).")
+DROPPED = ("A cell type with fewer than 50 cells in a bin is left out of it: endothelial under 100 RNA counts per cell "
+           "on both slides,\nNK at 500 and over on PSRGEN_051_023PA4.")
+
+
+def fig_results_depth(out):
+    fig, axes = plt.subplots(1, 2, figsize=(12, 6.4), sharey=True, gridspec_kw={"wspace": 0.1})
+    facts = {}
+    x = np.arange(len(DEPTH_BINS))
+    for ax, slide in zip(axes, SLIDES):
+        d = depth_bin_rows(slide)
+        low = float(d.share.iloc[:3].sum())
+        ax.axvspan(-0.45, 2.5, color=SHORT[1], lw=0, zorder=0)              # the highlight: under 500
+        ax.text(1.0, 0.585, f"under 500: {fmt(100 * low, 0)}% of cells", fontsize=13.5, color=SHORT[0],
+                fontweight="bold", ha="center", va="top")
+        ax.plot(x, d.totalvi, color=BASE, lw=3, marker="o", ms=11, mec="white", mew=1.6, zorder=3)
+        ax.plot(x, d.model, color=MODEL[0], lw=3.4, marker="o", ms=11, mec="white", mew=1.6, zorder=4)
+        for xi, mv, bv in zip(x, d.model, d.totalvi):
+            up_m = mv >= bv
+            ax.text(xi, mv + (0.016 if up_m else -0.016), fmt(mv), color=INK, fontsize=12.5, fontweight="bold",
+                    ha="center", va="bottom" if up_m else "top", bbox=LABEL_BOX, zorder=6)
+            ax.text(xi, bv + (-0.016 if up_m else 0.016), fmt(bv), color=GREY, fontsize=12.5, ha="center",
+                    va="top" if up_m else "bottom", bbox=LABEL_BOX, zorder=6)
+        bin_ticks(ax, d, test=True)
+        ax.set_xlim(-0.45, 3.45), ax.set_ylim(0.05, 0.6)
+        style(ax)
+        ax.set_title(f"thinned as on {slide}", loc="left", fontsize=15, fontweight="bold", color=INK, pad=10)
+        facts[slide] = {"model": d.model.round(4).tolist(), "totalvi": d.totalvi.round(4).tolist(),
+                        "difference": d.difference.round(4).tolist(), "share": d.share.round(4).tolist(),
+                        "under_500": round(low, 4)}
+    axes[0].set_ylabel(RHO, fontsize=13, color=GREY, labelpad=8)
+    axes[0].set_yticks([0.1, 0.2, 0.3, 0.4, 0.5])
+    axes[0].annotate("difference", xy=(0, 0), xycoords="axes fraction", xytext=(-8, -43.5), textcoords="offset points",
+                     ha="right", va="center", fontsize=12.5, color=GREY, fontweight="bold")   # the ticks' third line
+    axes[1].text(3.12, facts[SLIDES[1]]["model"][-1], "the model", color=MODEL[0], fontsize=13, fontweight="bold",
+                 va="center")
+    axes[1].text(3.12, facts[SLIDES[1]]["totalvi"][-1], "totalVI", color=GREY, fontsize=13, va="center")
+    fig.text(0.0, 1.065, "The gap isn't only in the shallowest cells", fontsize=17, fontweight="bold", color=INK,
+             ha="left", va="bottom")
+    fig.text(0.0, 0.985, "each model's median over the cell types of its median over each type's expressed proteins, "
+             "within each depth;\nmost cells sit under 500 RNA counts per cell, where the gap is", fontsize=13,
+             color=GREY, ha="left", va="bottom", linespacing=1.35)
+    a, p = depth_bin_rows(SLIDES[0]).loc["500 and over"], depth_bin_rows(SLIDES[1]).loc["500 and over"]
+    note(fig, "Difference: the test's statistic, the median of the per cell type differences, not the difference of the "
+              "two medians, so the two can disagree.\nAt 500 and over: medians "
+              f"{fmt(a.model)} and {fmt(a.totalvi)} on 100153F1S but a difference of {fmt(a.difference, sign=True)}; "
+              f"{fmt(p.model)} and {fmt(p.totalvi)} on PSRGEN_051_023PA4 but {fmt(p.difference, sign=True)}.\n"
+              f"{MAC_NOTE}\ntotalVI stops on the same validation donors as the model and gets the same thinned RNA.\n"
+              f"{DROPPED}", x=0.0, ha="left", y=-0.06)
+    save(fig, out, "results3_depth_bins")
+    return facts
+
+
+def fig_results_depth_test(out):
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.8), sharey=True, gridspec_kw={"wspace": 0.1})
+    facts = {}
+    x = np.arange(len(DEPTH_BINS))
+    guard = -0.04                                                   # goal 5's proposed guard per bin (main README)
+    for ax, slide in zip(axes, SLIDES):
+        d = depth_bin_rows(slide)
+        ax.axhline(0, color="#c9ced6", lw=1.2, zorder=1)
+        ax.axhline(guard, color=GREY, lw=1.4, ls=(0, (4, 3)), zorder=2)
+        for xi, (v, lo, hi) in enumerate(zip(d.difference, d.ci_lo, d.ci_hi)):
+            c = SHORT[0] if v < guard else MODEL[0]                  # the highlight: points under the guard
+            ax.plot([xi, xi], [lo, hi], color=c, lw=4, solid_capstyle="round", zorder=3)
+            ax.scatter([xi], [v], s=150, color=c, edgecolor="white", lw=1.6, zorder=4)
+            ax.text(xi + 0.11, v, fmt(v, sign=True), color=c, fontsize=12.5, fontweight="bold", ha="left",
+                    va="center", bbox=LABEL_BOX, zorder=5)
+        bin_ticks(ax, d)
+        ax.set_xlim(-0.45, 3.5), ax.set_ylim(-0.145, 0.025)
+        style(ax)
+        ax.set_title(f"thinned as on {slide}", loc="left", fontsize=15, fontweight="bold", color=INK, pad=10)
+        facts[slide] = {"difference": d.difference.round(4).tolist(), "ci_lo": d.ci_lo.round(4).tolist(),
+                        "ci_hi": d.ci_hi.round(4).tolist(), "under_guard": int((d.difference < guard).sum())}
+    axes[0].set_ylabel("the model minus totalVI", fontsize=13, color=GREY, labelpad=8)
+    axes[0].set_yticks([-0.12, -0.08, -0.04, 0], ["−0.12", "−0.08", "−0.04", "0"])
+    axes[1].text(1.5, guard + 0.002, "proposed guard", fontsize=12, color=GREY, ha="center", va="bottom")   # no bar there
+    fig.text(0.0, 1.065, "Under 500 RNA counts per cell, every bin falls below the proposed guard", fontsize=17,
+             fontweight="bold", color=INK, ha="left", va="bottom")
+    fig.text(0.0, 0.985, "per depth bin, the test's statistic against totalVI stopped on the same validation donors, "
+             "with its 90% donor interval for information;\nthe guard, from the proposed robustness check for stage B (not "
+             "yet approved), asks each bin's point difference to be at or above −0.04", fontsize=13, color=GREY,
+             ha="left", va="bottom", linespacing=1.35)
+    db = pd.read_csv(os.path.join(STAGE_A, f"depth_bins_{RUN}", "depth_bins.csv"))
+    p1 = db[db.baseline == "phase 1's totalVI"].set_index(["slide", "bin"]).difference
+    low = p1[[(s, b) for s in SLIDES for b in DEPTH_BINS[:3]]]
+    top = [p1[(s, DEPTH_BINS[-1])] for s in SLIDES]
+    assert (low < guard).all() and all(v >= guard for v in top), "phase 1's pattern differs"
+    facts["phase1"] = {"under_500": [round(float(low.max()), 4), round(float(low.min()), 4)],
+                       "500_and_over": [round(float(v), 4) for v in top]}
+    note(fig, "The test's statistic is the median of the per cell type differences; intervals from 1,000 donor draws.\n"
+              "Against the original totalVI from our first benchmark the pattern is the same: every bin under 500 is "
+              f"below −0.04\n({fmt(low.max(), sign=True)} to {fmt(low.min(), sign=True)}), and 500 and over clears it "
+              f"({fmt(top[0], sign=True)} and {fmt(top[1], sign=True)}). The stage A model is not held to the guard; it "
+              "shows where stage B starts.\nComputed on my laptop from the cluster's saved predictions.\n"
+              f"{DROPPED}", x=0.0, ha="left", y=-0.04)
+    save(fig, out, "results3b_depth_test")
+    return facts
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", default="work/phase1")
@@ -1036,6 +1338,14 @@ def main():
         fig_donor_effect(args.out, inner, args.work)
     if want("slide7_plan"):
         facts["plan"] = fig_plan(args.out, os.path.join(os.path.dirname(inner), f"conformal_{RUN}"))   # Alpine's contest
+    if want("results1_heldout"):
+        facts["results1_heldout"] = fig_results_heldout(args.out)
+    if want("results2_thinned"):
+        facts["results2_thinned"] = fig_results_thinned(args.out)
+    if want("results3_depth_bins"):
+        facts["results3_depth_bins"] = fig_results_depth(args.out)
+    if want("results3b_depth_test"):
+        facts["results3b_depth_test"] = fig_results_depth_test(args.out)
     print(json.dumps(facts, indent=1))
 
 
