@@ -390,8 +390,10 @@ the four has a repeat biopsy to test it within a donor.
 
 **The question for AMP:** were these five donors' samples stained or processed differently from the others (for
 example the staining run, antibody lot or titration, washes, or handling)? They are the five donors over the 5% line.
-The first four were sequenced in pool 7; 300-0489, in pool 5, is the one tail heavy donor outside pool 7. Their IDs
-in the AMP file:
+The first four were sequenced in pool 7; 300-0489, in pool 5, is the one tail heavy donor outside pool 7. 301-1468 is
+OA tissue from arthroplasty, as the results README records (2026-11-02, the donor effect), and the other three OA
+inner donors aren't tail heavy: 301-0169 has 3.3% of its inner cells in the tail, 301-1469 1.1% and 301-0166 0.3%
+(step 1, Mac debugging). The five donors' IDs in the AMP file:
 
 | Donor | Sequencing pool | Share of inner cells in the tail | Sample | ADT library |
 |---|---|---|---|---|
@@ -400,3 +402,242 @@ in the AMP file:
 | 300-2660 | 7 | 9.9% | BRI-509 | BRI-510 |
 | 300-0502 | 7 | 6.9% | BRI-503 | BRI-504 |
 | 300-0489 | 5 | 5.7% | BRI-485 | BRI-486 |
+
+## Two donor effect checks (written 2026-11-16, before they run)
+
+Two questions about the donor effect, apart from step 2, which stays paused for AMP's answer: how much accuracy it
+costs, which says whether it is worth fixing, and whether a donor's RNA pooled over its cells predicts its measured
+shift, which says whether it can be fixed from what a new donor brings. Both are Mac debugging and read only, from
+Alpine's committed tables, Alpine's held out predictions of d 24 centered already copied to the Mac
+(`work/phase1/donor_k5_<run>/fold*/predictions.h5ad`, with each cell's PIT) and the reference's panel RNA
+(`work/phase1/ref_panel.h5ad`). Nothing is trained or predicted on the Mac, and nothing here changes the term, the
+pass line or the recorded decision. A signal in check 2 could add an option to step 2; it doesn't restart it.
+
+**Check 1, the accuracy cost.**
+
+- **1a, from the committed tables.** In `compare_inner_<run>/` (totalVI stopped on the same validation donors) and
+  `compare_<run>/` (phase 1's totalVI): `spearman_by_type.csv` ranks each type's cells pooled over the 70 held out
+  donors, and `spearman_by_type_donor_long.csv` within each donor that has at least 50 cells of the type. Per method
+  and cell type: the pooled score P, the median over the type's expressed proteins of the pooled Spearman; the per
+  donor score D, the median over the expressed proteins of the median over donors; and P minus D, for the model and
+  for totalVI. Also the model's D against totalVI's D, per cell type, from the same tables.
+- **What 1a can show:** whether a method ranks cells worse across donors than within them, and whether the model
+  loses more than totalVI when donors are pooled, which is what offsets the model doesn't predict would do.
+- **What 1a can't show:** the cost itself. P minus D mixes four things: the loss from donor offsets a method doesn't
+  predict; the gain from differences between donors it does predict; a within donor score lowered by the narrower
+  range of protein within one donor and by fewer cells; and a selection, since only donors with 50 or more cells of a
+  type count in D. It can't separate biology from handling either.
+- **1b, the cost directly, only if the user decides it after 1a.** On the model's held out predictions: within each
+  cell type and expressed protein, put the prediction and the measured protein on ranks over all held out cells of
+  the type (0 to 1). Split each donor's cells at random into two halves (seed 0). From one half take the donor's
+  offset, its median measured rank minus its median predicted rank; add it to the other half's predicted ranks; and
+  compute the pooled Spearman on those halves with and without it, then swap the halves and average. Per type, the
+  median over its expressed proteins of the rise; overall, the median over the six types, as the test pools them.
+  The rise is an estimate of what the donor effect costs: roughly the most a single offset per donor could recover,
+  since no method knows a donor's measured offset. Taking each offset from half of the donor's cells makes it run
+  slightly low. totalVI's rise would need its held out predictions on the Mac; the model's alone comes first.
+
+**Reading map for check 1, written before it runs:**
+- **1a, P minus D:** if the model's P minus D is below totalVI's in at least four of the six types, the model loses
+  more than totalVI when donors are pooled, consistent with a cost from offsets, and 1b would size it. Otherwise 1a
+  gives no sign of a cost beyond totalVI's. Either way it gives no size.
+- **1a, D against D:** a donor wide offset can't change rankings within a donor, so this comparison doesn't test the
+  donor effect. It shows whether the model's lead over totalVI holds within donors at full depth, which is where each
+  Xenium slide's maps live.
+- **1b**, read against two scales in the record, the model's lead over totalVI on held out donors (+0.021) and the
+  accuracy test's margin (0.03):
+  - **Under 0.01:** the offsets cost little accuracy. Their cost is mainly in the ranges, which the conformal
+    calibration already handles, so a fix isn't worth it for accuracy.
+  - **0.03 or more:** knowing each donor's offset would be worth as much as the test's margin. A fix is worth it if
+    the offset can be predicted (check 2).
+  - **Between:** a modest cost; the choice rests on check 2 and on what a fix costs.
+
+**Check 2, whether a donor's pooled RNA predicts its shift.**
+
+- **The shift**, as `phase1/inner_checks.py` defines it for `donors_inner.csv`: for each cell type with at least 20
+  of the donor's cells, per protein, the median PIT minus 0.5; the donor's shift is the mean over its expressed pairs
+  (expressed as `phase1/evaluate.py` defines it, on all held out cells). It is the record's main donor measure.
+- **Donors:** the 70 held out donors, each shift computed from the fold that never trained on the donor. Beside them,
+  the 31 inner donors' shifts from Alpine's `donors_inner.csv`, read the same way. Corrected on 2026-11-16, after the
+  first run stopped on it: 27 of the inner donors are among the 70, so the two sets are not independent, and 4 are OA
+  donors, which are never held out (301-1468, 301-0166, 301-0169 and 301-1469). Every donor's pooled RNA, depth,
+  composition and pool come from all its cells in the reference, which for a held out donor are its held out cells.
+- **Pooled RNA, two ways; the within cell type version is primary, the all cells version is reported beside it:**
+  - **Within cell types (primary):** a donor's panel RNA counts summed within each cell type that most donors have
+    enough cells of, as log counts per million. The floor is 50 cells, and a type qualifies when at least 80% of the
+    70 donors reach it: endothelial (57 donors), fibroblast (60), myeloid (65) and T cell (67); B cell (48) and NK
+    (40) don't. Each type's profiles are centered over the training donors that reach the floor, within each training
+    set, as the components are, and the left out donor is centered with the same centers. A donor's four type
+    profiles are placed side by side (endothelial, fibroblast, myeloid, T cell), a missing type entered as 0, its
+    type's center, and the components are fitted on that, so each type's state stays separate. 49 donors have all
+    four, 20 have one to three, and one has none and is left out of this version.
+  - **Over all of a donor's cells (beside it):** its panel RNA counts summed over its held out cells, as log counts
+    per million. Its components carry the donor's cell type composition as well as cell state.
+- **Fit, on donors left out of it:** for each version, leave one donor out. Within each fit, the top 5 principal
+  components of the training donors' pooled RNA (unscaled) and an ordinary least squares fit of the shift on them,
+  then the left out donor's prediction. The score is the Spearman between predicted and measured shifts over all left
+  out donors.
+- **Against shuffled donors:** the same with the shifts shuffled across donors, 1,000 times (seed 0); p is the share
+  of shuffles scoring at or above the observed.
+- **Baselines, the same way:** the donor's RNA depth (log median panel counts per cell), its cell type composition
+  (its shares of the six types) and its sequencing pool, each alone. Then the RNA beyond them: the shift's residual
+  after the three baselines, fitted within each training set, predicted from the components.
+
+**Reading map for check 2, written before it runs,** for each version of the pooled RNA; the within cell type version
+is primary and the one that speaks to cell state. Two versions roughly double the chance of a signal by chance: at 5%
+each, about 10% that at least one shows a signal when there is none.
+- **A signal beyond depth, composition and pool:** the RNA's prediction of the residual beats 95% of the shuffles.
+  Then pooled over a donor's cells, the RNA shows part of the donor's shift. That would qualify the 5 November
+  decision's sentence that donors vary in a way "the RNA can't show", which reads as being about each cell's RNA. It
+  could add an option to step 2: a donor level term predicted from a donor's or a slide's pooled RNA, since a Xenium
+  slide has pooled RNA too. A signal on CITE-seq is necessary but not sufficient for such a term on Xenium, which
+  differs in technology, gene detection and disease, with two donors. Step 2 stays paused for AMP either way.
+- **A signal only through the baselines:** the RNA beats the shuffles, but its prediction of the residual doesn't.
+  What the RNA carries is depth, composition or pool, which points to handling or composition, in line with the
+  record's reading that the protein's donor effect leans technical. A pool can't carry over to Xenium, and depth
+  doesn't directly either, since Xenium's depth isn't on CITE-seq's scale. Corrected after the results (the
+  user's): composition is mostly tissue makeup, which dissociation can affect, not the handling the record means;
+  only depth and pool are handling.
+- **No signal:** the RNA doesn't beat the shuffles. There is no evidence at 70 donors that pooled RNA predicts the
+  shift, in line with the record. A weak link isn't ruled out: with 70 donors only a Spearman of about 0.2 or more
+  stands out from the shuffles at one sided 5% (a rough size).
+
+**Composition, a follow up to check 2 (written 2026-11-16, after check 2's results, before it runs).** On the held
+out donors composition predicted the shift best of the baselines. A donor's shift averages over the cell types that
+reach 20 of its cells, so composition could predict it only through which types enter. To separate that from the
+tissue's cell type mix, each donor's shift is recomputed over a fixed set of types, the four common ones (endothelial,
+fibroblast, myeloid and T cell), each weighted equally: the mean over the four of each type's mean shift over its
+expressed pairs, on the held out donors with at least 20 cells of each. Composition (the shares of the six types) is
+then tested on it as in check 2: leave one donor out, least squares, 1,000 shuffles (seed 0). Beside it, composition
+against the original shift on the same donors, so that a change can't come from the change of donors.
+
+**Reading map for the composition follow up, written before it runs:**
+- **Composition no longer predicts the fixed set shift:** its prediction in check 2 came from which types enter each
+  donor's shift, not from the tissue.
+- **It still predicts it:** the tissue's cell type mix tracks the shift. A Xenium slide has a cell type mix too, so
+  this is a possible option for step 2, with the plan's caution: a signal on CITE-seq is necessary but not sufficient
+  for a term on Xenium, which differs in technology, gene detection and disease, with two donors.
+
+Both checks write to `work/phase1/debug_donor_cost_<run>/` and `work/phase1/debug_donor_rna_<run>/`, each with a
+`log.txt` whose first line says they were computed on the Mac from Alpine's outputs. Their scripts are written after
+this plan is agreed. A number from them goes into a README only as Mac debugging, in its own results folder, or after
+a rerun on Alpine.
+
+### Results of the two checks (2026-11-16, Mac debugging, read after the runs)
+
+**What ran.** Check 1a (`phase1/donor_accuracy_cost.py`) from Alpine's committed tables. Check 2
+(`phase1/donor_rna_shift.py`), its composition follow up (`phase1/donor_composition_check.py`) and, after the user
+decided it, 1b (`phase1/donor_accuracy_cost.py --part 1b`) from Alpine's held out predictions copied to the Mac and
+the reference's panel RNA. The outputs are in `work/phase1/debug_donor_cost_<run>/` and
+`work/phase1/debug_donor_rna_<run>/`, each `log.txt` opening with a line that says so. Checks that held:
+- The shift's code, run on Alpine's inner predictions, reproduces `donors_inner.csv` to within 1e−16, with the same
+  pairs.
+- D rebuilt from the per donor table matches the committed summary, and the model's scores are the same in both
+  comparison folders.
+- Every held out donor's cells in the reference are exactly its held out cells.
+
+Check 2's first run stopped on the 4 OA inner donors (corrected above) and its second on a stalled write to the synced
+work folder. The third ran in a local folder and was copied in, with both attempts' logs kept; its held out results
+equal the first attempt's.
+
+**Check 1a.**
+- **P minus D:** the model's is below totalVI's in 1 of the 6 types against both versions of totalVI (myeloid,
+  −0.012, against totalVI stopped on the same validation donors; T cell, −0.006, against phase 1's). By the reading
+  map: no sign of a cost beyond totalVI's, and no size.
+- **D against D:** against totalVI stopped on the same validation donors, the model leads within donors in 5 of the 6
+  types (B cell +0.026, fibroblast +0.020, myeloid +0.015, T cell +0.008, NK +0.006; endothelial −0.010), with a
+  median over the types of +0.011. Against phase 1's totalVI it leads in all six (+0.017 to +0.048), median +0.024.
+  By the reading map: the lead holds within donors at full depth. These are point values, without intervals.
+
+**Check 2**, the Spearman between left out predictions and measured shifts, with p from 1,000 shuffles:
+
+| Donors and model | Within cell types (primary) | All cells |
+|---|---|---|
+| Held out (70): pooled RNA | +0.170 (p 0.059) | +0.445 (p < 0.001) |
+| Held out (70): RNA beyond depth, composition and pool | −0.153 (p 0.846) | −0.137 (p 0.803) |
+| Inner (31): pooled RNA | −0.233 (p 0.602) | +0.096 (p 0.207) |
+| Inner (31): RNA beyond depth, composition and pool | −0.085 (p 0.598) | +0.048 (p 0.313) |
+
+The baselines alone, on the held out donors: composition +0.407 (p 0.001; +0.356 on the 69 donors of the within
+version), depth +0.259 (p 0.006; +0.244) and pool +0.249 (p 0.003; +0.219). On the inner donors: depth +0.456
+(p < 0.001), composition +0.083 (p 0.243), pool −0.077 (p 0.424).
+- **Within cell types (primary): no signal.** On the held out donors the pooled RNA's p is 0.059, just over 5%; on the
+  inner donors it is −0.233; nothing goes beyond the baselines in either set.
+- **All cells: a signal only through the baselines.** The pooled RNA predicts the shift (+0.445, p < 0.001), but
+  nothing of it goes beyond depth, composition and pool (−0.137). Composition carries most of it on the held out
+  donors; as corrected above, composition is mostly tissue makeup, not handling, and only depth and pool are
+  handling. Composition's signal shows on the 70 held out donors but not on the 31 inner donors, where depth carries
+  it.
+- So the 5 November decision's sentence needs no qualifying, and check 2 adds no option to step 2.
+
+**Composition follow up.** 59 of the 70 held out donors have at least 20 cells of each of the four types; on them the
+fixed set shift tracks the original (Spearman 0.984). Composition against the fixed set shift: +0.163 (p 0.098, under
+the shuffles' 95th percentile of +0.226). Against the original shift on the same donors: +0.218 (p 0.049, at the 95th
+percentile of +0.216). Composition no longer predicts the fixed set shift, but read after the results (the user's
+reading): the follow up changed both the shift and the donor set. On the same 59 donors composition predicts the
+original shift at +0.218 and the fixed set shift at +0.163, so which types enter explains little there. Much of its
+signal on all 70 (+0.407) came with the 11 donors missing one of the four types, where the mechanics of the shift and
+a real tissue difference can't be separated. The conclusion stays: no option for step 2, since among comparable donors
+the signal is weak.
+
+**1b**, the median over each type's expressed proteins of the rise, with the pooled Spearman on the halves (median
+over proteins) without and with each donor's offset: B cell +0.050 (0.605 to 0.687), endothelial +0.183 (0.364 to
+0.597), fibroblast +0.072 (0.492 to 0.552), myeloid +0.066 (0.535 to 0.668), NK +0.081 (0.491 to 0.624), T cell +0.096
+(0.544 to 0.676); overall, the median over the six types, +0.076. By the reading map (0.03 or more), knowing each
+donor's offset would be worth as much as the test's margin, two and a half times over; a fix is worth it if the
+offset can be predicted, and check 2 found no prediction from pooled RNA beyond depth, composition and pool. Read
+after the results: the rise counts offsets in the measured protein whatever their source, staining or handling
+included, and a donor wide offset doesn't change rankings within one donor (1a's D), as within one slide. The medians
+without and with the offsets (0.605 to 0.687 for B cells, for example) differ by more than the rise, which is the
+median of the per protein rises. And check 2 tested the donor's average shift, not 1b's offsets per protein.
+
+### totalVI's 1b (written 2026-11-16, after the model's 1b, before it runs)
+
+The same 1b on totalVI's held out predictions, for totalVI stopped on the same validation donors (`inner_e1000`) and
+for phase 1's totalVI, copied from Alpine to the Mac (Mac debugging). It uses the same ranks within each cell type and
+expressed protein, the same halves as the model's 1b (each cell's half matched by cell) and the same rise per protein,
+median per type and median over the six types. The halves are also redrawn with seeds 1 and 2 for all three methods,
+to show how much the rise moves with the split.
+
+**What counts as close, set now:** a method's overall rise (the median over the six types) within 0.02 of the
+model's, +0.076 at seed 0. That is about a quarter of the model's rise and about the model's lead over totalVI on
+held out donors (+0.021). Clearly smaller means lower by 0.02 or more, clearly larger higher by 0.02 or more; each
+type's rise is reported beside. If any method's overall rise moves by 0.02 or more across the three seeds, the
+comparison reads as unclear.
+
+**Reading map, written before it runs,** for each version of totalVI separately:
+- **Close to the model's:** the donor effect is a property of the measured protein that both methods face.
+- **Clearly smaller:** totalVI captures donor level differences our model misses.
+- **Clearly larger:** our model captures more of them than totalVI.
+
+**Results (2026-11-16, Mac debugging, read after the runs).** `phase1/donor_accuracy_cost.py --part 1b` with
+`--method totalvi`, on Alpine's held out predictions of both totalVI runs copied to the Mac; outputs beside the
+model's in `work/phase1/debug_donor_cost_<run>/`. The model's seed 0 rise reproduces exactly with the halves matched
+by cell.
+The overall rise (the median over the six types) at seeds 0, 1 and 2:
+- **The model:** +0.076, +0.075 and +0.073.
+- **totalVI stopped on the same validation donors:** +0.096, +0.095 and +0.095.
+- **Phase 1's totalVI:** +0.114, +0.115 and +0.115.
+
+No method moves by 0.02 or more across the seeds (the model by 0.003), so neither comparison reads as unclear. Each
+type's rise at seed 0:
+
+| Cell type | The model | totalVI, same validation donors | Phase 1's totalVI |
+|---|---|---|---|
+| B cell | +0.050 | +0.078 | +0.067 |
+| Endothelial | +0.183 | +0.201 | +0.214 |
+| Fibroblast | +0.072 | +0.084 | +0.098 |
+| Myeloid | +0.066 | +0.086 | +0.081 |
+| NK | +0.081 | +0.119 | +0.131 |
+| T cell | +0.096 | +0.105 | +0.139 |
+
+- **Phase 1's totalVI: clearly larger.** Its rise is 0.038 above the model's at seed 0 (0.040 and 0.041 seed by
+  seed), and larger in every type (by 0.015 to 0.050). By the reading map, our model captures more of the donor level
+  differences than phase 1's totalVI.
+- **totalVI stopped on the same validation donors: close by the rule as written, on its line.** Its rise is 0.019
+  above the model's seed 0 rise, within the 0.02 set as close by 0.001; seed by seed it is 0.020 and 0.022 above,
+  just past the line, and it is larger in all six types (by 0.009 to 0.038). By the reading map, close means the
+  donor effect is a property of the measured protein that both methods face.
+
+At seed 0 all three methods lose a lot to donor offsets (0.076 to 0.114), and the model loses the least at every seed,
+consistent with 1a.
