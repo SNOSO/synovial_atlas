@@ -1147,3 +1147,17 @@ On Alpine the scripts write into this folder of the code checkout
     early in all 10 (35616757 and 35616758), at 383, 345, 350, 460 and 228 of 1,000 epochs in folds 0 to 4 on
     100153F1S and 317, 342, 372, 385 and 228 on PSRGEN_051_023PA4, each log ending its query with scvi-tools' early
     stopping message.
+- 2026-11-23, the pass lines of goals 2 and 4, written into the main README's pass criteria after stage A's results
+  and committed with this entry. Seen before they were written: the model against own gene RNA on the 67
+  combinations (talk slide 4, `figures/talk/slide4_accuracy` and `slide4_accuracy_detail`, made for the 2026-11-05
+  group meeting and computed on the Mac from Alpine's held out predictions: the model ahead in 62 of the 67, and the
+  medians over the six types 0.53 against 0.31), each cell type's within cell type Spearman (stage A's accuracy
+  result) and the comparison with totalVI (goal 1). Not read before the commit, in `compare_<run>/` and
+  `compare_inner_<run>/`: the model against the state means and the neighbor mean, against the type mean across all
+  cells, and its within state Spearman; neither folder's `summary.md` was opened. To write the lines, those folders'
+  files were opened for column and method names only, to count what the lines use (83 expressed combinations, 67 of
+  them with own gene RNA, and 76 states with at least 50 held out cells), and for a check that printed no score: the
+  two folders hold the same values for the model, own gene RNA, the type mean and the state mean, and different ones
+  for `state_mean_pred`, the neighbor mean and totalVI, which come from each totalVI run's latent. Goal 4's two
+  parts and the neighbor mean's interval need donor bootstraps the committed scores don't have; they will run on
+  Alpine from a script and a code pack made after this record.
