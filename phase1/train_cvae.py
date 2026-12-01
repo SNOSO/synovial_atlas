@@ -39,6 +39,22 @@ follows the loaded model. --center-gamma (with --sample-term; recorded on 2026-1
 log gamma_s = g_s - the mean of g over the training samples, the prior N(0, tau^2) on the centered values, so x
 carries the level and tau the samples' spread; everything else as --sample-term.
 
+--simulate (stage B's round 1, notes/stage_b_simulator.md, from 2026-11-24): trains on degraded RNA. It takes the two
+slides' stage B profiles (phase1/xenium_profile.py --stage-b) and keeps only the training and inner validation cells, no
+held out cell, so it needs --skip-held-out. Each slide's efficiency within matched types takes its AMP side from the
+fold's training cells. The inner validation cells' RNA is one draw of the simulator, fixed for the run (seed + 1000 x
+fold + 1), and stopping is scored on it. Every epoch then gives every training cell a fresh draw (one stream, seed +
+1000 x fold + 2; synatlas/thin.py StageBDraw, each draw made on a worker thread while the epoch before trains, the
+scales solved on --sim-threads threads). The jitter's SD is --sim-sigma, 0.22 as the note settles. Only the RNA
+changes: the depth factors, backgrounds and protein counts are stage A's. history.csv adds each epoch's draw time, its
+wait and the median kept total per slide. gap.json adds a simulate block: the profiles with their SHA256, the seeds, the
+efficiency's spread, the stopping draw's and the first training draw's reports, and the batch check after the draws.
+After training, the share of negative own gene slopes on the inner validation donors is taken at full depth, as stage
+A's, with the share on the stopping draw beside it. --skip-held-out: no held out prediction, clean or thinned, and no
+own_slopes.csv. The fold folder holds model.pt, history.csv, gap.json and, with the per sample term, sample_scale.csv
+and ell_exponent.csv, and a finished fold is one with gap.json. Without these options every output is as before, bit
+for bit.
+
 --background fixed (the default since 2026-10-22, option (a)): the depth factors and the background per pool
 and protein come from the fold's training cells (phase1/prepare_cvae_folds.py, <work>/cvae_folds_<scheme>/),
 and the background is held fixed. --background learned: the design before, one depth factor and starting
@@ -150,6 +166,119 @@ def prediction_adata(a, idx, proteins, p, ell):
     return out
 
 
+def sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+class StageB:
+    """Stage B's round 1 in training (--simulate; notes/stage_b_simulator.md). data holds the training cells' rows
+    (tr_rows, first) and the inner validation cells' (va_rows), no held out cell. The inner validation rows hold the
+    stopping draw from construction on; before_epoch puts a fresh draw in the training rows; finish puts the full depth
+    RNA back in both."""
+
+    def __init__(self, args, X, A, ell, pool, sample_index, tr_idx, va_idx, cell_type, genes, dev):
+        from synatlas import thin
+        self.args = args
+        self.profiles = [thin.load_stage_b_profile(p) for p in args.simulate]
+        for p in self.profiles:
+            assert p["genes"] == list(genes), f"stage B profile {p['name']}: not the reference's genes in its order"
+        sub = np.concatenate([tr_idx, va_idx])
+        self.X = X[sub]                                    # full depth counts; data copies them before any draw
+        self.X.sum_duplicates()
+        n_tr = len(tr_idx)
+        self.split = int(self.X.indptr[n_tr])               # the training rows' entries come first
+        self.tr_rows, self.va_rows = np.arange(n_tr), n_tr + np.arange(len(va_idx))
+        self.data = cvae.Data(self.X, A[sub], ell[sub], pool[sub], dev, on_device=args.data_path == "device",
+                              sample=None if sample_index is None else sample_index[sub])
+        X_tr, X_va = self.X[:n_tr], self.X[n_tr:]
+        self.eff = np.vstack([thin.stage_b_efficiency(p, X_tr, cell_type[tr_idx]) for p in self.profiles])
+        seeds = {"stopping": args.seed + 1000 * args.fold + 1, "training": args.seed + 1000 * args.fold + 2}
+        stop = thin.StageBDraw(X_va, cell_type[va_idx], self.profiles, self.eff, args.sim_sigma,
+                               threads=args.sim_threads)
+        kept, self.stop_report = stop.draw(np.random.default_rng(seeds["stopping"]))
+        stop.close()
+        self.data.set_counts(slice(self.split, None), kept)
+        self.checks = [self.data.differences(self.data.check_batches)]
+        self.draws = thin.EpochDraws(thin.StageBDraw(X_tr, cell_type[tr_idx], self.profiles, self.eff, args.sim_sigma,
+                                                     threads=args.sim_threads), seeds["training"])
+        self.reports = []
+        self.info = {"profiles": [{"path": path, "name": p["name"], "sha256": sha256(path), "u": p["u"]}
+                                  for path, p in zip(args.simulate, self.profiles)],
+                     "sigma": args.sim_sigma, "seeds": seeds,
+                     "efficiency_p5_p95": {p["name"]: [float(np.percentile(e, 5)), float(np.percentile(e, 95))]
+                                           for p, e in zip(self.profiles, self.eff)},
+                     "stopping_draw": self.stop_report}
+        for p, e in zip(self.profiles, self.eff):
+            log(f"stage B profile {p['name']}: u {p['u']:.4f}; efficiency within matched types (AMP side from the "
+                f"fold's training cells) {np.percentile(e, 5):.2f} to {np.percentile(e, 95):.2f} of the median gene's "
+                "(5th to 95th percentile)")
+        log("stopping draw of the inner validation cells (fixed for the run): median kept total "
+            + "; ".join(f"{s} {r['median_kept_all']:.0f} ({r['share_of_cells']:.1%} of cells)"
+                        for s, r in self.stop_report["slides"].items())
+            + f"; {self.stop_report['seconds']:.0f}s; batch check after it: {self.checks[0]} values differ")
+
+    def before_epoch(self, epoch):
+        kept, rep = self.draws.get(epoch)
+        self.data.set_counts(slice(0, self.split), kept)
+        if epoch == 0:
+            self.checks.append(self.data.differences(self.data.check_batches))
+        self.reports.append(rep)
+        return {"draw_seconds": rep["seconds"], "draw_wait_seconds": rep["wait_seconds"],
+                **{f"draw_median_kept_{s}": r["median_kept_all"] for s, r in rep["slides"].items()}}
+
+    def finish(self, model, pairs):
+        """Stops the draws; returns the share of negative own gene slopes on the stopping draw, then puts the full
+        depth RNA back."""
+        self.draws.close()
+        share = cvae.own_slope_share(model, self.data, self.va_rows, pairs, seed=[self.args.seed, self.args.fold])
+        self.data.set_counts(slice(0, None), self.X.data)
+        sec = [r["seconds"] for r in self.reports]
+        wait = [r["wait_seconds"] for r in self.reports]
+        self.info.update({"training_draws": len(self.reports),
+                          "first_training_draw": self.reports[0] if self.reports else None,
+                          "median_draw_seconds": float(np.median(sec)) if sec else None,
+                          "median_wait_seconds": float(np.median(wait)) if wait else None,
+                          "batch_check_differences_after_draws": self.checks})
+        return share
+
+
+def write_without_held_out(args, run, out_dir, model, data, pairs, hist, donors, tr_idx, va_idx, te_idx, train_seconds,
+                           dev, stage_b, fit_va):
+    """--skip-held-out: gap.json without any held out number. The share of negative own gene slopes on the inner
+    validation donors is taken as with held out predictions, at full depth, with the stopping draw's beside it under
+    --simulate."""
+    import torch
+    model.eval()
+    share_stop = stage_b.finish(model, pairs) if stage_b is not None else None
+    inner_share = cvae.own_slope_share(model, data, fit_va, pairs, seed=[args.seed, args.fold])
+    h = pd.DataFrame(hist)
+    gap = {"fold": args.fold, "run": run, "held_out": "skipped (--skip-held-out)", "held_out_cells": int(len(te_idx)),
+           "n_iw": args.n_iw, "train_cells": int(len(tr_idx)), "inner_val_cells": int(len(va_idx)),
+           "train_donors": len(donors["train"]), "inner_val_donors": len(donors["val"]),
+           "test_donors": len(donors["test"]), "epochs": len(hist),
+           "best_epoch": (int(h.loc[h.epoch >= args.warmup - 1, f"val_{args.stop_on}"].idxmax()) if len(h) else None),
+           "stop_on": args.stop_on, "train_seconds": round(train_seconds, 1),
+           "inner_share_negative_own_slope": inner_share,
+           **({"inner_share_negative_own_slope_stopping_draw": share_stop} if stage_b is not None else {}),
+           "device": str(dev), "background": args.background, "data_path": "device" if data.on_device else "host",
+           "data_check_differences": data.check_differences,
+           **({"sample_term": True, "training_samples": model.n_samples, "tau": float(model.tau())} if model.n_samples else {}),
+           **({"center_gamma": True} if model.center_gamma else {}),
+           **({"simulate": stage_b.info} if stage_b is not None else {}),
+           "versions": {"torch": str(torch.__version__), "device": str(dev)}}
+    with open(os.path.join(out_dir, "gap.json"), "w") as f:
+        json.dump(gap, f, indent=1)
+    log(f"held out: skipped (--skip-held-out); inner validation negative own gene slopes {inner_share:.3f} at full "
+        f"depth" + (f", {share_stop:.3f} on the stopping draw" if share_stop is not None else "")
+        + f"; epoch kept {gap['best_epoch']}")
+    log(f"wrote {out_dir}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", required=True)
@@ -196,6 +325,14 @@ def main():
     ap.add_argument("--inner-split", default="", help="default: <work>/splits_<scheme>_inner.csv")
     ap.add_argument("--model-from", default="", help="load work/<scheme>_<this>/fold<k>/model.pt, no training")
     ap.add_argument("--thin-profile", default="", help="Xenium profile .npz: thin the held out RNA first")
+    ap.add_argument("--simulate", nargs="+", default=[], metavar="PROFILE",
+                    help="stage B's round 1: train on RNA degraded to these slides' stage B profiles "
+                         "(xenium_profile.py --stage-b), a fresh draw every epoch; needs --skip-held-out")
+    ap.add_argument("--sim-sigma", type=float, default=None,
+                    help="the simulator's jitter SD on the log scale (default 0.22, notes/stage_b_simulator.md)")
+    ap.add_argument("--sim-threads", type=int, default=4, help="threads for the simulator's scales (the same bits)")
+    ap.add_argument("--skip-held-out", action="store_true",
+                    help="predict no held out cell: model.pt, history.csv and gap.json only (stage B's round 1)")
     ap.add_argument("--subsample-train", type=float, default=1.0, help="debugging: keep this share of training cells")
     ap.add_argument("--max-test-cells", type=int, default=0, help="debugging: predict at most this many held out cells")
     ap.add_argument("--overwrite", action="store_true", help="replace a finished run in the same folder")
@@ -203,6 +340,19 @@ def main():
     args.inner_split, args.thin_profile = io.in_work(args.inner_split, args.work), io.in_work(args.thin_profile, args.work)
     if args.center_gamma and not args.sample_term:
         raise SystemExit("--center-gamma centers the per sample term's log gamma: give it with --sample-term")
+    if args.simulate:
+        from synatlas.thin import STAGE_B_SIGMA
+        args.simulate = [io.in_work(p, args.work) for p in args.simulate]
+        args.sim_sigma = STAGE_B_SIGMA if args.sim_sigma is None else args.sim_sigma
+        if args.model_from or args.thin_profile:
+            raise SystemExit("--simulate trains on degraded RNA: give it without --model-from and --thin-profile")
+        if not args.skip_held_out:
+            raise SystemExit("--simulate (stage B's round 1) predicts no held out cell (notes/stage_b_simulator.md): "
+                             "give --skip-held-out")
+    elif args.sim_sigma is not None:
+        raise SystemExit("--sim-sigma sets the simulator's jitter: give it with --simulate")
+    if args.skip_held_out and args.thin_profile:
+        raise SystemExit("--thin-profile predicts the held out cells: it cannot skip them")
 
     import anndata as ad
     import torch
@@ -210,7 +360,8 @@ def main():
     dev = pick_device(args.device)
     run = f"{args.scheme}_{args.run_name}"
     out_dir = os.path.join(args.work, run, f"fold{args.fold}")
-    if os.path.exists(os.path.join(out_dir, "predictions.h5ad")) and not args.overwrite:
+    finished = ["predictions.h5ad"] + (["gap.json"] if args.skip_held_out else [])
+    if any(os.path.exists(os.path.join(out_dir, f)) for f in finished) and not args.overwrite:
         raise SystemExit(f"{out_dir} already holds a finished run; give another --run-name, or --overwrite to replace it")
     os.makedirs(out_dir, exist_ok=True)
     log(f"torch {torch.__version__}, device {dev}; writing {out_dir}")
@@ -255,8 +406,14 @@ def main():
         data = cvae.Data(Xt, A[te_idx], ell[te_idx], pool[te_idx], dev, on_device=args.data_path == "device")
         log(f"thinned held out RNA to {prof['name']}: median counts {thin_report['median_counts_before']:.0f} -> "
             f"{thin_report['median_counts_after']:.0f} (target {thin_report['target_median_counts']:.0f})")
+    elif args.simulate:
+        stage_b = StageB(args, X, A, ell, pool, sample_index, tr_idx, va_idx,
+                         a.obs["cell_type"].astype(str).to_numpy(), genes, dev)
+        data, X = stage_b.data, None                       # stage B keeps its own copy of the rows it needs
     else:
         data = cvae.Data(X, A, ell, pool, dev, on_device=args.data_path == "device", sample=sample_index)
+    # the training and inner validation cells' rows in data: stage B's data holds only these, training rows first
+    fit_tr, fit_va = (stage_b.tr_rows, stage_b.va_rows) if args.simulate else (tr_idx, va_idx)
     log(f"batches: {data.path()}")
     rows = np.arange(len(te_idx)) if args.thin_profile else te_idx      # held out cells' rows in data
     pairs = own_pairs(proteins, genes, dict(a.uns["encoding_gene"]))
@@ -281,11 +438,11 @@ def main():
         if train_samples:
             log(f"per sample term: {len(train_samples)} training samples, tau from {args.tau_init}"
                 + ("; log gamma centered on the training samples" if args.center_gamma else ""))
-        state, hist = cvae.fit(model, data, tr_idx, va_idx, lr=args.lr, batch_size=args.batch_size,
+        state, hist = cvae.fit(model, data, fit_tr, fit_va, lr=args.lr, batch_size=args.batch_size,
                                max_epochs=args.max_epochs, warmup=args.warmup, patience=args.patience,
                                s_stop=args.s_stop, n_iw=args.n_iw, stop_on=args.stop_on, hybrid=args.hybrid,
                                lambda_own=args.lambda_own, own_pairs=pairs, own_k=args.own_k, seed=args.seed,
-                               log=log)
+                               log=log, before_epoch=stage_b.before_epoch if args.simulate else None)
         model.load_state_dict(state)
         # pools never seen in training keep the median background of the seen ones
         seen = np.unique(pool[tr_idx])
@@ -319,6 +476,10 @@ def main():
                 f"{float(model.ell_exponent.median()):.3f}, range {float(model.ell_exponent.min()):.3f} to "
                 f"{float(model.ell_exponent.max()):.3f}")
     train_seconds = time.time() - t0
+    if args.skip_held_out:
+        write_without_held_out(args, run, out_dir, model, data, pairs, hist, donors, tr_idx, va_idx, te_idx,
+                               train_seconds, dev, stage_b if args.simulate else None, fit_va)
+        return
 
     t1 = time.time()
     p = cvae.predict(model, data, rows, S=args.s_pred, seed=args.seed, n_iw=args.n_iw)

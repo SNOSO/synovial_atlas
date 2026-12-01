@@ -309,9 +309,11 @@ class Data:
     at construction the device path is compared with the host path on `check` batches of random rows, and if any
     value differs the device copy is dropped for the host path (check_differences counts the differing values).
     sample: each cell's index into the model's training samples (the per sample term), -1 for a cell whose sample
-    the model does not train on; samples(idx) gives the rows idx's."""
+    the model does not train on; samples(idx) gives the rows idx's. set_counts replaces stored counts in both places
+    (stage B's simulator, from 2026-11-24); without it nothing changes."""
 
     def __init__(self, X, A, ell, pool, device, on_device=True, check=3, sample=None):
+        self._own_counts = False
         self.X, self.A = X.tocsr(), np.asarray(A, dtype=np.float32)
         self.pool, self.device, self._dev = np.asarray(pool, dtype=np.int64), device, None
         self.sample = np.full(self.X.shape[0], -1, dtype=np.int64) if sample is None else np.asarray(sample, dtype=np.int64)
@@ -377,6 +379,34 @@ class Data:
     def samples(self, idx):
         return torch.from_numpy(self.sample[np.asarray(idx, dtype=np.int64)]).to(self.device)
 
+    def entries(self, idx):
+        """The stored entries of the rows idx, in idx's order and each row's stored order (as X[idx] lists them): their
+        positions in the matrix's values, for set_counts."""
+        idx = np.asarray(idx, dtype=np.int64)
+        ip = self.X.indptr.astype(np.int64)
+        start, n = ip[idx], ip[idx + 1] - ip[idx]
+        return np.arange(int(n.sum()), dtype=np.int64) + np.repeat(start - (np.cumsum(n) - n), n)
+
+    def set_counts(self, pos, counts):
+        """Replace the counts of the stored entries pos (a slice or positions, as entries gives them) with counts, on
+        the host and in the device copy, whose values take log1p in numpy float32 as at construction, so the two paths
+        keep the same bits. The matrix's pattern stays: a count set to 0 stays a stored 0, which every batch reads as 0.
+        The first call copies the values, so the matrix given at construction is never changed. Stage B's simulator
+        degrades the training cells' RNA this way (2026-11-24)."""
+        assert self.X.has_canonical_format, "set_counts needs the canonical matrix the device copy was made from"
+        counts = np.asarray(counts, dtype=np.float32)
+        if not self._own_counts:
+            import scipy.sparse as sp
+            self.X = sp.csr_matrix((self.X.data.copy(), self.X.indices, self.X.indptr), shape=self.X.shape)
+            self._own_counts = True
+        self.X.data[pos] = counts
+        if self._dev is not None:
+            values = torch.from_numpy(np.log1p(counts)).to(self.device)
+            if isinstance(pos, slice):
+                self._dev["values"][pos] = values
+            else:
+                self._dev["values"][torch.from_numpy(np.asarray(pos, dtype=np.int64)).to(self.device)] = values
+
     def differences(self, n=3, sizes=(512, 1024, 2048), seed=20261026):
         """Values that differ, bit for bit, between get() and the host path on n batches of random rows, of the
         sizes in turn that training, validation and prediction use (a generator of its own, so no draw of
@@ -401,15 +431,18 @@ class Data:
 
 def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=200, warmup=20,
         patience=15, s_stop=32, n_iw=32, stop_on="iw_ll", hybrid=None, lambda_own=0.0, own_pairs=(),
-        own_k=8, seed=0, log=print):
+        own_k=8, seed=0, log=print, before_epoch=None):
     """Train on train_idx, stopping on the inner validation cells' importance weighted log likelihood
     (stop_on="iw_ll", n_iw helper draws) or prior predictive log likelihood ("pred_ll", s_stop prior
     draws), both on draws fixed for the whole run. With the per sample term, every training cell takes its
     sample's gamma (data.sample), the prior on log gamma enters the loss once per sample (divided by the training
     cells, as the batch mean divides the cells' terms), and the inner validation cells, whose samples are new,
     integrate gamma inside each draw (CVAE.evaluate); each epoch's tau goes in the history, with center_gamma beside the
-    raw g's mean and SD (g_mean, g_sd), so tau's approach to their spread can be read. Returns the best model's state
-    and the history."""
+    raw g's mean and SD (g_mean, g_sd), so tau's approach to their spread can be read. before_epoch (stage B's
+    simulator, from 2026-11-24): a function of the epoch called at the start of each epoch, before its batches, which
+    may change data's training rows (Data.set_counts) and returns a dict of fields for that epoch's history row, or
+    None; it draws nothing from this function's generators, and without it (None) nothing changes. Returns the best
+    model's state and the history."""
     dev = data.device
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -424,6 +457,7 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
     best, best_state, wait, hist = -np.inf, None, 0, []
     for epoch in range(max_epochs):
         t0 = time.time()
+        extra = (before_epoch(epoch) or {}) if before_epoch is not None else {}
         beta = min(1.0, epoch / warmup) if warmup > 0 else 1.0
         model.train()
         tot = {"loss": 0.0, "rec": 0.0, "kl": 0.0, "own": 0.0, "n": 0}
@@ -466,6 +500,7 @@ def fit(model, data, train_idx, val_idx, *, lr=1e-3, batch_size=512, max_epochs=
             if model.center_gamma:                    # the raw g: its mean is free, its SD is the centered values'
                 row["g_mean"] = float(model.log_gamma.mean())
                 row["g_sd"] = float(model.log_gamma.std(unbiased=False))
+        row.update(extra)
         hist.append(row)
         log(f"epoch {epoch:3d} beta {beta:.2f} train loss {row['train_loss']:.2f} kl {row['train_kl']:.2f}"
             f" | inner val iw {row.get('val_iw_ll', float('nan')):.2f} prior draws {row['val_pred_ll']:.2f}"

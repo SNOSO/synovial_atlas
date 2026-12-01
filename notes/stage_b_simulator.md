@@ -2,7 +2,7 @@
 
 **Status: agreed by the user before any code, in two steps. The user took the first draft's decisions on 2026-11-23.
 This revision was committed that day before the user had seen it; the user reviewed it and agreed decision 7 on
-2026-11-24. Nothing is built or run.**
+2026-11-24. Round 1's code was built on 2026-11-24 (Mac debugging only, see "Built"); nothing has run on Alpine.**
 
 It follows the architecture document's simulator (its steps 1 to 4) in two rounds, as the user set them that day:
 - **Round 1** is the complete thinning. It is a development run, scored on the inner validation donors against stage
@@ -261,3 +261,29 @@ Nothing goes to Alpine before the user has reviewed the committed version.
   - the stage B profile job, on CPU;
   - five folds of round 1's training, on the 80 GB card;
   - the inner scoring job, on the 80 GB card.
+
+### Built on 2026-11-24 (Mac debugging only; nothing has run on Alpine)
+
+The code above, plus `slurm/stage_b_profile.sbatch` and `slurm/compare_inner_models.sbatch`. Choices this note left
+open:
+- **The stopping draw** ranks each inner validation cell among the fold's inner validation cells of its type, as
+  `thin_to_profile` ranks the cells it thins. The training draw ranks among the fold's training cells. The user agreed
+  on 2026-11-30.
+- **Under `--simulate` only the training and inner validation cells are loaded**, training rows first, and
+  `--simulate` needs `--skip-held-out`.
+- **Each epoch's draw is made on a worker thread while the epoch before trains**, with the scales solved on four
+  threads. The draws are the same whatever the threads or the timing.
+- **The share of negative own gene slopes** on the inner validation donors is taken at full depth, as stage A's, with
+  the share on the stopping draw beside it.
+
+Mac debugging, fold 0 (`work/phase1/debug_stage_b_round1/`; run on 2026-11-24, and rerun on 2026-11-30 with the same
+code, inputs and seeds after the Mac's /tmp cleanup deleted the first run's files; the numbers are the rerun's):
+- The stage B profiles give this note's table of matched types, u (0.0610 and 0.1087) and the left out shares. The
+  efficiency within types, the gene counts and σ's rule (0.300, 0.224 and 0.183) are `phase1/stage_b_jitter.py`'s to
+  the bit.
+- With the new options off, the code computes what 1eedc1b's does, to the bit: on a toy fit, on a short fit on fold
+  0's inputs, and on stage A's fold 0 model predicting 4,000 inner validation cells.
+- One draw for fold 0's 234,083 training cells takes 21.9 s on four threads (51.5 s on one, the same bits). Its median
+  kept totals per slide and type are within 3 transcripts of the profiles' medians.
+- A 3 epoch run on all of fold 0's training cells: epochs of 66, 46 and 47 s; only epoch 0 waited for its draw
+  (21.4 s); peak memory 6.2 GB. `phase1/compare_inner_models.py` ran end to end on it.
