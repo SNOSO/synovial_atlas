@@ -1161,3 +1161,74 @@ On Alpine the scripts write into this folder of the code checkout
   for `state_mean_pred`, the neighbor mean and totalVI, which come from each totalVI run's latent. Goal 4's two
   parts and the neighbor mean's interval need donor bootstraps the committed scores don't have; they will run on
   Alpine from a script and a code pack made after this record.
+- 2026-11-24, the plan to check the proposed robustness check's limit of −0.04 against chance, written on
+  2026-11-24 before the check ran: first into `notes/robustness_check_proposal.md` (uncommitted), then moved here the
+  same day at the user's request, while the check was running and before its result was read. The plan is as it
+  was written there; only the checks, from the script's docstring (also written before the run), are added. Mac
+  debugging, `phase1/guard_noise.py`, from Alpine's saved predictions. The main test's −0.03 margin was set from
+  the test's chance noise (`phase1/margin_noise.py`); this does the same bin by bin, for the limit on each bin's
+  difference.
+  - **Data:** the stress test's thinned predictions on the held out donors (stage A's model, `<run>_thin_<slide>`,
+    and totalVI on the same thinned RNA, `inner_e1000_thin_<slide>` and phase 1's `thin_<slide>`), each slide
+    separately, each cell's depth after thinning rebuilt as `phase1/stress_depth_bins.py` rebuilds it.
+  - **Chance:** 1,000 resamplings of the 70 held out donors (seed 0), the same donors for every bin, slide and
+    baseline in a resampling. In each, every bin's statistic is recomputed as the stress test computes it; a bin's
+    resampled values, centered at their mean, are what a model tied with totalVI would show there
+    (`metrics.tied_pass_rate`'s reading).
+  - **Bins:** each slide's four depth bins, and eight with the four mixing bins added. Stage A's RNA has no mixing,
+    so the mixing bins are imitated: each cell goes at random into one of four bins of equal size, and, as a
+    bracket, into four bins of the sizes of that slide's depth bins (the smallest then 5% of the cells on 100153F1S
+    and 14% on PSRGEN_051_023PA4). A bin counts with at least 2,000 cells from at least 10 donors.
+  - **Reported,** for one slide's four bins, its eight (either imitation) and both slides together (eight and
+    sixteen bins): the share of resamplings in which a tied model falls below −0.04 in at least one counted bin, and
+    the limit closest to 0 that a tied model clears in every bin 80% of the time, rounded away from zero to the next
+    0.005 (`margin_noise.py`'s power and rounding). The main test asks its interval's lower end to clear the margin
+    (`metrics.margin_for_power`); the limit asks only the bin's difference, so its 80% limit is the 20th percentile
+    of a tied model's lowest bin. Against both versions of totalVI; the noisier one (the lower 80% limit) decides,
+    as `margin_noise.py`'s rule takes the noisier pair.
+  - **Checks:** each depth bin's difference must reproduce `depth_bins_<run>/depth_bins.csv`, and so must the 90%
+    intervals of the depth bins holding all 70 donors (the same resamplings); otherwise the script stops.
+  - **Reading, written before the run:**
+    - a tied model clearing −0.04 in every bin at least 80% of the time: the limit asks no more than the margin's
+      standard, and −0.04 stands;
+    - less often: −0.04 would fail a model as good as totalVI more often than that standard allows; the 80% limit is
+      what the same standard gives, and the choice between it, fewer bins and another rule is the project lead's;
+    - the limit applies on both slides, so the both slides numbers say how often a tied model fails somewhere in the
+      whole check, and one slide's say it for that slide alone;
+    - the eight bin numbers rest on imitated mixing bins, and are to be redone once stage B's round 2 sets the real
+      mixing.
+  - **Limits:** stage A's model is behind totalVI on thinned RNA. Only the spread of its differences is used, not
+    their level, but a model as good as totalVI could have a somewhat different spread. Not a reported number.
+- 2026-12-01, the result of that check (the plan above), written after its rerun. The result was first read on
+  2026-11-24, when the note to the project lead got its one sentence. That run's files were lost to the Mac's /tmp
+  cleanup; the check was rerun on 2026-11-30 with the same code, inputs and seeds, and all 18 families came out as the
+  first run's log printed them. Mac debugging, not a reported number, as the plan says; the files are in
+  `work/phase1/debug_guard_noise_cvae_fixbg_combc_d24_w256_own0.1/` (`families.csv`, `bins.csv`, `draws.npz`,
+  `log.txt`).
+  - **Checks:** passed. The depth bins' differences, and the 90% intervals of the 14 depth bins holding all 70
+    donors, reproduce `depth_bins.csv` (largest difference 1.4e−17).
+  - **How often a tied model falls below −0.04 in at least one tested bin**, against phase 1's totalVI and
+    `inner_e1000`:
+    - one slide's four depth bins: 6.2% and 5.0% on 100153F1S, 6.4% and 4.1% on PSRGEN_051_023PA4;
+    - one slide's eight bins, with the equal mixing bins (with the bracket in brackets): 6.3% and 5.0% (6.5% and 5.3%)
+      on 100153F1S, 6.9% and 5.1% (7.1% and 4.9%) on PSRGEN_051_023PA4;
+    - both slides together: 12.0% and 8.6% over the eight depth bins, 12.6% and 9.6% over all sixteen (12.8% and
+      9.6%).
+  - **The 80% limits,** exact and rounded away from zero to 0.005, against phase 1's totalVI and `inner_e1000`:
+    - one slide's four depth bins: −0.0295 (−0.030) and −0.0272 (−0.030) on 100153F1S, −0.0296 (−0.030) and −0.0288
+      (−0.030) on PSRGEN_051_023PA4;
+    - one slide's eight bins: −0.0298 (−0.030) and −0.0276 (−0.030) on 100153F1S, with the bracket −0.0302 (−0.035)
+      and −0.0280 (−0.030); −0.0310 (−0.035) and −0.0305 (−0.035) on PSRGEN_051_023PA4, with the bracket −0.0310
+      (−0.035) and −0.0307 (−0.035);
+    - both slides together: −0.0354 (−0.040) and −0.0331 (−0.035) over the eight depth bins; −0.0359 (−0.040) and
+      −0.0339 (−0.035) over all sixteen, with the bracket −0.0361 (−0.040) and −0.0342 (−0.035).
+
+    Phase 1's totalVI is the noisier baseline in every family, so it decides.
+  - **Reading, the plan's first:** in every family a tied model clears −0.04 in every bin at least 80% of the time (at
+    least 87%, the lowest being both slides' sixteen bins with the bracket, against phase 1's totalVI (87.2%)), so the
+    limit asks no more than the margin's standard and −0.04 stands. Over both slides the rule's own limit rounds to
+    −0.040, and one slide's to −0.030 or −0.035.
+  - **On the mixing bins,** the plan's caveat: the imitated mixing bins vary less from resampling to resampling than
+    the depth bins (SD 0.010 to 0.018, against 0.014 to 0.025, the under 100 bins the most), since a random bin holds
+    cells of every depth. Real mixing bins that gather shallow cells could vary more; the eight and sixteen bin
+    numbers are to be redone once stage B's round 2 sets the real mixing.

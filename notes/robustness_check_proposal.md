@@ -51,6 +51,11 @@ against both, as our stage A accuracy test was. Stage A is at −0.041 and −0.
 validation donors, and −0.032 and −0.099 against the original totalVI, so stage B has to close that gap. The
 robustness check only adds guards for each bin beside it.
 
+**The −0.04 and chance.** Checked on my laptop the way our main test's margin was set, a model exactly as good as
+totalVI would fall below −0.04 in at least one bin about one time in eight across both slides (12%, 13% with four
+imitated mixing bins added, which I'll redo once the real mixing is built), less often than the one time in five
+that standard allows, so −0.04 is not too strict.
+
 **What I need from you.**
 
 - Approve these numbers or tell me what to change: the bins and the rule of 2,000 cells from 10 donors, the −0.04

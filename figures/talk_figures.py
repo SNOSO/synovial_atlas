@@ -55,8 +55,11 @@ results2_thinned         full depth against thinned RNA: each model's median ove
 results3_depth_bins      the depth bins, one panel per slide: each model's median over the cell types by RNA counts
                          per cell after thinning, each bin's share of cells and the test's difference under the axis,
                          and the bins under 500 highlighted
-results3b_depth_test     the same bins: the test's difference against inner_e1000 with its 90% donor interval, against
-                         0 and the proposed robustness check's guard of -0.04 on each bin's point, the points under it highlighted
+results3b_depth_test     the same bins, both slides on one axis (redrawn on 2026-11-24 after the user's mock): the test's
+                         difference against inner_e1000 with its 90% donor interval, against 0 and the proposed guard of
+                         -0.04 (a dashed line, a band below it, its label), the share of cells under 500 per slide, and the
+                         medians after thinning from the thinned runs' logs; for the approval note
+results3b_depth_gap      the same figure without the guard, for the update to the project lead
     The depth bins are computed on the Mac from Alpine's predictions (depth_bins_<run>/depth_bins.csv).
 
 results1_heldout and results2_thinned are written twice: <name>_notes with the notes under the figure, and
@@ -1255,50 +1258,65 @@ def fig_results_depth(out):
     return facts
 
 
-def fig_results_depth_test(out):
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5.8), sharey=True, gridspec_kw={"wspace": 0.1})
-    facts = {}
+def fig_results_depth_test(out, limit=True, name="results3b_depth_test"):
+    """Figure 3b, redrawn on 2026-11-24 after the user's mock (depth_gap_mock.png): one axis, the two slides side by side
+    in each depth bin, the test's difference against inner_e1000 with its 90% donor interval, every number from
+    depth_bins.csv; the medians after thinning from the thinned runs' logs, as figure 2's. With limit (the version for
+    the approval note, notes/robustness_check_proposal.md), also the proposed guard of −0.04 on each bin's difference:
+    a dashed line, a light band below it and its label. Without it (results3b_depth_gap, for the update to the project
+    lead), only the line at 0."""
+    blue, orange = ("#2b6fd1", "#b5cdf3"), ("#e0622f", "#f6c6b2")      # each slide: its point and its interval
+    fig, ax = plt.subplots(figsize=(12, 6.6))
     x = np.arange(len(DEPTH_BINS))
-    guard = -0.04                                                   # goal 5's proposed guard per bin (main README)
-    for ax, slide in zip(axes, SLIDES):
-        d = depth_bin_rows(slide)
-        ax.axhline(0, color="#c9ced6", lw=1.2, zorder=1)
+    med = thinned_medians()
+    after = {sl: sorted({a for _, a in med[sl]}) for sl in SLIDES}
+    rng = lambda v: f"{v[0]:,}" if len(v) == 1 else f"{v[0]:,} to {v[-1]:,}"
+    facts, shares = {}, {}
+    ax.axhline(0, color="#4d545c", lw=1.6, zorder=2)
+    ax.text(-0.42, 0.004, "level with totalVI", fontsize=13, color=GREY, ha="left", va="bottom")
+    if limit:
+        guard = -0.04                                       # the proposed robustness check's guard on each bin's point
+        ax.axhspan(-0.137, guard, color="#eef0f3", lw=0, zorder=0)
         ax.axhline(guard, color=GREY, lw=1.4, ls=(0, (4, 3)), zorder=2)
+        ax.text(0.95, guard + 0.002, "proposed guard, −0.04", fontsize=13, color=GREY, ha="center", va="bottom",
+                zorder=4)                                   # where no bar crosses the line
+    for slide, (pt, bar), marker, dx, side in [(SLIDES[0], blue, "o", -0.13, "left"),
+                                               (SLIDES[1], orange, "s", 0.13, "right")]:
+        d = depth_bin_rows(slide)
+        shares[slide] = float(d.n_cells.iloc[:3].sum() / d.n_cells.sum())        # cells under 500
         for xi, (v, lo, hi) in enumerate(zip(d.difference, d.ci_lo, d.ci_hi)):
-            c = SHORT[0] if v < guard else MODEL[0]                  # the highlight: points under the guard
-            ax.plot([xi, xi], [lo, hi], color=c, lw=4, solid_capstyle="round", zorder=3)
-            ax.scatter([xi], [v], s=150, color=c, edgecolor="white", lw=1.6, zorder=4)
-            ax.text(xi + 0.11, v, fmt(v, sign=True), color=c, fontsize=12.5, fontweight="bold", ha="left",
-                    va="center", bbox=LABEL_BOX, zorder=5)
-        bin_ticks(ax, d)
-        ax.set_xlim(-0.45, 3.5), ax.set_ylim(-0.145, 0.025)
-        style(ax)
-        ax.set_title(f"thinned as on {slide}", loc="left", fontsize=15, fontweight="bold", color=INK, pad=10)
+            ax.plot([xi + dx, xi + dx], [lo, hi], color=bar, lw=4.2, solid_capstyle="butt", zorder=3)
+            ax.scatter([xi + dx], [v], s=150 if marker == "o" else 125, marker=marker, color=pt, edgecolor="white",
+                       lw=1.6, zorder=5)
+            box = dict(LABEL_BOX, fc="#eef0f3") if limit and v < -0.04 else LABEL_BOX     # the band's color on it
+            ax.text(xi + dx + (-0.075 if side == "left" else 0.075), v, fmt(v, sign=False), fontsize=13, color=INK,
+                    ha="right" if side == "left" else "left", va="center", bbox=box, zorder=4)
         facts[slide] = {"difference": d.difference.round(4).tolist(), "ci_lo": d.ci_lo.round(4).tolist(),
-                        "ci_hi": d.ci_hi.round(4).tolist(), "under_guard": int((d.difference < guard).sum())}
-    axes[0].set_ylabel("the model minus totalVI", fontsize=13, color=GREY, labelpad=8)
-    axes[0].set_yticks([-0.12, -0.08, -0.04, 0], ["−0.12", "−0.08", "−0.04", "0"])
-    axes[1].text(1.5, guard + 0.002, "proposed guard", fontsize=12, color=GREY, ha="center", va="bottom")   # no bar there
-    fig.text(0.0, 1.065, "Under 500 RNA counts per cell, every bin falls below the proposed guard", fontsize=17,
-             fontweight="bold", color=INK, ha="left", va="bottom")
-    fig.text(0.0, 0.985, "per depth bin, the test's statistic against totalVI stopped on the same validation donors, "
-             "with its 90% donor interval for information;\nthe guard, from the proposed robustness check for stage B (not "
-             "yet approved), asks each bin's point difference to be at or above −0.04", fontsize=13, color=GREY,
-             ha="left", va="bottom", linespacing=1.35)
-    db = pd.read_csv(os.path.join(STAGE_A, f"depth_bins_{RUN}", "depth_bins.csv"))
-    p1 = db[db.baseline == "phase 1's totalVI"].set_index(["slide", "bin"]).difference
-    low = p1[[(s, b) for s in SLIDES for b in DEPTH_BINS[:3]]]
-    top = [p1[(s, DEPTH_BINS[-1])] for s in SLIDES]
-    assert (low < guard).all() and all(v >= guard for v in top), "phase 1's pattern differs"
-    facts["phase1"] = {"under_500": [round(float(low.max()), 4), round(float(low.min()), 4)],
-                       "500_and_over": [round(float(v), 4) for v in top]}
-    note(fig, "The test's statistic is the median of the per cell type differences; intervals from 1,000 donor draws.\n"
-              "Against the original totalVI from our first benchmark the pattern is the same: every bin under 500 is "
-              f"below −0.04\n({fmt(low.max(), sign=True)} to {fmt(low.min(), sign=True)}), and 500 and over clears it "
-              f"({fmt(top[0], sign=True)} and {fmt(top[1], sign=True)}). The stage A model is not held to the guard; it "
-              "shows where stage B starts.\nComputed on my laptop from the cluster's saved predictions.\n"
-              f"{DROPPED}", x=0.0, ha="left", y=-0.04)
-    save(fig, out, "results3b_depth_test")
+                        "ci_hi": d.ci_hi.round(4).tolist(), "n_cells": d.n_cells.tolist(),
+                        "share_under_500": round(shares[slide], 4), "median_after_thinning": after[slide]}
+    ax.text(-0.42, -0.1335, "more than 0.04 behind totalVI" if limit else                    # the band's meaning
+            "below 0: our model ranks cells worse than totalVI", fontsize=13, color=MUTED, style="italic", ha="left",
+            va="bottom")
+    ax.set_xticks(x, DEPTH_BINS, fontsize=14, color=INK)
+    ax.set_xlabel("RNA counts per cell after thinning", fontsize=14, color=GREY, labelpad=10)
+    ax.set_xlim(-0.48, 3.52), ax.set_ylim(-0.137, 0.02)
+    ax.set_yticks([-0.12, -0.08, -0.04, 0], ["−0.12", "−0.08", "−0.04", "0"])
+    ax.set_ylabel("our model minus totalVI (Spearman)", fontsize=14, color=GREY, labelpad=8)
+    style(ax)
+    ax.tick_params(axis="y", labelsize=14)
+    legend = [Line2D([], [], marker="o", ls="none", ms=12, color=blue[0], mec="white",
+                     label=f"thinned as on {SLIDES[0]} (median {rng(after[SLIDES[0]])} RNA counts per cell)"),
+              Line2D([], [], marker="s", ls="none", ms=11, color=orange[0], mec="white",
+                     label=f"thinned as on PSRGEN (median {rng(after[SLIDES[1]])})")]
+    ax.legend(handles=legend, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, frameon=False, fontsize=13.5,
+              labelcolor=GREY, handletextpad=0.4, columnspacing=2.2)
+    fig.text(0.0, 1.075, "The gap to totalVI is largest below 500 RNA counts per cell", fontsize=19, fontweight="bold",
+             color=INK, ha="left", va="bottom")
+    fig.text(0.0, 0.985, "Each point is one depth group; bars are 90% donor intervals. Most cells are under 500:\n"
+             f"{fmt(100 * shares[SLIDES[0]], 0)}% at {SLIDES[0]}'s depth and {fmt(100 * shares[SLIDES[1]], 0)}% at "
+             "PSRGEN's. totalVI stopped on the same validation donors.", fontsize=14, color=GREY, ha="left",
+             va="bottom", linespacing=1.4)
+    save(fig, out, name)
     return facts
 
 
@@ -1346,6 +1364,8 @@ def main():
         facts["results3_depth_bins"] = fig_results_depth(args.out)
     if want("results3b_depth_test"):
         facts["results3b_depth_test"] = fig_results_depth_test(args.out)
+    if want("results3b_depth_gap"):
+        facts["results3b_depth_gap"] = fig_results_depth_test(args.out, limit=False, name="results3b_depth_gap")
     print(json.dumps(facts, indent=1))
 
 
