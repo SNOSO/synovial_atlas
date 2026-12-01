@@ -11,9 +11,9 @@ It follows the architecture document's simulator (its steps 1 to 4) in two round
   once, in the held out stress test.
 
 On the first draft, the user took decisions 1 to 4 and 6 as proposed, changed how round 1 is scored, and settled
-decision 5 under a narrower reading of the README, to be confirmed with the project lead. Decision 7 came with this
-revision, and the user agreed it on 2026-11-24 (see "Decisions"). Round 1's jitter size is settled here. Round 2's
-mixing calibration and the line for the check against real Xenium are set before round 2 runs.
+decision 5 under a narrower reading of the README, which the project lead has since agreed to. Decision 7 came with
+this revision, and the user agreed it on 2026-11-24 (see "Decisions"). Round 1's jitter size is settled here. Round
+2's mixing calibration and the line for the check against real Xenium are set before round 2 runs.
 
 Numbers marked Mac debugging come from `phase1/stage_b_jitter.py` (`work/phase1/debug_stage_b_jitter/`).
 - They were computed on the Mac from the slides' RNA matrices and final labels and from AMP's reference RNA.
@@ -228,7 +228,8 @@ A comparison reads "above 0" when its interval's lower end is above 0, "below 0"
 5. **Goal 5 and round 1.** Scored on the inner validation donors, round 1 touches neither the held out donors nor
    goal 5's data. The main README asks for goal 5's numbers "before stage B runs". The user records round 1 as a
    development run under a narrower reading: the numbers come before any run that touches the held out donors or goal
-   5's data. This reading is to be confirmed with the project lead (2026-11-23).
+   5's data. This reading was put to the project lead (2026-11-23), who agreed to run round 1 as a development run
+   (the user reported it on 2026-12-01).
 6. **Degraded copies only;** clean copies are left out. As proposed.
 7. **The never inner donors:** stage B's test is also reported, as information, on the 43 held out donors that are
    never inner donors in any fold, the donors the conformal check was scored on. The line itself (all held out donors,
