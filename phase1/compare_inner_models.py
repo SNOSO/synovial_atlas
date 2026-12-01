@@ -13,11 +13,14 @@ generator seeded seed + 1000 x fold + 3, one thinning per fold and slide, fed to
 Checks come first, and no score is computed unless they pass:
   - the run's gap.json in each fold: the sample term and its centering set, the training samples and tau reported, the
     simulator's block present, and no held out prediction (--skip-held-out, and no predictions.h5ad in the folder);
+  - one simulator in every fold: each gap.json's stage B profiles (name and SHA256) and sigma are the same
+    (simulator_settings; added on 2026-12-01 after the user's review);
   - the two runs' settings agree apart from the simulator's (model.pt's args);
   - the reference run's full depth predictions, made again by this code, equal its stored inner_predictions.h5ad entry
     by entry (the stored outputs and the three log likelihood estimates).
-On cuda, a failed check stops the script. On other devices (Mac debugging) the settings and the entry by entry check
-are reported, not enforced: the Mac's arithmetic differs from Alpine's, and a debugging run's settings differ.
+A failed gap.json or simulator check stops the script on every device; on cuda so does any other failed check. On
+other devices (Mac debugging) the settings and the entry by entry check are reported, not enforced: the Mac's
+arithmetic differs from Alpine's, and a debugging run's settings differ.
 
 Then goal 1's statistic for the three comparisons, the run minus the reference on the same cells: per cell type, the
 difference in median within cell type Spearman over the proteins expressed in the type on these cells (the type's mean
@@ -30,7 +33,8 @@ upper end is below 0, and "no clear difference" otherwise.
 Writes, per fold, <work>/<scheme>_<run>/fold<k>/inner_compare.h5ad (X = measured CLR protein; obsm the six medians
 <model>_<depth>), and to --out (results/phase1_cvae/inner_compare_<run>/): comparisons.csv (one row per comparison),
 by_type.csv (the per type differences and intervals), thinning.csv (each fold and slide's thinning report),
-checks.json, summary.json and log.txt (labelled Mac debugging off cuda).
+checks.json (with the agreed simulator), summary.json (with stage A's profiles' paths and SHA256, and round 1's
+simulator) and log.txt (labelled Mac debugging off cuda).
 """
 import argparse
 import json
@@ -100,6 +104,32 @@ def gap_problems(gap, fold_dir):
     return out
 
 
+def simulator_settings(gaps):
+    """Round 1's simulator as each fold's gap.json records it (its simulate block): the stage B profiles, by name and
+    SHA256 in their order, and sigma must be the same in every fold. gaps: fold -> gap.json. Returns the agreed
+    settings (None if they don't agree) and the problems. A fold without the block is left to gap_problems. The seeds
+    are not compared: they differ by fold on purpose, and the run's seed is checked against stage A's with the other
+    settings. Sigma is read from the runs, not fixed here, since the profile job recomputes its rule on Alpine."""
+    found, problems = {}, []
+    for k, gap in gaps.items():
+        sim = gap.get("simulate")
+        if not sim:
+            continue
+        profiles = tuple((p.get("name"), p.get("sha256")) for p in sim.get("profiles") or [])
+        if sim.get("sigma") is None or not profiles or any(h is None for _, h in profiles):
+            problems.append(f"fold {k}: the simulator block lacks sigma or a profile's sha256")
+            continue
+        found.setdefault((profiles, float(sim["sigma"])), []).append(k)
+    if len(found) > 1:
+        problems.append("the folds' simulators differ: " + "; ".join(
+            f"fold {', '.join(map(str, ks))} with sigma {s:g} and profiles "
+            + ", ".join(f"{n} {h[:12]}" for n, h in prof) for (prof, s), ks in found.items()))
+    if problems or not found:
+        return None, problems
+    (profiles, sigma), ks = next(iter(found.items()))
+    return {"profiles": [{"name": n, "sha256": h} for n, h in profiles], "sigma": sigma, "folds": ks}, []
+
+
 def setting_differences(a, b):
     """model.pt arguments that differ between the run (a) and the reference (b), other than MAY_DIFFER."""
     defaults = {"simulate": [], "sim_sigma": None, "sim_threads": 4, "skip_held_out": False}
@@ -144,13 +174,14 @@ def main():
     run_dir, ref_dir = (os.path.join(args.work, f"{args.scheme}_{r}") for r in (args.run, args.reference))
     out = args.out or os.path.join(os.path.dirname(HERE), "results", "phase1_cvae", f"inner_compare_{args.run}")
     os.makedirs(out, exist_ok=True)
-    profiles = [load_profile(io.in_work(p, args.work)) for p in args.profiles]
+    profile_paths = [io.in_work(p, args.work) for p in args.profiles]
+    profiles = [load_profile(p) for p in profile_paths]
     slides = [p["name"] for p in profiles]
 
-    # checks that need no prediction: gap.json and the settings
+    # checks that need no prediction: gap.json, the simulator and the settings
     checks = {"strict": strict, "folds": {}}
     problems = []
-    cks = {}
+    cks, gaps = {}, {}
     for k in args.folds:
         paths = {r: os.path.join(d, f"fold{k}", "model.pt") for r, d in [("run", run_dir), ("reference", ref_dir)]}
         missing = [p for p in paths.values() if not os.path.exists(p)]
@@ -158,7 +189,7 @@ def main():
             raise SystemExit(f"fold {k}: no model.pt at {missing}")
         cks[k] = {r: cvae.load(p) for r, p in paths.items()}
         with open(os.path.join(run_dir, f"fold{k}", "gap.json")) as f:
-            gap = json.load(f)
+            gap = gaps[k] = json.load(f)
         gp = gap_problems(gap, os.path.join(run_dir, f"fold{k}"))
         sd = setting_differences(cks[k]["run"][1]["args"], cks[k]["reference"][1]["args"])
         checks["folds"][k] = {"gap_problems": gp, "setting_differences": sd, "best_epoch": gap.get("best_epoch"),
@@ -167,6 +198,12 @@ def main():
             + f" (epoch kept {gap.get('best_epoch')}, tau {gap.get('tau')}, {gap.get('training_samples')} training "
             "samples); settings " + ("the same apart from the simulator's" if not sd else f"DIFFER: {sd}"))
         problems += [f"fold {k}: {p}" for p in gp] + ([f"fold {k}: settings differ {sd}"] if sd and strict else [])
+    simulator, sim_problems = simulator_settings(gaps)          # stops the script on every device, as gap.json's
+    checks["simulator"] = simulator
+    if simulator:
+        log(f"round 1's simulator, the same in every fold: sigma {simulator['sigma']:g}; stage B profiles "
+            + ", ".join(f"{p['name']} (SHA256 {p['sha256'][:12]})" for p in simulator["profiles"]))
+    problems += sim_problems
     if problems:
         raise SystemExit("checks failed, nothing scored: " + "; ".join(problems))
 
@@ -280,8 +317,9 @@ def main():
         json.dump(checks, f, indent=1, default=str)
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump({"run": args.run, "reference": args.reference, "folds": args.folds, "device": str(dev),
-                   "label": "Alpine" if strict else "Mac debugging", "profiles": [io.in_work(p, args.work)
-                                                                                for p in args.profiles],
+                   "label": "Alpine" if strict else "Mac debugging",
+                   "profiles": [{"path": p, "sha256": T.sha256(p)} for p in profile_paths],
+                   "simulator": simulator,
                    "seeds": {"thinning": f"{args.seed} + 1000 x fold + 3", "bootstrap": 0}, "comparisons": rows,
                    "max_cells": args.max_cells, "s_pred": args.s_pred}, f, indent=1)
     with open(os.path.join(out, "log.txt"), "w") as f:

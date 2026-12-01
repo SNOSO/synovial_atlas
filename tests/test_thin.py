@@ -2,7 +2,8 @@
 type and the Unassigned share, the jitter's spread and that a slide's cells share it, cells short of their target, the
 same bits whatever the threads, blocks or prefetching, the efficiency within types against the profile scripts'
 arithmetic, the stage B profile and its jitter check against phase1/stage_b_jitter.py, and the training hooks
-(cvae.Data.set_counts, cvae.fit's before_epoch, train_cvae.py's StageB), which leave a run without them as it was."""
+(cvae.Data.set_counts, cvae.fit's before_epoch, train_cvae.py's StageB), which leave a run without them as it was, and
+phase1/compare_inner_models.py's check that every fold trained with the same simulator."""
 import argparse
 import json
 import os
@@ -329,3 +330,30 @@ def test_chunked_quantile_is_one_calls_bits():
     q = (rng.permutation(20000) + 0.5) / 20000
     assert np.array_equal(thin.chunked_quantile(tot, q, chunk=999), np.quantile(tot, q))
     assert np.array_equal(thin.chunked_quantile(tot, q[:10]), np.quantile(tot, q[:10]))
+
+
+def test_compare_inner_models_needs_one_simulator_in_every_fold():
+    """phase1/compare_inner_models.py's simulator check (2026-12-01): the folds' gap.json must record the same stage B
+    profiles (name and SHA256, in order) and sigma; a fold with another sigma or profile checksum is a problem, and
+    the folds' seeds, which differ on purpose, are not compared."""
+    import compare_inner_models as C
+
+    def gap(sigma=0.22, h0="a" * 64, h1="b" * 64, fold=0):
+        return {"simulate": {"profiles": [{"path": "/x/p0.npz", "name": "S0", "sha256": h0, "u": 0.06},
+                                          {"path": "/x/p1.npz", "name": "S1", "sha256": h1, "u": 0.11}],
+                             "sigma": sigma, "seeds": {"stopping": 1000 * fold + 1, "training": 1000 * fold + 2}}}
+
+    same = {k: gap(fold=k) for k in range(5)}
+    got, problems = C.simulator_settings(same)
+    assert problems == [] and got["sigma"] == 0.22 and got["folds"] == [0, 1, 2, 3, 4]
+    assert got["profiles"] == [{"name": "S0", "sha256": "a" * 64}, {"name": "S1", "sha256": "b" * 64}]
+    for bad in (gap(sigma=0.3), gap(h1="c" * 64), gap(h0="b" * 64, h1="a" * 64)):    # sigma, a checksum, the order
+        got, problems = C.simulator_settings({**same, 3: bad})
+        assert got is None and len(problems) == 1 and "differ" in problems[0] and "fold 3" in problems[0]
+    lacking = gap()
+    del lacking["simulate"]["profiles"][0]["sha256"]
+    got, problems = C.simulator_settings({**same, 2: lacking})
+    assert got is None and problems == ["fold 2: the simulator block lacks sigma or a profile's sha256"]
+    got, problems = C.simulator_settings({**same, 4: {}})            # no block: gap_problems reports that fold
+    assert problems == [] and got["folds"] == [0, 1, 2, 3]
+    assert C.gap_problems({}, "/nonexistent")[:1] == ["the sample term is not set"]
