@@ -1,0 +1,187 @@
+{
+ "fold": 3,
+ "run": "donor_k5_cvae_fixbg_combc_sim1_d24_w256_own0.1",
+ "held_out": "skipped (--skip-held-out)",
+ "held_out_cells": 57825,
+ "n_iw": 32,
+ "train_cells": 221133,
+ "inner_val_cells": 35053,
+ "train_donors": 58,
+ "inner_val_donors": 7,
+ "test_donors": 14,
+ "epochs": 106,
+ "best_epoch": 90,
+ "stop_on": "iw_ll",
+ "train_seconds": 6615.6,
+ "inner_share_negative_own_slope": 0.03231923076923077,
+ "inner_share_negative_own_slope_stopping_draw": 0.03129102564102564,
+ "device": "cuda",
+ "background": "fixed",
+ "data_path": "device",
+ "data_check_differences": 0,
+ "sample_term": true,
+ "training_samples": 60,
+ "tau": 0.12472745776176453,
+ "center_gamma": true,
+ "simulate": {
+  "profiles": [
+   {
+    "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_100153F1S.npz",
+    "name": "100153F1S",
+    "sha256": "999d2f6f3b9f20f96cd9063206cb36fba9047378f1d110804db259c13d2b19b4",
+    "u": 0.061001303015287486
+   },
+   {
+    "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_PSRGEN_051_023PA4.npz",
+    "name": "PSRGEN_051_023PA4",
+    "sha256": "a4b7cc5780926a0bf305f1eda57af0478188f2c4921dc6f011942525c3276d06",
+    "u": 0.10870507044953513
+   }
+  ],
+  "sigma": 0.22,
+  "seeds": {
+   "stopping": 3001,
+   "training": 3002
+  },
+  "efficiency_p5_p95": {
+   "100153F1S": [
+    0.21184938120248495,
+    27.235121608020673
+   ],
+   "PSRGEN_051_023PA4": [
+    0.19431473098291177,
+    51.91294329936574
+   ]
+  },
+  "stopping_draw": {
+   "cells": 35053,
+   "sigma": 0.22,
+   "seconds": 7.99,
+   "slides": {
+    "100153F1S": {
+     "share_of_cells": 0.49981456651356515,
+     "unassigned_share": 0.05930365296803653,
+     "jitter_sd": 0.21866823834520144,
+     "short_of_target": 0.010102739726027397,
+     "median_target_all": 448.0,
+     "median_kept_all": 446.0,
+     "median_target": {
+      "B cell": 411.0,
+      "Endothelial": 490.0,
+      "Fibroblast": 497.0,
+      "Myeloid": 560.0,
+      "NK": 459.0,
+      "T cell": 441.0,
+      "Unassigned": 87.0
+     },
+     "median_kept": {
+      "B cell": 407.0,
+      "Endothelial": 488.0,
+      "Fibroblast": 497.0,
+      "Myeloid": 557.0,
+      "NK": 457.0,
+      "T cell": 438.0,
+      "Unassigned": 88.0
+     }
+    },
+    "PSRGEN_051_023PA4": {
+     "share_of_cells": 0.5001854334864348,
+     "unassigned_share": 0.10813893800262363,
+     "jitter_sd": 0.22087746692449572,
+     "short_of_target": 0.000912564877659271,
+     "median_target_all": 286.0,
+     "median_kept_all": 286.0,
+     "median_target": {
+      "B cell": 353.5,
+      "Endothelial": 321.0,
+      "Fibroblast": 322.0,
+      "Myeloid": 308.0,
+      "NK": 345.2871500358938,
+      "T cell": 294.0,
+      "Unassigned": 43.0
+     },
+     "median_kept": {
+      "B cell": 352.0,
+      "Endothelial": 318.0,
+      "Fibroblast": 323.0,
+      "Myeloid": 306.0,
+      "NK": 346.0,
+      "T cell": 293.0,
+      "Unassigned": 42.0
+     }
+    }
+   }
+  },
+  "training_draws": 106,
+  "first_training_draw": {
+   "cells": 221133,
+   "sigma": 0.22,
+   "seconds": 59.95,
+   "slides": {
+    "100153F1S": {
+     "share_of_cells": 0.49985755179009916,
+     "unassigned_share": 0.06142850680779843,
+     "jitter_sd": 0.22108433122830293,
+     "short_of_target": 0.0030578549780612475,
+     "median_target_all": 456.0,
+     "median_kept_all": 455.0,
+     "median_target": {
+      "B cell": 421.0,
+      "Endothelial": 485.0,
+      "Fibroblast": 494.0,
+      "Myeloid": 564.0,
+      "NK": 460.5,
+      "T cell": 439.0,
+      "Unassigned": 88.0
+     },
+     "median_kept": {
+      "B cell": 419.0,
+      "Endothelial": 484.0,
+      "Fibroblast": 494.0,
+      "Myeloid": 563.0,
+      "NK": 461.5,
+      "T cell": 438.0,
+      "Unassigned": 87.0
+     }
+    },
+    "PSRGEN_051_023PA4": {
+     "share_of_cells": 0.5001424482099008,
+     "unassigned_share": 0.10880847754932277,
+     "jitter_sd": 0.222693230397978,
+     "short_of_target": 0.00031646141883216695,
+     "median_target_all": 286.0,
+     "median_kept_all": 286.0,
+     "median_target": {
+      "B cell": 348.0,
+      "Endothelial": 324.0,
+      "Fibroblast": 328.0,
+      "Myeloid": 306.0,
+      "NK": 339.96081200353046,
+      "T cell": 296.0,
+      "Unassigned": 43.0
+     },
+     "median_kept": {
+      "B cell": 347.0,
+      "Endothelial": 322.0,
+      "Fibroblast": 327.0,
+      "Myeloid": 305.0,
+      "NK": 342.0,
+      "T cell": 295.0,
+      "Unassigned": 43.0
+     }
+    }
+   },
+   "wait_seconds": 60.06
+  },
+  "median_draw_seconds": 45.125,
+  "median_wait_seconds": 0.0,
+  "batch_check_differences_after_draws": [
+   0,
+   0
+  ]
+ },
+ "versions": {
+  "torch": "2.4.0+cu121",
+  "device": "cuda"
+ }
+}

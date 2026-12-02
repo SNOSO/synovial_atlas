@@ -1,0 +1,70 @@
+{
+ "name": "PSRGEN_051_023PA4",
+ "xenium": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324",
+ "labels_table": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/stage_b_labels/PSRGEN_051_023PA4/imputed_totalvi.parquet",
+ "label_column": "xenium_cell_type",
+ "min_counts": 10,
+ "n_genes": 5009,
+ "cells_in_matrix": 279529,
+ "cells_kept": 273376,
+ "groups": {
+  "B cell": {
+   "cells": 1692,
+   "median_transcripts": 346.5
+  },
+  "Endothelial": {
+   "cells": 57088,
+   "median_transcripts": 323.0
+  },
+  "Fibroblast": {
+   "cells": 135885,
+   "median_transcripts": 326.0
+  },
+  "Myeloid": {
+   "cells": 28050,
+   "median_transcripts": 305.0
+  },
+  "NK": {
+   "cells": 223,
+   "median_transcripts": 340.0
+  },
+  "T cell": {
+   "cells": 9534,
+   "median_transcripts": 297.0
+  },
+  "Unassigned": {
+   "cells": 28353,
+   "median_transcripts": 43.0
+  }
+ },
+ "u": 0.10870507044953513,
+ "left_out": {
+  "cells": 12551,
+  "share_of_kept": 0.04591112606812595,
+  "labels": {
+   "Adipocyte": 6386,
+   "Mast_cell": 3998,
+   "Schwann_cell": 1350,
+   "Proliferating": 765,
+   "no label row": 52
+  }
+ },
+ "cells_without_label_row": 431,
+ "label_map": {
+  "B_cell": "B cell",
+  "Plasma_cell": "B cell",
+  "Endothelial": "Endothelial",
+  "Lymphatic_endothelial": "Endothelial",
+  "Stromal": "Fibroblast",
+  "Pericyte_SMC": "Fibroblast",
+  "Macrophage": "Myeloid",
+  "Monocyte": "Myeloid",
+  "Dendritic_cell": "Myeloid",
+  "NK_cell": "NK",
+  "T_cell": "T cell",
+  "CD4_T_cell": "T cell",
+  "CD8_T_cell": "T cell",
+  "Treg": "T cell",
+  "gamma_delta_T_cell": "T cell"
+ }
+}

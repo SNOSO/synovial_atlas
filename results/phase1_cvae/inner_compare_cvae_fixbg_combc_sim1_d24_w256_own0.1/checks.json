@@ -1,0 +1,320 @@
+{
+ "strict": true,
+ "folds": {
+  "0": {
+   "gap_problems": [],
+   "setting_differences": {},
+   "best_epoch": 80,
+   "tau": 0.1275208741426468,
+   "training_samples": 60,
+   "reference_full_depth": {
+    "median": {
+     "entries": 1760696,
+     "identical": 1760696,
+     "max_abs_diff": 0.0
+    },
+    "q05": {
+     "entries": 1760696,
+     "identical": 1760696,
+     "max_abs_diff": 0.0
+    },
+    "q95": {
+     "entries": 1760696,
+     "identical": 1760696,
+     "max_abs_diff": 0.0
+    },
+    "pit": {
+     "entries": 1760696,
+     "identical": 1760696,
+     "max_abs_diff": 0.0
+    },
+    "in90": {
+     "entries": 1760696,
+     "identical": 1760696,
+     "max_abs_diff": 0.0
+    },
+    "width90": {
+     "entries": 1760696,
+     "identical": 1760696,
+     "max_abs_diff": 0.0
+    },
+    "crps": {
+     "entries": 1760696,
+     "identical": 1760696,
+     "max_abs_diff": 0.0
+    },
+    "pred_ll": {
+     "entries": 38276,
+     "identical": 38276,
+     "max_abs_diff": 0.0
+    },
+    "elbo": {
+     "entries": 38276,
+     "identical": 38276,
+     "max_abs_diff": 0.0
+    },
+    "iw_ll": {
+     "entries": 38276,
+     "identical": 38276,
+     "max_abs_diff": 0.0
+    }
+   }
+  },
+  "1": {
+   "gap_problems": [],
+   "setting_differences": {},
+   "best_epoch": 73,
+   "tau": 0.13256894052028656,
+   "training_samples": 60,
+   "reference_full_depth": {
+    "median": {
+     "entries": 910984,
+     "identical": 910984,
+     "max_abs_diff": 0.0
+    },
+    "q05": {
+     "entries": 910984,
+     "identical": 910984,
+     "max_abs_diff": 0.0
+    },
+    "q95": {
+     "entries": 910984,
+     "identical": 910984,
+     "max_abs_diff": 0.0
+    },
+    "pit": {
+     "entries": 910984,
+     "identical": 910984,
+     "max_abs_diff": 0.0
+    },
+    "in90": {
+     "entries": 910984,
+     "identical": 910984,
+     "max_abs_diff": 0.0
+    },
+    "width90": {
+     "entries": 910984,
+     "identical": 910984,
+     "max_abs_diff": 0.0
+    },
+    "crps": {
+     "entries": 910984,
+     "identical": 910984,
+     "max_abs_diff": 0.0
+    },
+    "pred_ll": {
+     "entries": 19804,
+     "identical": 19804,
+     "max_abs_diff": 0.0
+    },
+    "elbo": {
+     "entries": 19804,
+     "identical": 19804,
+     "max_abs_diff": 0.0
+    },
+    "iw_ll": {
+     "entries": 19804,
+     "identical": 19804,
+     "max_abs_diff": 0.0
+    }
+   }
+  },
+  "2": {
+   "gap_problems": [],
+   "setting_differences": {},
+   "best_epoch": 65,
+   "tau": 0.1351436972618103,
+   "training_samples": 61,
+   "reference_full_depth": {
+    "median": {
+     "entries": 806104,
+     "identical": 806104,
+     "max_abs_diff": 0.0
+    },
+    "q05": {
+     "entries": 806104,
+     "identical": 806104,
+     "max_abs_diff": 0.0
+    },
+    "q95": {
+     "entries": 806104,
+     "identical": 806104,
+     "max_abs_diff": 0.0
+    },
+    "pit": {
+     "entries": 806104,
+     "identical": 806104,
+     "max_abs_diff": 0.0
+    },
+    "in90": {
+     "entries": 806104,
+     "identical": 806104,
+     "max_abs_diff": 0.0
+    },
+    "width90": {
+     "entries": 806104,
+     "identical": 806104,
+     "max_abs_diff": 0.0
+    },
+    "crps": {
+     "entries": 806104,
+     "identical": 806104,
+     "max_abs_diff": 0.0
+    },
+    "pred_ll": {
+     "entries": 17524,
+     "identical": 17524,
+     "max_abs_diff": 0.0
+    },
+    "elbo": {
+     "entries": 17524,
+     "identical": 17524,
+     "max_abs_diff": 0.0
+    },
+    "iw_ll": {
+     "entries": 17524,
+     "identical": 17524,
+     "max_abs_diff": 0.0
+    }
+   }
+  },
+  "3": {
+   "gap_problems": [],
+   "setting_differences": {},
+   "best_epoch": 90,
+   "tau": 0.12472745776176453,
+   "training_samples": 60,
+   "reference_full_depth": {
+    "median": {
+     "entries": 1612438,
+     "identical": 1612438,
+     "max_abs_diff": 0.0
+    },
+    "q05": {
+     "entries": 1612438,
+     "identical": 1612438,
+     "max_abs_diff": 0.0
+    },
+    "q95": {
+     "entries": 1612438,
+     "identical": 1612438,
+     "max_abs_diff": 0.0
+    },
+    "pit": {
+     "entries": 1612438,
+     "identical": 1612438,
+     "max_abs_diff": 0.0
+    },
+    "in90": {
+     "entries": 1612438,
+     "identical": 1612438,
+     "max_abs_diff": 0.0
+    },
+    "width90": {
+     "entries": 1612438,
+     "identical": 1612438,
+     "max_abs_diff": 0.0
+    },
+    "crps": {
+     "entries": 1612438,
+     "identical": 1612438,
+     "max_abs_diff": 0.0
+    },
+    "pred_ll": {
+     "entries": 35053,
+     "identical": 35053,
+     "max_abs_diff": 0.0
+    },
+    "elbo": {
+     "entries": 35053,
+     "identical": 35053,
+     "max_abs_diff": 0.0
+    },
+    "iw_ll": {
+     "entries": 35053,
+     "identical": 35053,
+     "max_abs_diff": 0.0
+    }
+   }
+  },
+  "4": {
+   "gap_problems": [],
+   "setting_differences": {},
+   "best_epoch": 56,
+   "tau": 0.14278660714626312,
+   "training_samples": 60,
+   "reference_full_depth": {
+    "median": {
+     "entries": 1246922,
+     "identical": 1246922,
+     "max_abs_diff": 0.0
+    },
+    "q05": {
+     "entries": 1246922,
+     "identical": 1246922,
+     "max_abs_diff": 0.0
+    },
+    "q95": {
+     "entries": 1246922,
+     "identical": 1246922,
+     "max_abs_diff": 0.0
+    },
+    "pit": {
+     "entries": 1246922,
+     "identical": 1246922,
+     "max_abs_diff": 0.0
+    },
+    "in90": {
+     "entries": 1246922,
+     "identical": 1246922,
+     "max_abs_diff": 0.0
+    },
+    "width90": {
+     "entries": 1246922,
+     "identical": 1246922,
+     "max_abs_diff": 0.0
+    },
+    "crps": {
+     "entries": 1246922,
+     "identical": 1246922,
+     "max_abs_diff": 0.0
+    },
+    "pred_ll": {
+     "entries": 27107,
+     "identical": 27107,
+     "max_abs_diff": 0.0
+    },
+    "elbo": {
+     "entries": 27107,
+     "identical": 27107,
+     "max_abs_diff": 0.0
+    },
+    "iw_ll": {
+     "entries": 27107,
+     "identical": 27107,
+     "max_abs_diff": 0.0
+    }
+   }
+  }
+ },
+ "simulator": {
+  "profiles": [
+   {
+    "name": "100153F1S",
+    "sha256": "999d2f6f3b9f20f96cd9063206cb36fba9047378f1d110804db259c13d2b19b4"
+   },
+   {
+    "name": "PSRGEN_051_023PA4",
+    "sha256": "a4b7cc5780926a0bf305f1eda57af0478188f2c4921dc6f011942525c3276d06"
+   }
+  ],
+  "sigma": 0.22,
+  "folds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ }
+}

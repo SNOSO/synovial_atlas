@@ -2,7 +2,8 @@
 
 **Status: agreed by the user before any code, in two steps. The user took the first draft's decisions on 2026-11-23.
 This revision was committed that day before the user had seen it; the user reviewed it and agreed decision 7 on
-2026-11-24. Round 1's code was built on 2026-11-24 (Mac debugging only, see "Built"); nothing has run on Alpine.**
+2026-11-24. Round 1's code was built on 2026-11-24 (Mac debugging only, see "Built") and ran on Alpine on 2026-12-01;
+its result is under "What round 1's result would mean".**
 
 It follows the architecture document's simulator (its steps 1 to 4) in two rounds, as the user set them that day:
 - **Round 1** is the complete thinning. It is a development run, scored on the inner validation donors against stage
@@ -194,6 +195,12 @@ A comparison reads "above 0" when its interval's lower end is above 0, "below 0"
   stops helping.
 - **Thinned not above 0 on either slide:** training at Xenium depth doesn't help the model on thinned RNA. The next
   step is a decision; no parameter of round 1 is refit on these donors.
+
+**Round 1's result** (Alpine, read on 2026-12-02 after its checks; results README, 2026-12-02): thinned to 100153F1S
++0.072 (90% interval +0.052 to +0.083) and to PSRGEN_051_023PA4 +0.082 (+0.068 to +0.107), both above 0; full depth
++0.011 (−0.008 to +0.017), no clear difference. The first case. At full depth myeloid alone is below 0 (−0.062,
+−0.093 to −0.037), so the first case's "no clear cost at full depth" holds for the median over types, not for every
+type.
 
 ## The held out stress test, for the model that takes stage B's test
 

@@ -1,0 +1,33 @@
+Alpine: phase1/compare_inner_models.py, device cuda; inner validation donors only, no held out donor and no totalVI (notes/stage_b_simulator.md)
+fold 0: the run's gap.json as round 1 needs (epoch kept 80, tau 0.1275208741426468, 60 training samples); settings the same apart from the simulator's
+fold 1: the run's gap.json as round 1 needs (epoch kept 73, tau 0.13256894052028656, 60 training samples); settings the same apart from the simulator's
+fold 2: the run's gap.json as round 1 needs (epoch kept 65, tau 0.1351436972618103, 61 training samples); settings the same apart from the simulator's
+fold 3: the run's gap.json as round 1 needs (epoch kept 90, tau 0.12472745776176453, 60 training samples); settings the same apart from the simulator's
+fold 4: the run's gap.json as round 1 needs (epoch kept 56, tau 0.14278660714626312, 60 training samples); settings the same apart from the simulator's
+round 1's simulator, the same in every fold: sigma 0.22; stage B profiles 100153F1S (SHA256 999d2f6f3b9f), PSRGEN_051_023PA4 (SHA256 a4b7cc578092)
+cvae_fixbg_combc_sim1_d24_w256_own0.1 against cvae_fixbg_combc_d24_w256_own0.1: folds [0, 1, 2, 3, 4]; batches: device (the same bits as the host path on 3 batches of random rows)
+fold 0: 38,276 inner validation cells; the reference's full depth predictions made again: identical in 12,439,700 of 12,439,700 stored entries
+fold 0: thinned to 100153F1S: median counts 1333 -> 461 (target 462), 0.0% of cells short of their target
+fold 0: thinned to PSRGEN_051_023PA4: median counts 1333 -> 290 (target 290), 0.0% of cells short of their target
+fold 0: done in 123s
+fold 1: 19,804 inner validation cells; the reference's full depth predictions made again: identical in 6,436,300 of 6,436,300 stored entries
+fold 1: thinned to 100153F1S: median counts 802 -> 461 (target 462), 0.3% of cells short of their target
+fold 1: thinned to PSRGEN_051_023PA4: median counts 802 -> 288 (target 290), 0.0% of cells short of their target
+fold 1: done in 61s
+fold 2: 17,524 inner validation cells; the reference's full depth predictions made again: identical in 5,695,300 of 5,695,300 stored entries
+fold 2: thinned to 100153F1S: median counts 1230 -> 462 (target 462), 0.0% of cells short of their target
+fold 2: thinned to PSRGEN_051_023PA4: median counts 1230 -> 289 (target 290), 0.0% of cells short of their target
+fold 2: done in 56s
+fold 3: 35,053 inner validation cells; the reference's full depth predictions made again: identical in 11,392,225 of 11,392,225 stored entries
+fold 3: thinned to 100153F1S: median counts 1031 -> 462 (target 462), 0.1% of cells short of their target
+fold 3: thinned to PSRGEN_051_023PA4: median counts 1031 -> 290 (target 290), 0.0% of cells short of their target
+fold 3: done in 108s
+fold 4: 27,107 inner validation cells; the reference's full depth predictions made again: identical in 8,809,775 of 8,809,775 stored entries
+fold 4: thinned to 100153F1S: median counts 1202 -> 461 (target 462), 0.0% of cells short of their target
+fold 4: thinned to PSRGEN_051_023PA4: median counts 1202 -> 289 (target 290), 0.0% of cells short of their target
+fold 4: done in 85s
+pooled: 137,764 cells, 35 donor and fold entries from 31 donors; 78 expressed pairs (cell type and protein) on these cells
+thin_100153F1S: run minus reference +0.072, 90% interval +0.052 to +0.083 (above 0); by type B cell +0.072, Endothelial +0.129, Fibroblast +0.039, Myeloid +0.065, NK +0.076, T cell +0.072
+thin_PSRGEN_051_023PA4: run minus reference +0.082, 90% interval +0.068 to +0.107 (above 0); by type B cell +0.025, Endothelial +0.133, Fibroblast +0.061, Myeloid +0.132, NK +0.057, T cell +0.102
+full: run minus reference +0.011, 90% interval -0.008 to +0.017 (no clear difference); by type B cell +0.021, Endothelial +0.023, Fibroblast -0.055, Myeloid -0.062, NK +0.043, T cell +0.001
+a lean: each model stopped on these donors, stage A on their full depth RNA and round 1 on its stopping draw, so each comparison leans a little toward the model that stopped on RNA like the RNA scored

@@ -1,0 +1,70 @@
+{
+ "name": "100153F1S",
+ "xenium": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324",
+ "labels_table": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/stage_b_labels/100153F1S/imputed_totalvi.parquet",
+ "label_column": "xenium_cell_type",
+ "min_counts": 10,
+ "n_genes": 5009,
+ "cells_in_matrix": 566756,
+ "cells_kept": 565194,
+ "groups": {
+  "B cell": {
+   "cells": 132857,
+   "median_transcripts": 421.0
+  },
+  "Endothelial": {
+   "cells": 38726,
+   "median_transcripts": 487.0
+  },
+  "Fibroblast": {
+   "cells": 142672,
+   "median_transcripts": 494.0
+  },
+  "Myeloid": {
+   "cells": 142479,
+   "median_transcripts": 565.0
+  },
+  "NK": {
+   "cells": 2591,
+   "median_transcripts": 461.0
+  },
+  "T cell": {
+   "cells": 52326,
+   "median_transcripts": 438.0
+  },
+  "Unassigned": {
+   "cells": 33239,
+   "median_transcripts": 87.0
+  }
+ },
+ "u": 0.061001303015287486,
+ "left_out": {
+  "cells": 20304,
+  "share_of_kept": 0.03592394823724243,
+  "labels": {
+   "Proliferating": 17418,
+   "Mast_cell": 1587,
+   "Adipocyte": 562,
+   "Osteoclast": 528,
+   "no label row": 209
+  }
+ },
+ "cells_without_label_row": 281,
+ "label_map": {
+  "B_cell": "B cell",
+  "Plasma_cell": "B cell",
+  "Endothelial": "Endothelial",
+  "Lymphatic_endothelial": "Endothelial",
+  "Stromal": "Fibroblast",
+  "Pericyte_SMC": "Fibroblast",
+  "Macrophage": "Myeloid",
+  "Monocyte": "Myeloid",
+  "Dendritic_cell": "Myeloid",
+  "NK_cell": "NK",
+  "T_cell": "T cell",
+  "CD4_T_cell": "T cell",
+  "CD8_T_cell": "T cell",
+  "Treg": "T cell",
+  "gamma_delta_T_cell": "T cell"
+ }
+}

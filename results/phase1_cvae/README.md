@@ -1,12 +1,12 @@
 # Imputation model, stage A: results
 
-Everything stage A of the imputation model produces, from the runs on Alpine. Runs on a Mac are for
-debugging and are not kept here. Tracked in git, as `results/phase1/` is; the method, the pass criteria
-and the commands are in the main README, section "Imputation model, stage A".
+Everything stage A of the imputation model produces, and stage B's round 1 (`notes/stage_b_simulator.md`), from the
+runs on Alpine. Runs on a Mac are for debugging and are not kept here. Tracked in git, as `results/phase1/` is; the
+method, the pass criteria and the commands are in the main README, section "Imputation model, stage A".
 
 | Path | What | Made by |
 |---|---|---|
-| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A job files write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
+| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
@@ -30,6 +30,8 @@ and the commands are in the main README, section "Imputation model, stage A".
 | `compare_thin_<slide>/` | the stress test against totalVI's runs thinned to the same slide | `phase1/evaluate.py --run thin_<slide> --add-run <run>_thin_<slide> --out ...` |
 | `compare_inner_thin_<slide>/` | the same against `inner_e1000`'s runs thinned to the same slide (added on 2026-10-29; `inner_e500`'s until 2026-11-06) | `phase1/evaluate.py --run inner_e1000_thin_<slide> --add-run <run>_thin_<slide> --out ...` |
 | `depth_bins_<run>/` | **computed on the Mac from Alpine's thinned predictions** (Mac debugging, 2026-11-13): the stress test's difference by depth bin, each cell's panel transcripts after thinning in the bins of the main README's goal 5 proposal, per slide against both totalVI baselines (`depth_bins.csv`), each cell type's difference per bin (`depth_bins_by_type.csv`) and each fold's redone thinning report against the stored one (`thinning_check.csv`), with `log.txt` | `phase1/stress_depth_bins.py --run <run> --slides <slide> --out ...`, on a Mac with the thinned runs' predictions and the profiles in its work folder |
+| `inner_compare_<run>/` | stage B's round 1 against stage A's model on the inner validation donors (`notes/stage_b_simulator.md`), at full depth and thinned to each slide with stage A's profiles: the three comparisons (`comparisons.csv`), each cell type's difference (`by_type.csv`), each fold and slide's thinning report (`thinning.csv`), the checks made before any score (`checks.json`), `summary.json` and `log.txt`; no held out donor and no totalVI | `phase1/compare_inner_models.py --run <run>` (`slurm/compare_inner_models.sbatch`) |
+| `stage_b_round1/` | stage B's round 1, from Alpine's work folder: each fold's `gap.json` (`fold<k>_gap.json`: the kept epoch, τ, the simulator's settings and seeds, the stopping draw's and first training draw's reports, the draw times and waits, the batch checks) and the profile job's summaries of stage B's profiles (`profile_stageb_<slide>.json`) and of the jitter rule (`profile_stageb_sigma.json`) | `phase1/train_cvae.py --simulate ... --skip-held-out` (`slurm/train_cvae_folds.sbatch`); `phase1/xenium_profile.py --stage-b`, `--sigma-check` (`slurm/stage_b_profile.sbatch`) |
 
 On Alpine the scripts write into this folder of the code checkout
 (`/projects/$USER/synovial_atlas/results/phase1_cvae/`); copy it from there into this one to keep it.
@@ -1232,3 +1234,101 @@ On Alpine the scripts write into this folder of the code checkout
     the depth bins (SD 0.010 to 0.018, against 0.014 to 0.025, the under 100 bins the most), since a random bin holds
     cells of every depth. Real mixing bins that gather shallow cells could vary more; the eight and sixteen bin
     numbers are to be redone once stage B's round 2 sets the real mixing.
+- 2026-12-02, stage B's round 1 (`notes/stage_b_simulator.md`, run `cvae_fixbg_combc_sim1_d24_w256_own0.1`): a
+  development run scored on the inner validation donors against stage A's model, with no held out donor and no
+  totalVI, as the project lead agreed (decision 5; the user reported it on 2026-12-01). All four jobs ran on Alpine
+  from a979293's pack, on 2026-12-01 by Alpine's clock. On 2026-12-02 the checks were read before any score, then the
+  scores. The outputs and logs were copied here the same day in one OnDemand download, whose SHA256 matched
+  Alpine's, and each fold's `gap.json` and the profile job's JSON files in a second, each file's SHA256 checked on
+  Alpine against the copy here.
+  - **Jobs:**
+    - **Stage B's profiles, 36674382** (`stage_b_profile.sbatch`, CPU node c3cpu-c11-u11-1): each slide's cells,
+      matched types with their medians, u (0.0610 and 0.1087), the cells left out, and the jitter rule's σ of 0.224,
+      which rounds to the settled 0.22, all as on the Mac to the last digit (the job's log, and its JSON files in
+      `stage_b_round1/`, against `work/phase1/debug_stage_b_round1/`). The profiles' arrays are the Mac's too: content
+      hashes `ebe28f4b607da622` and `80de8d1982d507c1`, from a one line check (SHA256 over each array's name, dtype,
+      shape and bytes, first 16 digits) run on Alpine by the user and on the Mac on 2026-12-01, whose output is in no
+      file here. The `.npz` files' SHA256 differ (`999d2f6f3b9f…` and `a4b7cc578092…` on Alpine, in `summary.json`;
+      `4e069412d185…` and `20d8ebb59e51…` on the Mac, computed there on 2026-12-01), probably from the numpy versions
+      (2.3.5 in the jobs' environment, as that check printed, and 1.26.4 on the Mac). The `.err` holds torch's NVML
+      warning (a CPU node).
+    - **Training, first try, 36691475:** stopped at setup on c3gpu-a9-u31-1 before any fold started, as `config.sh`
+      found no `gene_panel.json`. The panel files were in place (the user's `ls` before the resubmission,
+      2026-12-01), and the resubmission found them on the same node with nothing changed, so the cause is untraced.
+      Its scoring job, 36691504, was cancelled (`squeue` and `scancel`, 2026-12-01).
+    - **Training, 36709675:** `train_cvae_folds.sbatch` with `--gres=gpu:a100_80gb:1 --time=4:00:00
+      --cpus-per-task=20 --mem=64G` (its submission line, 2026-12-01; sacct's AllocTRES shows the CPUs, card and
+      memory) and d 24 centered's settings plus `--simulate profile_stageb_100153F1S.npz
+      profile_stageb_PSRGEN_051_023PA4.npz --sim-threads 3 --skip-held-out` (σ at its default, 0.22): five folds on
+      one A100 80GB PCIe on c3gpu-a9-u31-1, 1 h 53 min by sacct, its GPU log running from 21:11 to 23:02. Alpine
+      allows at most 21 CPUs per 80 GB card (sbatch refused 32 on 2026-12-01), hence 20 CPUs and three draw threads
+      per fold. Memory peaked at 47 GB (sacct's MaxRSS), above the job file's own 40 GB; the GPU held at most 16,466
+      MiB and was busy 91% of the time.
+    - **Scoring, 36709709:** `compare_inner_models.sbatch --run cvae_fixbg_combc_sim1_d24_w256_own0.1`, queued
+      behind 36709675 with afterok (its submission line, 2026-12-01); the same node and card, 50 min by sacct, its
+      GPU log running from 23:03 to 23:53. Alpine gave it 13 CPUs for the 8 asked (sacct's AllocTRES), likely to
+      match its 48 GB. The bootstrap took 42 of its 50 minutes, on the CPU (the GPU was busy in 40 of 594 samples).
+  - **Checks, read before any score: all passed.**
+    - Each fold's `gap.json` (`stage_b_round1/fold<k>_gap.json`) is as round 1 needs: the sample term and its
+      centering set, 60 training samples (61 in fold 2), τ reported, the simulator's block present, the held out
+      predictions skipped and no `predictions.h5ad`.
+    - One simulator in every fold: σ 0.22 and the profile job's two files, by SHA256.
+    - The settings are stage A's apart from the simulator's (each fold's `model.pt` arguments).
+    - Stage A's full depth predictions, made again on cuda by the scoring's code, equal its stored
+      `inner_predictions.h5ad` in all 44,773,300 entries.
+    - Batches were built on the GPU with the same bits as the host path, and in every fold no value differs after the
+      stopping draw (the training logs) or after the first training draw (`gap.json`).
+    - The draws: training made one draw per epoch (72 to 106 per fold) from seed 0 + 1000 × fold + 2, and the
+      stopping draw came from 0 + 1000 × fold + 1. The ranges here cover the two draws each `gap.json` records, the
+      stopping draw and the first training draw of each fold (10 in all); the training logs print only the stopping
+      draw's shares of cells and median kept totals. 49.6% to 50.4% of cells per slide; Unassigned targets for 5.8% to
+      6.4% of the cells drawing 100153F1S (u 6.1%) and 10.7% to 11.4% of those drawing PSRGEN_051_023PA4 (u 10.9%);
+      jitter SD 0.218 to 0.226; at most 1.1% of cells short of their target; median kept totals 446 to 456 and 281 to
+      287, within 2 of their targets.
+    - Fold 0's stopping draw and first training draw: the per slide values of their reports in `fold0_gap.json`
+      (shares of cells, Unassigned shares, jitter SD, shares short of target, median kept and target totals) and the
+      efficiency's 5th and 95th percentiles equal those in the Mac smoke test's `gap.json`
+      (`work/phase1/debug_stage_b_round1/`) to the last digit, compared on 2026-12-02. The per type medians were not
+      compared.
+    - The scoring thinned with stage A's profiles, the stress test's files (`summary.json`: SHA256 `d055f3a8510c…`
+      and `bf1725f68df3…`, those of the copies brought to the Mac on 2026-11-13 for the depth bins, computed there on
+      2026-12-02): medians 461 to 462 (target 462) and 288.5 to 290 (target 290), at most 0.33% of cells short of
+      their target. Fold 0's rows of `thinning.csv` equal the Mac smoke test's (`work/phase1/debug_stage_b_round1/`)
+      to the last digit, compared on 2026-12-02.
+  - **Training:** every fold stopped 15 epochs after the epoch it kept, 80, 73, 65, 90 and 56, and every training
+    `.err` is empty. τ 0.128, 0.133, 0.135, 0.125 and 0.143. The share of negative own gene slopes on the inner
+    validation donors is 0.023, 0.020, 0.020, 0.032 and 0.020 at full depth and 0.023, 0.022, 0.021, 0.031 and 0.018
+    on the stopping draw. Stage A's, from `final/gap.csv`: kept epochs 50, 40, 26, 38 and 26, τ 0.195, 0.207, 0.210,
+    0.212 and 0.206, and negative own gene slopes 0.027, 0.024, 0.022, 0.033 and 0.019 at full depth. After the
+    first, each training draw was made during the epoch before it, in a median of 45 to 51 s per fold (`gap.json`)
+    against epochs of a median 62 to 72 s (the training logs), and the median wait for a draw was 0 s (`gap.json`);
+    round 2's extra steps could change that.
+  - **Result,** round 1 minus stage A on the same cells, goal 1's statistic: the median over the six types of each
+    type's difference in median within cell type Spearman over its expressed proteins, with its 90% donor bootstrap
+    interval (1,000 draws). 137,764 cells, 35 donor and fold entries from 31 donors, 78 expressed pairs.
+    - Thinned to 100153F1S: +0.072 (90% interval +0.052 to +0.083), above 0.
+    - Thinned to PSRGEN_051_023PA4: +0.082 (+0.068 to +0.107), above 0.
+    - Full depth: +0.011 (−0.008 to +0.017), no clear difference.
+  - **Reading, the note's first case** ("What round 1's result would mean", written before the run): thinned above 0
+    on both slides and full depth not below 0, so training at Xenium depth helps on thinned RNA, with no clear cost
+    at full depth.
+  - **By cell type** (`by_type.csv`; information, since the reading uses the median over the types): thinned, every
+    type's interval lies above 0 on both slides, from +0.039 (fibroblast, +0.015 to +0.080) to +0.129 (endothelial)
+    on 100153F1S and from +0.025 (B cell, +0.016 to +0.081) to +0.133 (endothelial) on PSRGEN_051_023PA4. At full
+    depth, myeloid's lies below 0, at −0.062 (−0.093 to −0.037); fibroblast reads −0.055 (−0.063 to +0.023), and the
+    other four types' intervals include 0 (B cell +0.021, endothelial +0.023, NK +0.043, T cell +0.001).
+  - **Limits, as the note sets them:** both models stopped on these donors, each on its own version of their RNA, so
+    each comparison leans a little toward the model that stopped on RNA like the RNA scored: round 1 when thinned,
+    stage A at full depth. 27 of the 31 inner donors are held out donors of another fold (the note's "One overlap"):
+    developed on here, they also count in stage B's held out test, and decision 7's report of that test on the 43
+    held out donors that are never inner donors is free of the overlap. totalVI is not in round 1, so these numbers
+    don't say whether stage B closes the stress test's gap to totalVI; that is the held out stress test's question,
+    for round 2's model (decision 4).
+  - **Next, by the note:** round 2's mixing calibration and the line of the check against real Xenium go into the
+    note before round 2 runs; goal 5's numbers, with the project lead, come before round 2's model meets the held
+    out donors.
+  - **Files:** `inner_compare_cvae_fixbg_combc_sim1_d24_w256_own0.1/`; the four jobs' logs in `logs/`
+    (`synatlas_p1_profile_b_36674382`, `synatlas_p1_cvae5_36691475`, `synatlas_p1_cvae5_36709675` with its five
+    folds' logs and `_gpu.csv`, `synatlas_p1_inner_cmp_36709709` with `_gpu.csv`); and `stage_b_round1/`, each
+    fold's `gap.json` and the profile job's three JSON files. The fold models, the profiles' `.npz` files and
+    `inner_compare.h5ad` stay in the work folder on Alpine.

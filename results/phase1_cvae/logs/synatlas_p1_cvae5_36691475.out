@@ -1,0 +1,3 @@
+host c3gpu-a9-u31-1  python /projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/bin/python  job 36691475 task none
+code /projects/sreynoso@xsede.org/synovial_atlas  commit a979293 (from CODE_VERSION, packed by slurm/pack_code.sh)
+ERROR: no gene_panel.json found under the Xenium folder; set PANEL in slurm/config.local.sh

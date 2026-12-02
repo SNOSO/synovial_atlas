@@ -1,0 +1,96 @@
+{
+ "run": "cvae_fixbg_combc_sim1_d24_w256_own0.1",
+ "reference": "cvae_fixbg_combc_d24_w256_own0.1",
+ "folds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "device": "cuda",
+ "label": "Alpine",
+ "profiles": [
+  {
+   "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_100153F1S.npz",
+   "sha256": "d055f3a8510c53724f96a201bb8ef8cf0c46e5eb1bf8af9e11741bd49a32bd66"
+  },
+  {
+   "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_PSRGEN_051_023PA4.npz",
+   "sha256": "bf1725f68df3a7fff6f41c1a91d0bc52b9aedfa365fb515e16aba5af1a814f7c"
+  }
+ ],
+ "simulator": {
+  "profiles": [
+   {
+    "name": "100153F1S",
+    "sha256": "999d2f6f3b9f20f96cd9063206cb36fba9047378f1d110804db259c13d2b19b4"
+   },
+   {
+    "name": "PSRGEN_051_023PA4",
+    "sha256": "a4b7cc5780926a0bf305f1eda57af0478188f2c4921dc6f011942525c3276d06"
+   }
+  ],
+  "sigma": 0.22,
+  "folds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "seeds": {
+  "thinning": "0 + 1000 x fold + 3",
+  "bootstrap": 0
+ },
+ "comparisons": [
+  {
+   "comparison": "thin_100153F1S",
+   "run": "cvae_fixbg_combc_sim1_d24_w256_own0.1",
+   "reference": "cvae_fixbg_combc_d24_w256_own0.1",
+   "point": 0.07190742156905028,
+   "ci_lo": 0.05218128193812066,
+   "ci_hi": 0.0827011256835343,
+   "sd": 0.009501973633701576,
+   "level": 0.9,
+   "n_boot": 1000,
+   "reading": "above 0",
+   "cells": 137764,
+   "donors": 31,
+   "folds": 5
+  },
+  {
+   "comparison": "thin_PSRGEN_051_023PA4",
+   "run": "cvae_fixbg_combc_sim1_d24_w256_own0.1",
+   "reference": "cvae_fixbg_combc_d24_w256_own0.1",
+   "point": 0.08172298363214424,
+   "ci_lo": 0.06828080089847269,
+   "ci_hi": 0.10730091703337555,
+   "sd": 0.011717243192220516,
+   "level": 0.9,
+   "n_boot": 1000,
+   "reading": "above 0",
+   "cells": 137764,
+   "donors": 31,
+   "folds": 5
+  },
+  {
+   "comparison": "full",
+   "run": "cvae_fixbg_combc_sim1_d24_w256_own0.1",
+   "reference": "cvae_fixbg_combc_d24_w256_own0.1",
+   "point": 0.010911515485500123,
+   "ci_lo": -0.008493401920257208,
+   "ci_hi": 0.017484530367606083,
+   "sd": 0.008019733214426096,
+   "level": 0.9,
+   "n_boot": 1000,
+   "reading": "no clear difference",
+   "cells": 137764,
+   "donors": 31,
+   "folds": 5
+  }
+ ],
+ "max_cells": 0,
+ "s_pred": 100
+}

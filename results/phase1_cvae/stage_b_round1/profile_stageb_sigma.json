@@ -1,0 +1,39 @@
+{
+ "profiles": [
+  "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_100153F1S.npz",
+  "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_PSRGEN_051_023PA4.npz"
+ ],
+ "ref": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/ref_panel.h5ad",
+ "rows": [
+  {
+   "genes": "all genes",
+   "n_genes": 5009,
+   "robust_sd_between_slides": 0.42465245566713367,
+   "robust_sd_halves_100153F1S": 0.01810820240800236,
+   "robust_sd_halves_PSRGEN_051_023PA4": 0.029966665801337663,
+   "noise_variance_both_slides": 0.0003064770134245607,
+   "sigma_per_slide": 0.3000193586176585
+  },
+  {
+   "genes": "at least 1,000 transcripts on each slide",
+   "n_genes": 3644,
+   "robust_sd_between_slides": 0.31699672194070877,
+   "robust_sd_halves_100153F1S": 0.012277090692637568,
+   "robust_sd_halves_PSRGEN_051_023PA4": 0.020676537943051184,
+   "noise_variance_both_slides": 0.00014456154429642081,
+   "sigma_per_slide": 0.2239892410104318
+  },
+  {
+   "genes": "at least 10,000 transcripts on each slide",
+   "n_genes": 2140,
+   "robust_sd_between_slides": 0.25961994521760934,
+   "robust_sd_halves_100153F1S": 0.008680869254547897,
+   "robust_sd_halves_PSRGEN_051_023PA4": 0.014674365472648658,
+   "noise_variance_both_slides": 7.267362325985451e-05,
+   "sigma_per_slide": 0.18348002933771107
+  }
+ ],
+ "rule_sigma": 0.2239892410104318,
+ "settled_sigma": 0.22,
+ "rounds_to_settled": true
+}
