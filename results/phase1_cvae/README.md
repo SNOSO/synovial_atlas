@@ -1332,3 +1332,68 @@ On Alpine the scripts write into this folder of the code checkout
     folds' logs and `_gpu.csv`, `synatlas_p1_inner_cmp_36709709` with `_gpu.csv`); and `stage_b_round1/`, each
     fold's `gap.json` and the profile job's three JSON files. The fold models, the profiles' `.npz` files and
     `inner_compare.h5ad` stay in the work folder on Alpine.
+- 2026-12-02, the rule for a meaningful and stable cell type and protein pair, written before any table or figure
+  that groups pairs by it. It follows the project lead's answers for the per protein work, as the user reported
+  them: per protein means within each cell type; both the model's Spearman per protein per cell type and each gene's
+  own RNA against its protein per cell type; and "biologically meaningful and stable" defined from the data.
+  - **The rule:** a pair is meaningful and stable when both of these hold.
+    - **Expressed in the type:** the type's mean measured CLR is at or above the protein's overall mean, over the
+      held out cells pooled across folds. This is `phase1/evaluate.py`'s definition (`expressed_mask`), on AMP's
+      values, the evaluation's truth.
+    - **Stable:** on the held out cells of the type, each cell's ADT counts for all 58 antibodies are split in two at
+      random (binomial, p = 0.5, seed 0), and each half is transformed as below. The Spearman r between the halves is
+      taken within the type, over its held out cells pooled across folds, and corrected to full counts with
+      2r / (1 + r) (for a Spearman, approximately). That is the pair's reliability, and the pair is stable when its
+      floored reliability (below) is at least 0.5. A second split, with seed 1, is reported beside the first to show
+      that the split doesn't matter.
+  - **The ceiling:** the square root of the reliability, an upper bound (for a Spearman, approximately) on the best
+    within type Spearman any method could reach against the truth. The split removes counting noise only. Anything
+    else that reaches both halves (nonspecific binding, a cell's capture of an antibody) counts as signal although
+    RNA can't predict it, so the real ceiling can only be lower. A reliability at or below 0 gives a ceiling of 0,
+    and a pair whose floored reliability is at or below 0 is not stable. The ceiling is reported from both
+    reliabilities; the tables use the floored one's, with the plain one's beside it.
+  - **The transform is a stand in.** The truth (`obsm["protein_clr"]`) is AMP's
+    `qc_protein_CLR_normalized_filtered_matrix_2023-03-12.rds`, copied unchanged.
+    - AMP's notes (github.com/immunogenomics/RA_Atlas_CITEseq) name two steps: a CLR, then the removal of background
+      with a global Gaussian mixture model. A commented out line in their code points to the per cell CLR
+      (`singlecellmethods`' cellCLR). The background step's code isn't published.
+    - No version tested from the counts rebuilds the file (Mac debugging, `work/phase1/debug_clr_check/`,
+      2026-12-02). Each form of the per cell CLR, over the 58 antibodies, was tested as follows:
+      - **The current form,** log1p(x / exp(the cell's mean of log1p(x))), was tested:
+        - alone;
+        - with a constant per antibody, also within each sequencing pool and within each sample;
+        - with a free normalizer per cell and a constant per antibody;
+        - with a constant per cell;
+        - with a shift and scale per antibody, which rebuilds 34.6% of entries and AMP's zeros in 73.9%.
+      - **The older form,** log1p(x) minus the cell's mean of log1p(x), was tested with a shift and scale per antibody
+        (which includes a constant per antibody). It rebuilds 47.4% of entries and AMP's zeros in 86.5%.
+      - **Not tried:** a shift and scale per antibody within each sample or pool.
+    - **The stand in is the older form,** over the half's 58 antibodies. It was chosen because it is the closer of
+      the two forms to AMP's file (47.4% against 34.6% of entries, and 86.5% against 73.9% of zeros), a choice made
+      before any reliability was computed.
+      - These tests could not confirm either form as AMP's step 1, so it is a stand in, not the truth's transform.
+      - A shift and scale per antibody would not change a within type Spearman, so the stand in has none.
+  - **The floored stand in.** AMP's file holds every zero count, and 54.7% of the positive counts, at 0, its lowest
+    value, so the truth ties many cells at the bottom. In the older form, a zero count is neither 0 nor always among a
+    type's lowest values. So in each half, within each pair:
+    - every zero count goes to the floor first;
+    - then the lowest remaining values go to the floor, until the share of the type's held out cells that AMP's file
+      holds at 0 for that protein is reached, ties at the cut broken at random with the split's seed;
+    - a half whose zero counts already reach that share gets nothing more;
+    - the floor is one value below all the others in the type, so the floored cells tie at the bottom as AMP's zeros
+      do. The older form has values below 0, so a floor at 0 would not be the lowest.
+
+    Both reliabilities, plain and floored, are reported; the groups use the floored one.
+  - **Each stand in's distance from the truth:** per pair, the within type Spearman between the stand in at full
+    counts and AMP's values, and the same for the floored stand in.
+  - **Nonspecific binding** shared by both halves counts as reproducible: an antibody that sticks to a cell type, or
+    a cell that binds more of every antibody. The expression part only partly guards against it, since nonspecific
+    binding can also lift a type's mean above the protein's overall mean.
+  - **Groups:** meaningful and stable (both hold), expressed but not stable, stable but not expressed, and neither.
+  - **Then:**
+    - the script and its test, debugged on the Mac;
+    - the reported numbers from an Alpine CPU job with both seeds, the script shown to the user before its code pack.
+      The same job computes own gene RNA against protein within each type for CD127, CD24, CD45(2D1), CD69 and
+      HLA-DR, from AMP's full transcriptome (IL7R, CD24, PTPRC, CD69 and HLA-DRA), marked as not on the Xenium
+      panel. CD45RA and CD45RO have none, since gene counts can't separate the isoforms;
+    - the tables and figures, from that job's output.
