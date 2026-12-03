@@ -1,0 +1,31 @@
+Computed on the Mac from Alpine's committed outputs, with no new runs: nothing was trained, predicted or scored on the Mac. The Spearman and intervals are stage A's comparisons' (Alpine, 2026-11-13); each pair's reliability, ceiling and group the reliability job's (Alpine, 36734622).
+script: phase1/per_protein_tables.py at HEAD c9466d2 (the script uncommitted)
+arguments: run cvae_fixbg_combc_d24_w256_own0.1, slides 100153F1S PSRGEN_051_023PA4
+checks passed: 276 pairs for each of the 7 methods in all six comparisons; the model's and own gene RNA's Spearman equal in each comparison and its inner comparison; flags and cell counts equal in all six and, for the expressed flags and counts, in reliability.csv; own gene RNA missing at full depth exactly for the five proteins off the panel and the two isoforms, filled for the five from own_gene_full.csv
+intervals: the 95% percentile interval over held out donors, 200 draws, from each folder's bootstrap_ci.csv
+groups: meaningful and stable 80; expressed, not stable 3; stable, not expressed 47; neither 146
+proteins with at least one meaningful and stable type: 46 of 46
+full: the model's Spearman above the ceiling in 0 pairs (0 meaningful and stable); over the 80 meaningful and stable pairs, the median share of the ceiling 0.575 and the model minus inner_e1000 median +0.025, the model higher in 70; the Spearman across all cells above the protein's median over its meaningful and stable types for 19 proteins and below it for 27
+thin_100153F1S: the model's Spearman above the ceiling in 0 pairs (0 meaningful and stable); over the 80 meaningful and stable pairs, the median share of the ceiling 0.475 and the model minus inner_e1000 median -0.026, the model higher in 22; the Spearman across all cells above the protein's median over its meaningful and stable types for 25 proteins and below it for 21
+thin_PSRGEN_051_023PA4: the model's Spearman above the ceiling in 0 pairs (0 meaningful and stable); over the 80 meaningful and stable pairs, the median share of the ceiling 0.344 and the model minus inner_e1000 median -0.079, the model higher in 13; the Spearman across all cells above the protein's median over its meaningful and stable types for 31 proteins and below it for 15
+own gene RNA missing thinned to PSRGEN_051_023PA4 though on the panel: Endothelial CD278, NK CD21
+inputs (SHA256): {
+ "protein_reliability/reliability.csv": "1d736e01d71c75792e1a4de787b943fe7da8b804e13fc6d3d0ad9ed36cdd34bb",
+ "protein_reliability/own_gene_full.csv": "9810fa9d6505800919dd31efc62fb1da633450f9a955cac6f4325b7ab6be7a31",
+ "compare_cvae_fixbg_combc_d24_w256_own0.1/spearman_by_type.csv": "5e3de57458248c74996d6885fcf88bc635eafe7fe9a010efe7acfd124bbd004b",
+ "compare_cvae_fixbg_combc_d24_w256_own0.1/bootstrap_ci.csv": "3fac65ca51a5d1f58d2f390c64f15363cf3f5c9fd50faaaa960c59ac9ee8c932",
+ "compare_cvae_fixbg_combc_d24_w256_own0.1/spearman_overall.csv": "69dce84edde1056ba154676c687a0c72e2f340474d81d5f70c0bc778f3c56ebc",
+ "compare_inner_cvae_fixbg_combc_d24_w256_own0.1/spearman_by_type.csv": "924347b3390f6088c22adc0532840daa0d916bf8e20756da70a98ea27c8c7f4e",
+ "compare_inner_cvae_fixbg_combc_d24_w256_own0.1/bootstrap_ci.csv": "877d94db1105b716b062b81793139130baf83ead6c7f956c8bd0f73d4e6c932c",
+ "compare_thin_100153F1S/spearman_by_type.csv": "50bb694ec4712e1302a029f5d1d9d5bfde560a5247c939e240653889d2ebe295",
+ "compare_thin_100153F1S/bootstrap_ci.csv": "cf8348b5166e7104fd0193e17e3617c74f00ce15cc606e8d21396513b6a5f7c2",
+ "compare_thin_100153F1S/spearman_overall.csv": "47deee75fce3385cb34481ed4468c0b2894ba197117fa7bc60bab402fb916eb4",
+ "compare_inner_thin_100153F1S/spearman_by_type.csv": "559c81b81038d86c84742316134a0e701f2cc15c7f889a05392b41e9b4f04f27",
+ "compare_inner_thin_100153F1S/bootstrap_ci.csv": "56d20f6bca2a1c15f6512c6a32a3a6f3dfab25de653b3547492d2a754f6d136c",
+ "compare_thin_PSRGEN_051_023PA4/spearman_by_type.csv": "d53dc984b868aac2c1616c1857e1367724780837440b001d202167fcb51f88bc",
+ "compare_thin_PSRGEN_051_023PA4/bootstrap_ci.csv": "94774f01ed15068679ecb4899d67e4f9d9b3361d9b2448912cfbf9af8bf9c1f5",
+ "compare_thin_PSRGEN_051_023PA4/spearman_overall.csv": "38f5771a3b53f0333db442d5dd69692a8eb9beee7f278e8ab6f2609057a63852",
+ "compare_inner_thin_PSRGEN_051_023PA4/spearman_by_type.csv": "65ca853b0e8b8729445a1d015926939c205e60eb974124698c15492d5f53b813",
+ "compare_inner_thin_PSRGEN_051_023PA4/bootstrap_ci.csv": "1f94c9cb2e2347f7818a4c39fd32d7dacf0fec02cb012d4ca3c816a03b978aba"
+}
+wrote pairs.csv, proteins.csv and log.txt to results/phase1_cvae/per_protein_cvae_fixbg_combc_d24_w256_own0.1/, and fig_model_spearman.png, fig_model_minus_inner_e1000.png and fig_model_vs_ceiling.png to figures/per_protein_cvae_fixbg_combc_d24_w256_own0.1/, in 2s

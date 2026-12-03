@@ -1,0 +1,104 @@
+{
+ "label": "Alpine",
+ "scheme": "donor_k5",
+ "seeds": [
+  0,
+  1
+ ],
+ "min_stable": 0.5,
+ "held_out_cells": 270422,
+ "cell_types": [
+  "B cell",
+  "Endothelial",
+  "Fibroblast",
+  "Myeloid",
+  "NK",
+  "T cell"
+ ],
+ "proteins": [
+  "CD45(2D1)",
+  "CD3",
+  "CD31",
+  "CD19",
+  "CD11b",
+  "CD34",
+  "CD64",
+  "CD20",
+  "CD11c",
+  "FR-beta",
+  "CD44",
+  "CD146",
+  "HLA-DR",
+  "Podoplanin",
+  "CD45RO",
+  "CD90",
+  "CD206",
+  "CD112",
+  "CD8a",
+  "CD45RA",
+  "CD144",
+  "CD4",
+  "CD141",
+  "CD21",
+  "EGFR",
+  "CD278",
+  "CD279",
+  "CD27(LG.3A10)",
+  "CD107a",
+  "CD127",
+  "CD38(HIT2)",
+  "CD86",
+  "CD163",
+  "CD24",
+  "CD14",
+  "CD1c",
+  "CD55",
+  "CD69",
+  "CD68",
+  "CD155",
+  "CD314",
+  "CD304",
+  "CD16",
+  "CD195",
+  "CD192",
+  "CD56"
+ ],
+ "groups": {
+  "neither": 146,
+  "meaningful and stable": 80,
+  "stable, not expressed": 47,
+  "expressed, not stable": 3
+ },
+ "pairs_without_floored_reliability": 0,
+ "inputs": {
+  "ref_panel": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/ref_panel.h5ad",
+   "sha256": "c48cef8601b3451ebeb4db432873d1a088bc71f1a1f8121f1de34958fe0c8023"
+  },
+  "amp": {
+   "path": "/projects/sreynoso@xsede.org/synovial_atlas/amp_ra_synovium_citeseq_2023-03-12.h5ad",
+   "sha256": "b84d1b2d27241728451c9fc92a2ccfd0f5f7f368b2a318f9bc60e0d1203122fb"
+  },
+  "check_table": {
+   "path": "results/phase1_cvae/compare_cvae_fixbg_combc_d24_w256_own0.1/spearman_by_type.csv",
+   "sha256": "5e3de57458248c74996d6885fcf88bc635eafe7fe9a010efe7acfd124bbd004b"
+  }
+ },
+ "off_panel_genes": {
+  "CD127": "IL7R",
+  "CD24": "CD24",
+  "CD45(2D1)": "PTPRC",
+  "CD69": "CD69",
+  "HLA-DR": "HLA-DRA"
+ },
+ "no_gene": [
+  "CD45RA",
+  "CD45RO"
+ ],
+ "versions": {
+  "numpy": "2.3.5",
+  "pandas": "2.3.3",
+  "scipy": "1.16.3"
+ },
+ "seconds": 225.7
+}

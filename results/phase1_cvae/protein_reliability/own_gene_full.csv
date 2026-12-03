@@ -1,0 +1,31 @@
+cell_type,protein,n_cells,spearman,gene,on_xenium_panel,source,expressed_in_type
+B cell,CD127,27323,0.030644469431039077,IL7R,False,"AMP's full transcriptome, X",False
+B cell,CD24,27323,0.5573844731811449,CD24,False,"AMP's full transcriptome, X",True
+B cell,CD45(2D1),27323,0.23099687204965194,PTPRC,False,"AMP's full transcriptome, X",True
+B cell,CD69,27323,0.29603195046278735,CD69,False,"AMP's full transcriptome, X",True
+B cell,HLA-DR,27323,0.5640511817364462,HLA-DRA,False,"AMP's full transcriptome, X",True
+Endothelial,CD127,18885,0.015805720770737948,IL7R,False,"AMP's full transcriptome, X",False
+Endothelial,CD24,18885,0.05686851125797459,CD24,False,"AMP's full transcriptome, X",False
+Endothelial,CD45(2D1),18885,0.07338450274559565,PTPRC,False,"AMP's full transcriptome, X",False
+Endothelial,CD69,18885,0.011714866500262967,CD69,False,"AMP's full transcriptome, X",False
+Endothelial,HLA-DR,18885,0.608337220460526,HLA-DRA,False,"AMP's full transcriptome, X",True
+Fibroblast,CD127,61818,0.022666538820185968,IL7R,False,"AMP's full transcriptome, X",False
+Fibroblast,CD24,61818,0.05847318237735087,CD24,False,"AMP's full transcriptome, X",False
+Fibroblast,CD45(2D1),61818,0.10261003599756717,PTPRC,False,"AMP's full transcriptome, X",False
+Fibroblast,CD69,61818,-0.014236963790707722,CD69,False,"AMP's full transcriptome, X",False
+Fibroblast,HLA-DR,61818,0.5219125199234678,HLA-DRA,False,"AMP's full transcriptome, X",False
+Myeloid,CD127,66654,0.25417912206457216,IL7R,False,"AMP's full transcriptome, X",False
+Myeloid,CD24,66654,0.040889261441123,CD24,False,"AMP's full transcriptome, X",False
+Myeloid,CD45(2D1),66654,0.1488071353566777,PTPRC,False,"AMP's full transcriptome, X",True
+Myeloid,CD69,66654,0.08269714531461617,CD69,False,"AMP's full transcriptome, X",False
+Myeloid,HLA-DR,66654,0.3331989634965285,HLA-DRA,False,"AMP's full transcriptome, X",True
+NK,CD127,8039,0.3711698219568237,IL7R,False,"AMP's full transcriptome, X",False
+NK,CD24,8039,-0.004855448673509279,CD24,False,"AMP's full transcriptome, X",False
+NK,CD45(2D1),8039,0.15063214475228448,PTPRC,False,"AMP's full transcriptome, X",True
+NK,CD69,8039,0.17304557991626518,CD69,False,"AMP's full transcriptome, X",True
+NK,HLA-DR,8039,0.11269264573867872,HLA-DRA,False,"AMP's full transcriptome, X",False
+T cell,CD127,87703,0.6402317472472364,IL7R,False,"AMP's full transcriptome, X",True
+T cell,CD24,87703,0.019202389199582354,CD24,False,"AMP's full transcriptome, X",False
+T cell,CD45(2D1),87703,0.09342475742416625,PTPRC,False,"AMP's full transcriptome, X",True
+T cell,CD69,87703,0.01047187808222292,CD69,False,"AMP's full transcriptome, X",True
+T cell,HLA-DR,87703,0.2869372534668296,HLA-DRA,False,"AMP's full transcriptome, X",False

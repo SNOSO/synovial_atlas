@@ -1,0 +1,41 @@
+{
+ "cells_per_type": {
+  "here": {
+   "B cell": 27323,
+   "Endothelial": 18885,
+   "Fibroblast": 61818,
+   "Myeloid": 66654,
+   "NK": 8039,
+   "T cell": 87703
+  },
+  "check_table": {
+   "B cell": 27323,
+   "Endothelial": 18885,
+   "Fibroblast": 61818,
+   "Myeloid": 66654,
+   "NK": 8039,
+   "T cell": 87703
+  }
+ },
+ "expressed_flags": {
+  "pairs": 276,
+  "differ_from_check_table": 0
+ },
+ "own_gene_rna_panel": {
+  "pairs_with_panel_gene": 234,
+  "nan_pattern_equal": true,
+  "identical": 234,
+  "max_abs_diff": 0.0
+ },
+ "seeds": {
+  "reliability_plain": {
+   "max_abs_diff": 0.037493596336002494,
+   "median_abs_diff": 0.002215733429943023
+  },
+  "reliability_floored": {
+   "max_abs_diff": 0.044637146702167174,
+   "median_abs_diff": 0.002489620082578914
+  },
+  "stable_differs": 2
+ }
+}

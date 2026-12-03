@@ -1,0 +1,9 @@
+Alpine: phase1/protein_reliability.py (the rule of results/phase1_cvae/README.md, 2026-12-02); held out cells, no model
+270,422 held out cells in 5 folds, 6 cell types, 46 proteins
+checks passed: cells per type as the check table; expressed flags equal in all 276 pairs; own gene RNA identical in all 234 pairs with a panel gene
+own gene RNA from AMP's transcriptome (not on the Xenium panel): CD127 (IL7R) median over types +0.142; CD24 (CD24) median over types +0.049; CD45(2D1) (PTPRC) median over types +0.126; CD69 (CD69) median over types +0.047; HLA-DR (HLA-DRA) median over types +0.428
+seed 0: plain reliability median 0.501, floored median 0.468; 10s
+seed 1: plain reliability median 0.506, floored median 0.471; 10s
+groups: meaningful and stable 80; expressed, not stable 3; stable, not expressed 47; neither 146; pairs without a floored reliability (a constant half) 0
+seed 0 against seed 1: floored reliability differs by at most 0.0446 (median 0.0025); plain at most 0.0375; stable differs in 2 pairs
+the stand in against the truth within type: median 0.806, floored 0.961

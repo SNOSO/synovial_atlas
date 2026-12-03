@@ -1,12 +1,14 @@
 # Imputation model, stage A: results
 
-Everything stage A of the imputation model produces, and stage B's round 1 (`notes/stage_b_simulator.md`), from the
-runs on Alpine. Runs on a Mac are for debugging and are not kept here. Tracked in git, as `results/phase1/` is; the
-method, the pass criteria and the commands are in the main README, section "Imputation model, stage A".
+Everything stage A of the imputation model produces, stage B's round 1 (`notes/stage_b_simulator.md`) and the per
+protein work (the rule of 2026-12-02), from the runs on Alpine. Runs on a Mac are for debugging and are not kept here,
+apart from tables made on the Mac from Alpine's outputs, which say so (`depth_bins_<run>/`, `per_protein_<run>/`).
+Tracked in git, as `results/phase1/` is; the method, the pass criteria and the commands are in the main README,
+section "Imputation model, stage A".
 
 | Path | What | Made by |
 |---|---|---|
-| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
+| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`), `synatlas_p1_reliability_<job>` (the per pair reliability of the measured protein, `protein_reliability.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files and the reliability job write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
@@ -32,6 +34,8 @@ method, the pass criteria and the commands are in the main README, section "Impu
 | `depth_bins_<run>/` | **computed on the Mac from Alpine's thinned predictions** (Mac debugging, 2026-11-13): the stress test's difference by depth bin, each cell's panel transcripts after thinning in the bins of the main README's goal 5 proposal, per slide against both totalVI baselines (`depth_bins.csv`), each cell type's difference per bin (`depth_bins_by_type.csv`) and each fold's redone thinning report against the stored one (`thinning_check.csv`), with `log.txt` | `phase1/stress_depth_bins.py --run <run> --slides <slide> --out ...`, on a Mac with the thinned runs' predictions and the profiles in its work folder |
 | `inner_compare_<run>/` | stage B's round 1 against stage A's model on the inner validation donors (`notes/stage_b_simulator.md`), at full depth and thinned to each slide with stage A's profiles: the three comparisons (`comparisons.csv`), each cell type's difference (`by_type.csv`), each fold and slide's thinning report (`thinning.csv`), the checks made before any score (`checks.json`), `summary.json` and `log.txt`; no held out donor and no totalVI | `phase1/compare_inner_models.py --run <run>` (`slurm/compare_inner_models.sbatch`) |
 | `stage_b_round1/` | stage B's round 1, from Alpine's work folder: each fold's `gap.json` (`fold<k>_gap.json`: the kept epoch, τ, the simulator's settings and seeds, the stopping draw's and first training draw's reports, the draw times and waits, the batch checks) and the profile job's summaries of stage B's profiles (`profile_stageb_<slide>.json`) and of the jitter rule (`profile_stageb_sigma.json`) | `phase1/train_cvae.py --simulate ... --skip-held-out` (`slurm/train_cvae_folds.sbatch`); `phase1/xenium_profile.py --stage-b`, `--sigma-check` (`slurm/stage_b_profile.sbatch`) |
+| `protein_reliability/` | the per pair reliability of the measured protein, by the rule of 2026-12-02 (job 36734622): each cell type and protein pair's split half reliability, plain and floored, with both seeds, its ceiling, stable and group, and each stand in's distance from the truth (`reliability.csv`); own gene RNA from AMP's full transcriptome for the five proteins whose genes the Xenium panel lacks (`own_gene_full.csv`); the checks made before anything was written (`checks.json`), `summary.json` and `log.txt` | `phase1/protein_reliability.py` (`slurm/protein_reliability.sbatch`) |
+| `per_protein_<run>/` | **made on the Mac from Alpine's committed outputs**, with no new runs (2026-12-03): every cell type and protein pair at full depth and thinned to each slide, with the model's, phase 1's totalVI's, `inner_e1000`'s and own gene RNA's within cell type Spearman and 95% donor intervals, the flags, reliability, ceiling and group, and the model's Spearman as a share of the ceiling (`pairs.csv`); one row per protein, the medians over its meaningful and stable types beside its Spearman across all cells, which pools the cell types (`proteins.csv`); `log.txt`. Its figures, the heatmaps of the model's Spearman and of the model minus `inner_e1000` and the model's Spearman against the ceiling, are in `figures/per_protein_<run>/` | `phase1/per_protein_tables.py` |
 
 On Alpine the scripts write into this folder of the code checkout
 (`/projects/$USER/synovial_atlas/results/phase1_cvae/`); copy it from there into this one to keep it.
@@ -1397,3 +1401,98 @@ On Alpine the scripts write into this folder of the code checkout
       HLA-DR, from AMP's full transcriptome (IL7R, CD24, PTPRC, CD69 and HLA-DRA), marked as not on the Xenium
       panel. CD45RA and CD45RO have none, since gene counts can't separate the isoforms;
     - the tables and figures, from that job's output.
+- 2026-12-03, the per pair reliability of the measured protein, by the rule above (2026-12-02), from Alpine. Job
+  36734622 (`slurm/protein_reliability.sbatch` with its defaults: seeds 0 and 1, stable at 0.5, at least 50 cells per
+  type) ran c9466d2's pack on CPU node c3cpu-c9-u26 on 2026-12-02, 23:49 to 23:53 by its files' times on Alpine, in
+  226 s by the script's own clock (`summary.json`). Its outputs and both logs came here on 2026-12-03 in one OnDemand
+  download (`protein_reliability_results.tar.gz`, SHA256 `7b8ed1e5d2aa…`), and on Alpine the user checked the bundle
+  and each of its seven files with `sha256sum -c` against the copies here.
+  - **Checks, read before any number: all passed** (`checks.json` and the job's `.out`).
+    - The job ran c9466d2, as the pack's `CODE_VERSION` says.
+    - AMP's file and `ref_panel.h5ad` hold the same cells in the same order, and the 270,422 held out cells, in 5
+      folds, number per type as the check table's `n_cells` (27,323 B cells to 87,703 T cells).
+    - The expressed flags equal the committed check table's
+      (`compare_cvae_fixbg_combc_d24_w256_own0.1/spearman_by_type.csv`) in all 276 pairs, and the own gene RNA of the
+      234 pairs with a panel gene equals its `rna` rows exactly (largest difference 0).
+    - The inputs are the files the Mac debugging run read, by SHA256 (`summary.json`, against
+      `work/phase1/debug_protein_reliability/summary.json`): `ref_panel.h5ad` `c48cef8601b3…`, AMP's h5ad
+      `b84d1b2d2724…` and the check table `5e3de5745824…`, which the user also found in Alpine's checkout.
+    - Every pair has a floored reliability: no half came out constant.
+    - The `.err` holds torch's NVML warning (a CPU node).
+  - **Against the Mac debugging run** (`work/phase1/debug_protein_reliability/`, compared on 2026-12-03):
+    `reliability.csv` is identical byte for byte. `own_gene_full.csv` differs in one Spearman, Myeloid HLA-DR, by
+    1.1e-10 (0.3331989634965285 here, 0.3331989633835232 on the Mac), with numpy 2.3.5 in the job's environment
+    (`summary.json`) and 1.26.4 on the Mac.
+  - **Result** (`log.txt`, `reliability.csv`, `own_gene_full.csv`):
+    - **Groups,** over the 276 pairs: meaningful and stable 80, expressed but not stable 3, stable but not expressed
+      47, neither 146.
+    - **Reliability,** median over the pairs: floored 0.468 with seed 0 and 0.471 with seed 1; plain 0.501 and
+      0.506. Ceilings run from 0.244 (T cell CD64, neither) to 0.996, and none is 0.
+    - **Seed 0 against seed 1:** the floored reliabilities are at most 0.045 apart (median 0.0025), the plain at most
+      0.037. The stable call differs in 2 pairs, both not expressed: Fibroblast CD163 (0.4931 with seed 0, 0.5004
+      with seed 1) and T cell CD14 (0.4975 and 0.5010). So the 80 meaningful and stable pairs are the same with
+      either seed.
+    - **Expressed but not stable:** Fibroblast CD304 (floored reliability 0.295), Fibroblast CD56 (0.463) and T cell
+      CD56 (0.489).
+    - **Each stand in against the truth** within type, median over the pairs: 0.806, and 0.961 floored.
+    - **Own gene RNA** from AMP's full transcriptome for the five proteins whose genes the Xenium panel lacks,
+      median over the six types: HLA-DR (HLA-DRA) +0.428, CD127 (IL7R) +0.142, CD45(2D1) (PTPRC) +0.126, CD24
+      (CD24) +0.049 and CD69 (CD69) +0.047.
+  - **Files:** `protein_reliability/` (`reliability.csv`, `own_gene_full.csv`, `checks.json`, `summary.json`,
+    `log.txt`) and the job's logs, `logs/synatlas_p1_reliability_36734622.out` and `.err`.
+- 2026-12-03, the per protein tables (`per_protein_cvae_fixbg_combc_d24_w256_own0.1/`) and figures
+  (`figures/per_protein_cvae_fixbg_combc_d24_w256_own0.1/`), **made on the Mac from Alpine's committed outputs**,
+  with no new runs (`phase1/per_protein_tables.py`, whose `log.txt` says so in its first line). Nothing was trained,
+  predicted or scored. Every Spearman and interval is from stage A's
+  comparisons of 2026-11-13 (`compare_cvae_fixbg_combc_d24_w256_own0.1/`,
+  `compare_inner_cvae_fixbg_combc_d24_w256_own0.1/`, `compare_thin_<slide>/` and `compare_inner_thin_<slide>/`), and
+  each pair's reliability, ceiling and group from the reliability job (above). The model is stage A's,
+  `cvae_fixbg_combc_d24_w256_own0.1`.
+  - **Checks, before anything was written: all passed.** Each comparison holds the 276 pairs for each of its 7
+    methods; the model's and own gene RNA's Spearman are the same in a comparison and its inner comparison; the
+    flags and cell counts are the same in all six folders and, for the expressed flags and counts, in
+    `reliability.csv`; own gene RNA is missing at full depth exactly for the five proteins off the panel and the two
+    isoforms.
+  - **`pairs.csv`, one row per cell type and protein pair (276):**
+    - the flags `expressed_in_type`, `comet_overlap`, `mostly_intracellular` and `own_gene_on_panel`, with where the
+      own gene RNA comes from;
+    - the floored and plain reliability (seed 0), the ceiling, stable and the group;
+    - at full depth and thinned to each slide, the within cell type Spearman of the model, phase 1's totalVI,
+      `inner_e1000` and own gene RNA, each with its 95% donor bootstrap interval from its folder's `bootstrap_ci.csv`
+      (percentile, 200 draws of the held out donors within each type: `evaluate.py`'s defaults, with which those jobs
+      ran);
+    - the model's Spearman as a share of the ceiling, at each depth. The ceiling is the measured protein's, so it is
+      the same at every depth of the RNA.
+
+    The own gene RNA of the five proteins off the panel is `own_gene_full.csv`'s, at full depth only and with no
+    interval; CD45RA and CD45RO have none. Thinned to PSRGEN_051_023PA4, two pairs with a panel gene have no own gene
+    RNA Spearman, Endothelial CD278 and NK CD21, as in that comparison's own table.
+  - **`proteins.csv`, one row per protein (46):** the types where the pair is meaningful and stable and their number,
+    and at each depth the median over those types of the model's Spearman and of its share of the ceiling, beside
+    the model's Spearman across all held out cells (`spearman_overall.csv`; the columns `model_all_cells_<depth>`).
+    That one pools the cell types, which can move it either way from the medians within type.
+  - **Figures,** in `figures/per_protein_cvae_fixbg_combc_d24_w256_own0.1/`, drawn for a reader new to the project in
+    the talk figures' words and colors: the model's within cell type Spearman per cell type and protein
+    (`fig_model_spearman.png`) and the model minus `inner_e1000` (`fig_model_minus_inner_e1000.png`), each at full
+    depth and both thinned depths; and the model's Spearman against each pair's ceiling (`fig_model_vs_ceiling.png`).
+    The figures call the meaningful and stable pairs "judged" (outlined, the others gray), `inner_e1000` totalVI and
+    the ceiling the best possible, an upper bound, so the model's shares of it are lower bounds ("at least"). They
+    group the proteins by the judged cell type in which the largest share of cells carry them (the fewest at 0 in
+    AMP's values), and give full depth's RNA counts per cell as the five folds' medians. Where totalVI does better they
+    use purple, which color blind readers can tell from the model's green; the talk figures' raspberry would merge
+    with it for deuteranopes.
+  - **Numbers** (`log.txt`, `pairs.csv`):
+    - Every protein is meaningful and stable in at least one type.
+    - No pair's Spearman is above its ceiling, at any depth. Over the 80 meaningful and stable pairs, the median share
+      of the ceiling is 0.575 at full depth, 0.475 thinned to 100153F1S and 0.344 thinned to PSRGEN_051_023PA4.
+    - Over the same pairs, the model minus `inner_e1000` has a median of +0.025 at full depth (the model higher in 70
+      of 80), −0.026 thinned to 100153F1S (higher in 22) and −0.079 thinned to PSRGEN_051_023PA4 (higher in 13).
+    - Pooling the types puts the Spearman across all cells above the protein's median over its meaningful and stable
+      types for 19 proteins at full depth and below it for 27 (25 and 21 thinned to 100153F1S, 31 and 15 thinned to
+      PSRGEN_051_023PA4).
+    - One meaningful and stable pair is near 0 for every method: B cell CD56, the model −0.016 (95% −0.110 to
+      +0.078), phase 1's totalVI −0.058, `inner_e1000` −0.036 and own gene RNA +0.051, against a ceiling of 0.727.
+      CD56 is the one antibody kept below the cut on η² across AMP's 77 clusters (0.12, under 0.2; the other 45
+      pass), kept as a COMET protein (the main README's "The 12 antibodies left out", and
+      `results/dropped_antibodies/antibodies.csv`). That fits the rule's caveat about nonspecific binding but doesn't
+      test it.
