@@ -6,6 +6,8 @@ apart from tables made on the Mac from Alpine's outputs, which say so (`depth_bi
 Tracked in git, as `results/phase1/` is; the method, the pass criteria and the commands are in the main README,
 section "Imputation model, stage A".
 
+Figures meant for readers and talks go in `figures/`; analysis outputs stay in `results/`.
+
 | Path | What | Made by |
 |---|---|---|
 | `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`), `synatlas_p1_reliability_<job>` (the per pair reliability of the measured protein, `protein_reliability.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files and the reliability job write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
@@ -1496,3 +1498,50 @@ On Alpine the scripts write into this folder of the code checkout
       pass), kept as a COMET protein (the main README's "The 12 antibodies left out", and
       `results/dropped_antibodies/antibodies.csv`). That fits the rule's caveat about nonspecific binding but doesn't
       test it.
+- 2026-12-03, the plan for the per pair reliability of the 12 antibodies left out of the model, written before any
+  number: information for a possible next model version, beside the main README's own gene check of the 12 ("The 12
+  antibodies left out", 2026-10-22), which names CD161 and PD-L2 as candidates for one, with PD-L1 and CCR6
+  borderline. **It changes nothing about the 46:** their reliability, flags, ceilings and groups
+  (`protein_reliability/`, job 36734622), the per protein tables and figures (`per_protein_<run>/`,
+  `figures/per_protein_<run>/`) and every stage A and stage B result stay as they are, and no stage A or stage B pass
+  line or comparison uses the 12's numbers.
+  - **The 12:** AMP's 58 antibodies less the model's 46, each with η² across AMP's 77 clusters below 0.2
+    (`results/dropped_antibodies/antibodies.csv`): CD119/IFN-gamma-R-alpha-chain, CD140a/PDGFR-alpha, CD161,
+    CD196/CCR6, CD209/DC-SIGN, CD226/DNAM-1(11A8), CD273/B7-DC/PD-L2, CD274/B7-H1/PD-L1, CD309/VEGFR2, CX3CR1,
+    IgG-Fc and IgM.
+  - **The rule of 2026-12-02, as job 36734622 ran it for the 46,** on the same held out cells (270,422 in 5 folds,
+    pooled in fold order as `evaluate.py` pools them):
+    - **Expressed in the type:** `evaluate.py`'s `expressed_mask` on AMP's values for all 58, from AMP's h5ad
+      (`obsm["protein_clr"]`, from which `phase1/prepare.py` copied the 46's into `ref_panel.h5ad`), cast to float32
+      as `prepare.py` casts the 46's. It compares each antibody's type means with that antibody's own overall mean,
+      so adding the 12 can't change the 46's flags; a check confirms that they are job 36734622's in all 276 pairs.
+    - **The splits:** job 36734622's draws (seeds 0 and 1, one generator per seed over the held out cells' counts of
+      all 58 antibodies at once), so the 12's halves come from the same splits as the 46's, and each half is
+      transformed by the same stand in (the older per cell CLR over the 58).
+    - **The floored stand in,** as for the 46: in each half, every zero count goes to the floor first, then the
+      lowest remaining values, until the floor holds the share of the type's cells that AMP's file holds at 0 for the
+      antibody. Ties at the cut are broken by generators seeded with the split's seed, the half, the type and the
+      antibody's number. The 46 keep their numbers (0 to 45, in `ref_panel.h5ad`'s order) and the 12 follow (46 to
+      57, in AMP's order), so the 46's generators stay job 36734622's.
+    - **The ceiling, stable (the floored reliability with seed 0 at least 0.5), the four groups and each stand in's
+      distance from the truth,** as for the 46. The rule's caveat holds here too: nonspecific binding shared by both
+      halves counts as reproducible, and the expression part only partly guards against it.
+    - **No own gene RNA:** the main README's own gene check covers the 12's genes.
+  - **Checks, each stopping the job before anything is written:**
+    - AMP's two protein tables (`protein_counts` and `protein_clr`) name the same 58 antibodies in the same order,
+      the 46 among them;
+    - AMP's file and `ref_panel.h5ad` hold the same cells in the same order;
+    - AMP's values for the 46, cast to float32, equal `ref_panel.h5ad`'s in every entry;
+    - the counts are whole, and each split's halves add up to them;
+    - all 58 go through one pass, and the 46's rows from it, the flags included, equal job 36734622's
+      `reliability.csv` in every row and column. That shows that the 12 went through the 46's computation and that
+      nothing about the 46 moved.
+  - **Then:**
+    - the script (`phase1/protein_reliability_left_out.py`, which uses `phase1/protein_reliability.py`'s functions
+      and leaves that script unchanged), its tests and its job file (`slurm/protein_reliability_left_out.sbatch`,
+      CPU), debugged on the Mac (`work/phase1/debug_protein_reliability_left_out/`);
+    - this entry and the script shown to the user before the code pack;
+    - the reported numbers from the Alpine job, into `protein_reliability_left_out/`: `reliability.csv` (one row per
+      cell type and left out antibody, 72, with `protein_reliability/reliability.csv`'s columns apart from
+      `own_gene_off_panel`, and the antibody's full name), `checks.json`, `summary.json` and `log.txt`, recorded in a
+      later entry.

@@ -1,7 +1,9 @@
 """phase1/protein_reliability.py on made up data: the stand in's form, the split and its 2r / (1 + r) correction, the
 ceiling at or below 0, the floored stand in (zero counts first, then the lowest values, ties at the cut by the seed,
 the floor below all others), a reliability that separates a protein with signal from pure counting noise, and the
-whole script on made up files in the real files' layout, with its checks stopping it before anything is written."""
+whole script on made up files in the real files' layout, with its checks stopping it before anything is written.
+phase1/protein_reliability_left_out.py on the same files: the antibodies left out of the model through the same pass,
+the model proteins' rows equal to protein_reliability.py's table, and its checks stopping it."""
 import json
 import os
 import sys
@@ -15,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "phase1"))
 import protein_reliability as R  # noqa: E402
+import protein_reliability_left_out as L  # noqa: E402
 from synatlas import metrics as M  # noqa: E402
 
 
@@ -96,8 +99,9 @@ TYPES = np.array(["B cell", "Myeloid", "T cell"])
 
 
 def write_inputs(tmp, rng, n=900, amp_order=None):
-    """Made up files in the real files' layout: work/ref_panel.h5ad, work/splits_donor_k5.csv, amp.h5ad and the
-    check table, which takes its rna rows and expressed flags from the same arithmetic as the script."""
+    """Made up files in the real files' layout: work/ref_panel.h5ad, work/splits_donor_k5.csv, amp.h5ad (with AMP's
+    values for every antibody, whose float32 cast is ref_panel.h5ad's truth for the model proteins) and the check
+    table, which takes its rna rows and expressed flags from the same arithmetic as the script."""
     import anndata as ad
     work = tmp / "work"
     work.mkdir(exist_ok=True)
@@ -106,7 +110,8 @@ def write_inputs(tmp, rng, n=900, amp_order=None):
     sample = np.array([f"S{i}" for i in range(11)])[rng.integers(0, 11, n)]
     level = np.exp(rng.normal(2.5, 0.8, (n, len(AMP_ABS))))
     counts = rng.poisson(level).astype(float)
-    truth = np.maximum(R.older_clr(counts)[:, :4] - 0.3, 0).astype(np.float32)
+    amp_clr = np.maximum(R.older_clr(counts) - 0.3, 0)                 # AMP's values, every antibody (no new draws)
+    truth = amp_clr[:, :4].astype(np.float32)
     panel_genes = ["CD3E"] + [f"G{i}" for i in range(7)]
     dense = rng.poisson(3.0, (n, len(panel_genes))).astype(np.float32)
     dense[:, 0] += counts[:, 2] // 2                                    # CD3E follows CD3 a little
@@ -127,6 +132,7 @@ def write_inputs(tmp, rng, n=900, amp_order=None):
     order = np.arange(n) if amp_order is None else amp_order
     b = ad.AnnData(X=fx[order], obs=pd.DataFrame(index=names[order]), var=pd.DataFrame(index=full_genes))
     b.obsm["protein_counts"] = pd.DataFrame(counts[order], index=names[order], columns=AMP_ABS)
+    b.obsm["protein_clr"] = pd.DataFrame(amp_clr[order], index=names[order], columns=AMP_ABS)
     b.write_h5ad(tmp / "amp.h5ad")
     # the check table: as evaluate.py writes spearman_by_type.csv, from the same held out cells
     held = np.concatenate([np.flatnonzero(np.isin(sample, [f"S{2 * k}", f"S{2 * k + 1}"])) for k in range(5)])
@@ -191,3 +197,87 @@ def test_the_checks_stop_it_before_anything_is_written(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="different cells or order"):
         run(work, amp, table, tmp_path / "out3")
     assert not (tmp_path / "out3").exists()
+
+
+def run_left_out(work, amp, committed, out):
+    L.main(["--work", str(work), "--amp", str(amp), "--check-reliability", str(committed), "--out", str(out)])
+
+
+def test_the_left_out_antibodies_end_to_end(tmp_path, monkeypatch):
+    import anndata as ad
+    from synatlas.splits import train_test_masks
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    work, amp, table = write_inputs(tmp_path, np.random.default_rng(5))
+    run(work, amp, table, tmp_path / "out")
+    committed = tmp_path / "out" / "reliability.csv"
+    run_left_out(work, amp, committed, tmp_path / "left")
+    lo = pd.read_csv(tmp_path / "left" / "reliability.csv")
+    rel = pd.read_csv(committed)
+    assert lo.protein.tolist() == ["EXTRA1", "EXTRA2"] * 3 and (lo.antibody == lo.protein).all()
+    assert list(lo.columns) == (["cell_type", "protein", "antibody"]
+                                + [c for c in rel.columns if c not in ("cell_type", "protein", "own_gene_off_panel")])
+    assert np.allclose(lo.ceiling, R.ceiling(lo.reliability_floored_seed0))
+    assert (lo.stable == (lo.reliability_floored_seed0 >= 0.5)).all()
+    assert lo.group.tolist() == [R.GROUPS[(e, s)] for e, s in zip(lo.expressed_in_type, lo.stable)]
+    # the held out cells in fold order, AMP's values for all six antibodies cast to float32
+    p = ad.read_h5ad(work / "ref_panel.h5ad")
+    samples = p.obs["sample"].astype(str).to_numpy()
+    splits = pd.read_csv(work / "splits_donor_k5.csv")
+    held = np.concatenate([np.flatnonzero(train_test_masks(samples, splits, f)[1]) for f in range(5)])
+    ct = p.obs["cell_type"].astype(str).to_numpy()[held]
+    b = ad.read_h5ad(amp)
+    vals = b.obsm["protein_clr"][AMP_ABS].to_numpy(dtype=np.float32)[held].astype(np.float64)
+    expr = R.expressed_mask(vals, ct, AMP_ABS)                       # each antibody against its own overall mean
+    assert lo.expressed_in_type.tolist() == [bool(expr.loc[(t, q)]) for t, q in zip(lo.cell_type, lo.protein)]
+    # the same splits as the model proteins', the left out antibodies numbered after them
+    counts = b.obsm["protein_counts"][AMP_ABS].to_numpy()[held].astype(np.int64)
+    types = sorted(np.unique(ct))
+    k = np.stack([(vals[ct == t] == 0).sum(0) for t in types])
+    for s in (0, 1):
+        res = R.split_reliability(counts, list(range(len(AMP_ABS))), ct, types, k, s)
+        for key in ("reliability_plain", "reliability_floored"):
+            assert np.array_equal(lo[f"{key}_seed{s}"], res[key][:, len(PROTS):].ravel(), equal_nan=True)
+    checks = json.load(open(tmp_path / "left" / "checks.json"))
+    assert checks["rows_of_model_proteins"]["rows"] == 3 * len(PROTS)
+    assert checks["rows_of_model_proteins"]["columns_that_differ"] == {}
+    assert checks["rows_of_model_proteins"]["identical_byte_for_byte"] is True
+    assert checks["amp_values_of_model_proteins"]["differ_from_ref_panel"] == 0
+    assert checks["expressed_flags_of_model_proteins"]["differ_from_check_reliability"] == 0
+    summary = json.load(open(tmp_path / "left" / "summary.json"))
+    assert summary["label"] == "Mac debugging" and summary["left_out"] == ["EXTRA1", "EXTRA2"]
+    assert open(tmp_path / "left" / "log.txt").readline().startswith("Mac debugging")
+
+
+def test_the_left_out_checks_stop_it_before_anything_is_written(tmp_path, monkeypatch):
+    import anndata as ad
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    work, amp, table = write_inputs(tmp_path, np.random.default_rng(5))
+    run(work, amp, table, tmp_path / "out")
+    committed = tmp_path / "out" / "reliability.csv"
+    t = pd.read_csv(committed, float_precision="round_trip")
+    t.loc[t.reliability_floored_seed0.first_valid_index(), "reliability_floored_seed0"] += 1e-12
+    t.to_csv(tmp_path / "off.csv", index=False)                      # one model protein's value, off by a little
+    with pytest.raises(SystemExit, match="model proteins' rows from this pass differ"):
+        run_left_out(work, amp, tmp_path / "off.csv", tmp_path / "left1")
+    t = pd.read_csv(committed, float_precision="round_trip")
+    t.loc[0, "expressed_in_type"] = not t.loc[0, "expressed_in_type"]
+    t.to_csv(tmp_path / "flag.csv", index=False)                     # one model protein's expressed flag
+    with pytest.raises(SystemExit, match="expressed_in_type"):
+        run_left_out(work, amp, tmp_path / "flag.csv", tmp_path / "left2")
+    b = ad.read_h5ad(amp)
+    clr = b.obsm["protein_clr"].copy()
+    clr.iloc[0, 1] += 1e-3                                           # AMP's value for a model protein in one cell
+    b.obsm["protein_clr"] = clr
+    b.write_h5ad(tmp_path / "amp_value.h5ad")
+    with pytest.raises(SystemExit, match="AMP's values for the model proteins differ"):
+        run_left_out(work, tmp_path / "amp_value.h5ad", committed, tmp_path / "left3")
+    b = ad.read_h5ad(amp)
+    b.obsm["protein_clr"] = b.obsm["protein_clr"][AMP_ABS[::-1]]     # AMP's two tables in different orders
+    b.write_h5ad(tmp_path / "amp_order.h5ad")
+    with pytest.raises(SystemExit, match="don't name the same antibodies in the same order"):
+        run_left_out(work, tmp_path / "amp_order.h5ad", committed, tmp_path / "left4")
+    work, amp, _ = write_inputs(tmp_path, np.random.default_rng(5), amp_order=np.random.default_rng(9).permutation(900))
+    with pytest.raises(SystemExit, match="different cells or order"):
+        run_left_out(work, amp, committed, tmp_path / "left5")
+    for d in ("left1", "left2", "left3", "left4", "left5"):
+        assert not (tmp_path / d).exists()
