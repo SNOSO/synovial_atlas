@@ -6,7 +6,8 @@ apart from tables made on the Mac from Alpine's outputs, which say so (`depth_bi
 Tracked in git, as `results/phase1/` is; the method, the pass criteria and the commands are in the main README,
 section "Imputation model, stage A".
 
-Figures meant for readers and talks go in `figures/`; analysis outputs stay in `results/`.
+Figures meant for readers and talks go in `figures/`, drawn by the rules in `figures/README.md`; analysis outputs
+stay in `results/`.
 
 | Path | What | Made by |
 |---|---|---|
