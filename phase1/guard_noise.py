@@ -1,6 +1,8 @@
-"""Mac debugging: how often a model tied with totalVI would fall below the proposed robustness check's guard by chance,
-bin by bin, the way phase1/margin_noise.py set the main test's margin (notes/robustness_check_proposal.md, "Checking the
-−0.04 against chance", planned on 2026-11-24 before it ran). Nothing is trained or predicted.
+"""How often a model tied with totalVI would fall below the proposed robustness check's guard by chance, bin by bin, the
+way phase1/margin_noise.py set the main test's margin (notes/robustness_check_proposal.md, "Checking the −0.04 against
+chance", planned on 2026-11-24 before it ran). Nothing is trained or predicted. On the Mac it is debugging; inside a
+Slurm job (slurm/guard_noise.sbatch on Alpine) it gives the numbers goal 5's record reports (the user's decision of
+2026-12-03), and its log and summary.json say which.
 
     python phase1/guard_noise.py --work work/phase1 --out <folder>
 
@@ -113,9 +115,15 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     fh = open(os.path.join(args.out, "log.txt"), "w")
-    fh.write("Mac debugging: computed on the Mac from Alpine's thinned predictions (the stress test's runs, copied into "
-             "the work folder); nothing trained or predicted. Planned in notes/robustness_check_proposal.md on "
-             "2026-11-24 before it ran. Not a reported number.\n")
+    alpine = bool(os.environ.get("SLURM_JOB_ID"))
+    if alpine:
+        fh.write("Alpine: computed from the stress test's thinned predictions in the work folder; nothing trained or "
+                 "predicted. Planned in notes/robustness_check_proposal.md on 2026-11-24 before it first ran; run on "
+                 "Alpine for goal 5's record (the user's decision of 2026-12-03).\n")
+    else:
+        fh.write("Mac debugging: computed on the Mac from Alpine's thinned predictions (the stress test's runs, copied "
+                 "into the work folder); nothing trained or predicted. Planned in "
+                 "notes/robustness_check_proposal.md on 2026-11-24 before it ran. Not a reported number.\n")
     log = lambda m: SB.log(m, fh)
     log(f"arguments: {vars(args)}")
     labels = {b: SB.BASELINES.get(b, b) for b in args.baselines}
@@ -249,7 +257,7 @@ def main():
         json.dump({"guard": GUARD, "power": POWER, "step": STEP, "n_boot": args.n_boot, "donors": len(uniq),
                    "check_largest_difference": max(gaps), "intervals_checked": interval_checked,
                    "noisier_baseline_decides": decide.to_dict(orient="records"),
-                   "label": "Mac debugging"}, f, indent=1)
+                   "label": "Alpine" if alpine else "Mac debugging"}, f, indent=1)
     log(f"wrote {args.out}")
 
 

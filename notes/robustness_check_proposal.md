@@ -2,6 +2,9 @@
 
 13 November 2026
 
+**Decided by the user on 3 December 2026** (the project lead left the decisions to the user): approved as proposed,
+with three additions; see "Decision" at the end.
+
 **What the check is for.** On Xenium a cell's RNA is much sparser than in CITE-seq, and some of it comes from
 neighboring cells. Our goals ask that the model's accuracy fall gradually as RNA gets sparser and not collapse when
 a cell's RNA is mixed with a neighbor's. Stage B, which trains the model with a simulator of Xenium's RNA, needs
@@ -9,7 +12,7 @@ numbers for this before it runs. The check takes the held out donors' RNA, degra
 counts per cell, some RNA from a neighbor, false detections), gives totalVI the same RNA, and compares the two
 methods within bins of cells, by depth and by mixing.
 
-**The proposed numbers.** I wrote these on 22 October; they have not been approved.
+**The proposed numbers.** I wrote these on 22 October; the user approved them on 3 December (Decision, at the end).
 
 - Bins by depth: under 100, 100 to 249, 250 to 499, and 500 or more RNA counts per cell. Bins by mixing: no RNA
   from a neighbor, up to 10%, 10% to 25%, and over 25%.
@@ -68,3 +71,26 @@ Our goals also ask for agreement with COMET by depth and by mixing; this proposa
 ![Figure 1: by depth bin, the model minus totalVI on thinned RNA, against the proposed guard](../figures/talk/results3b_depth_test.png)
 
 ![Figure 2: each method's accuracy at full depth and thinned to each slide's depth](../figures/talk/results2_thinned.png)
+
+## Decision, 3 December 2026
+
+The project lead left the decisions to the user, who approved the proposal on 3 December with three additions. Their
+details were settled on 4 December, the last ones before the cluster's numbers for the guard.
+
+- The numbers above are approved as proposed.
+- The most mixed bin is the most mixed bin that counts.
+- The chance check is redone once round 2 sets the real mixing, on the same thinned held out predictions, with each
+  cell put in a mixing bin by a share drawn the way round 2's simulator draws it. It never uses the degraded RNA the
+  check will score, so it misses any extra noise that mixing adds to the predictions. If a model as good as totalVI
+  would then fall below −0.04 somewhere more than one time in five, every bin's guard becomes the limit such a model
+  clears everywhere four times in five, rounded away from zero to the next 0.005.
+- The guard applies against both versions of totalVI. Before the guard is recorded, the chance check runs on the
+  cluster, counting a model as good as totalVI as failing when it falls below −0.04 in any bin against either
+  version. One reading decides, chosen before the cluster's numbers: both slides' sixteen bins, with the mixing bins
+  imitated at the sizes of the depth bins. If such a model fails there more than one time in five, every bin's guard
+  becomes the limit it clears everywhere four times in five, rounded the same way; otherwise the guard stays at
+  −0.04. On the laptop, as debugging, this reading gave 19%, just under one time in five. The readings with mixing
+  bins rest on imitated bins and are redone with the real mixing, as above.
+- Stage B's main pass line must be met against both versions of totalVI.
+- Agreement with COMET by depth and by the mixed flag is described only, with no rule (decided on 4 December; main
+  README, goal 5).

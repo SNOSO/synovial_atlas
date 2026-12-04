@@ -221,9 +221,10 @@ type.
 - **The check against real Xenium:** within matched cell types, each gene's detection rate against depth matches the
   slides'. Its line is set before round 2 runs, and it is also run on round 1's draws, as information.
 - **Development:** as round 1, on the inner validation donors.
-- **Goal 5:** round 2's degraded held out RNA is goal 5's data (main README, goal 5's proposal). Goal 5's numbers,
-  with the project lead, are needed before round 2's model meets the held out donors under decision 5's reading.
-  Under the README's broader reading they are needed before round 2 runs.
+- **Goal 5:** round 2's degraded held out RNA is goal 5's data (main README, goal 5). Goal 5's numbers were decided
+  by the user on 2026-12-03 (the project lead left the decisions to the user), with the details of its additions
+  settled on 2026-12-04. Its addition b, the guard noise check redone with round 2's real mixing, comes after
+  round 2's mixing calibration is written here and before round 2's model meets the held out donors.
 
 ## Decisions
 

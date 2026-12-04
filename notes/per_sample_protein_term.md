@@ -1,7 +1,9 @@
 # A per sample and protein term: design note (2026-10-31)
 
-**Status: a proposal, not adopted.** It is written for the decision of the project lead and the user. Nothing here is
-coded or run, and nothing changes in the term, the pass line or the d and lambda rule until they decide.
+**Status: not adopted, decided by the user on 2026-12-03** (the project lead left the decisions to the user); the
+reasons, and what stays open, are under "Decision (2026-12-03)" at the end. The note was written for the decision of
+the project lead and the user. Nothing here was coded or run, and nothing changes in the term, the pass line or the d
+and lambda rule.
 
 ## What it can and cannot do
 
@@ -641,3 +643,18 @@ type's rise at seed 0:
 
 At seed 0 all three methods lose a lot to donor offsets (0.076 to 0.114), and the model loses the least at every seed,
 consistent with 1a.
+
+## Decision (2026-12-03): not adopted
+
+Decided by the user on 2026-12-03; the project lead left the decisions to the user.
+
+- **Not adopted,** for four reasons:
+  - for new donors the term only widens ranges, and the conformal calibration already delivers calibrated ranges: it
+    passed on the 43 never calibrated donors (the main README, "Conformal calibration: recorded");
+  - it is not a route to better point accuracy;
+  - the donor checks added no option to step 2 ("Results of the two checks", above);
+  - it would mean retraining, and redoing stage A, the calibration and stage B.
+- **Step 2 is closed.**
+- **AMP's answer about the five donors,** when it comes, is recorded as information, possibly for a sensitivity
+  analysis without those samples.
+- **Revisit only** if the Xenium ranges' calibration fails in a way the term would address.
