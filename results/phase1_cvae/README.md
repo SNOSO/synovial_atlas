@@ -38,7 +38,7 @@ Figures meant for readers and talks go in `figures/`; analysis outputs stay in `
 | `stage_b_round1/` | stage B's round 1, from Alpine's work folder: each fold's `gap.json` (`fold<k>_gap.json`: the kept epoch, τ, the simulator's settings and seeds, the stopping draw's and first training draw's reports, the draw times and waits, the batch checks) and the profile job's summaries of stage B's profiles (`profile_stageb_<slide>.json`) and of the jitter rule (`profile_stageb_sigma.json`) | `phase1/train_cvae.py --simulate ... --skip-held-out` (`slurm/train_cvae_folds.sbatch`); `phase1/xenium_profile.py --stage-b`, `--sigma-check` (`slurm/stage_b_profile.sbatch`) |
 | `protein_reliability/` | the per pair reliability of the measured protein, by the rule of 2026-12-02 (job 36734622): each cell type and protein pair's split half reliability, plain and floored, with both seeds, its ceiling, stable and group, and each stand in's distance from the truth (`reliability.csv`); own gene RNA from AMP's full transcriptome for the five proteins whose genes the Xenium panel lacks (`own_gene_full.csv`); the checks made before anything was written (`checks.json`), `summary.json` and `log.txt` | `phase1/protein_reliability.py` (`slurm/protein_reliability.sbatch`) |
 | `protein_reliability_left_out/` | the same per pair reliability for the 12 antibodies left out of the model, information for a possible next model version (the plan of 2026-12-03; job 36821258): one row per cell type and left out antibody, with `protein_reliability/reliability.csv`'s columns apart from `own_gene_off_panel` and the antibody's full name (`reliability.csv`); the checks made before anything was written, among them that the 46's rows from the same pass equal `protein_reliability/reliability.csv` (`checks.json`); `summary.json` and `log.txt`. Its figures, the 12 by cell type and the 12 beside the 46, are in `figures/protein_reliability_left_out/` | `phase1/protein_reliability_left_out.py` (`slurm/protein_reliability_left_out.sbatch`); the figures `phase1/left_out_figures.py` |
-| `per_protein_<run>/` | **made on the Mac from Alpine's committed outputs**, with no new runs (2026-12-03): every cell type and protein pair at full depth and thinned to each slide, with the model's, phase 1's totalVI's, `inner_e1000`'s and own gene RNA's within cell type Spearman and 95% donor intervals, the flags, reliability, ceiling and group, and the model's Spearman as a share of the ceiling (`pairs.csv`); one row per protein, the medians over its meaningful and stable types beside its Spearman across all cells, which pools the cell types (`proteins.csv`); `log.txt`. Its figures, the heatmaps of the model's Spearman and of the model minus `inner_e1000` and the model's Spearman against the ceiling, are in `figures/per_protein_<run>/` | `phase1/per_protein_tables.py` |
+| `per_protein_<run>/` | **made on the Mac from Alpine's committed outputs**, with no new runs (2026-12-03): every cell type and protein pair at full depth and thinned to each slide, with the model's, phase 1's totalVI's, `inner_e1000`'s and own gene RNA's within cell type Spearman and 95% donor intervals, the flags, reliability, ceiling and group, and the model's Spearman as a share of the ceiling (`pairs.csv`); one row per protein, the medians over its meaningful and stable types beside its Spearman across all cells, which pools the cell types (`proteins.csv`); `log.txt`. Its figures, the model's Spearman for each meaningful and stable pair as a dot chart, and the model minus `inner_e1000` and the model's Spearman as a share of the ceiling, both by cell type as bars, are in `figures/per_protein_<run>/` (redrawn on 2026-12-04) | `phase1/per_protein_tables.py` |
 
 On Alpine the scripts write into this folder of the code checkout
 (`/projects/$USER/synovial_atlas/results/phase1_cvae/`); copy it from there into this one to keep it.
@@ -1629,3 +1629,26 @@ On Alpine the scripts write into this folder of the code checkout
   - **Files:** `protein_reliability_left_out/` (`reliability.csv`, `checks.json`, `summary.json`, `log.txt`) and both
     jobs' logs, `logs/synatlas_p1_reliability_left_out_36776649.out` and `.err` (the first try) and
     `logs/synatlas_p1_reliability_left_out_36821258.out` and `.err`.
+- 2026-12-04, the per protein figures (`figures/per_protein_cvae_fixbg_combc_d24_w256_own0.1/`) redrawn at the user's
+  request, with no new numbers: `phase1/per_protein_tables.py` made the tables again identical byte for byte to the
+  committed `pairs.csv` and `proteins.csv`, and only the figures changed.
+  - All three carry only their titles, legends and labels, with no subtitle and no text below them; what judged,
+    expressed and the best possible mean stays in the entries of 2026-12-02 and 2026-12-03 above.
+  - `fig_model_spearman.png` is a dot chart in place of the heatmap: one row per meaningful and stable pair (80),
+    grouped by cell type and sorted by the full depth value, with the model's within cell type Spearman at full depth
+    and thinned to each slide as three dots on one axis, and a gray tick at the pair's best possible. The pairs not
+    judged aren't drawn. Its title's claim, that the judged pairs' median falls at each sparser depth (0.534, 0.422
+    and 0.312), is checked in the script.
+  - `fig_model_minus_inner_e1000.png` is bars in place of the heatmap, which the user found confusing too: the model's
+    Spearman minus `inner_e1000`'s (totalVI on the figure), the median over the judged pairs, for all 80 and for each
+    cell type at each depth, left or right of 0. All 80: +0.025, −0.026 and −0.079, the model ahead in 70, 22 and 13
+    of them; NK cells +0.036, −0.020 and −0.030; endothelial cells +0.030, −0.053 and −0.052; fibroblasts +0.024,
+    −0.028 and −0.041; myeloid cells +0.023, −0.032 and −0.102; B cells +0.021, +0.005 and −0.118; T cells +0.018,
+    −0.034 and −0.118. Its title's claim (above 0 at full depth, with the model ahead in more than half the pairs, and
+    below 0 at both sparser depths) is checked in the script.
+  - `fig_model_vs_ceiling.png` is a bar chart of the median share of the best possible, overall and by cell type, at
+    the three depths (full, then thinned to 100153F1S and to PSRGEN_051_023PA4), in place of the scatter against the
+    ceiling, which the user found confusing. A pair's share is the model's Spearman over its best possible; each bar is
+    the median over the judged pairs, all 80 in the top row and each cell type's below, with a line at 100%. All 80:
+    58%, 47% and 34%, as the title says; B cells 67%, 58% and 41%; fibroblasts 66%, 53% and 53%; T cells 63%, 48% and
+    33%; myeloid cells 58%, 48% and 37%; NK cells 54%, 33% and 25%; endothelial cells 39%, 26% and 26%.

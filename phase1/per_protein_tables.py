@@ -21,10 +21,13 @@ and the model's Spearman as a share of the ceiling.
 proteins.csv, one row per protein (46): the types where the pair is meaningful and stable and their number, and per
 depth the median over those types of the model's Spearman and of its share of the ceiling, beside the model's
 Spearman across all held out cells, which pools the cell types and so can sit above or below the medians within type.
-Figures, for a reader new to the project (the talk figures' words and colors): the model's Spearman per cell type and
-protein with the meaningful and stable pairs ("judged") outlined and the rest gray, the model minus inner_e1000 the
-same way, each at the three depths, and the model's Spearman against each pair's ceiling ("the best possible"). The
-tables and log.txt go to results/phase1_cvae/per_protein_<run>/, the figures to figures/per_protein_<run>/.
+Figures, for a reader new to the project (the talk figures' words and colors): the model's Spearman for each
+meaningful and stable ("judged") pair as a dot chart, the three depths as dots on one axis with the pair's ceiling ("the
+best possible") as a tick (in place of the heatmap since 2026-12-04, the user's choice); the model minus inner_e1000,
+the median over the judged pairs overall and by cell type, as bars left or right of 0 at each depth (in place of the
+heatmap since 2026-12-04); and the model's Spearman as a share of the ceiling, the median over the judged pairs overall
+and by cell type, as bars at each depth (in place of the scatter against the ceiling since 2026-12-04). The tables and
+log.txt go to results/phase1_cvae/per_protein_<run>/, the figures to figures/per_protein_<run>/.
 
 The checks stop the script before anything is written: each comparison holds the 276 pairs for each of its 7
 methods; the model's and own gene RNA's Spearman are the same in a comparison and its inner comparison; the flags and
@@ -59,23 +62,12 @@ MS = GROUPS[0]
 # deuteranopes (0.7).
 INK, GREY, MUTED, GRID = "#1f2328", "#57606a", "#8c959f", "#eaeef2"
 MODEL = ("#2e7a4f", "#e3f1e8")
+SHADES = (MODEL[0], "#6fb38a", "#c4e5cf")             # full depth, then RNA as sparse as each slide, lighter
 OTHER = ("#762a83", "#b690bd")                       # where totalVI does better; its half tone
 NOT_JUDGED = "#e4e7eb"
 THIN_LOGS = "synatlas_p1_cvae_3561676[01]_[0-4].out"   # the model's thinned runs, as figures/talk_figures.py reads them
 SLIDE_NAMES = {"100153F1S": "Xenium slide 1", "PSRGEN_051_023PA4": "Xenium slide 2"}
 SHOWN = {"FR-beta": "FRβ", "CD27(LG.3A10)": "CD27", "CD38(HIT2)": "CD38", "CD45(2D1)": "CD45"}   # names on the figures
-JUDGED_NOTE = ("Judged pairs: the cell type's mean measured protein is at or above the protein's mean over all cells, "
-               "and the protein's split half reliability in the type is at least 0.5 (the rule of 2 December 2026 in "
-               "results/phase1_cvae/README.md).")
-THIN_NOTE = ("Sparser RNA: the held out donors' RNA thinned to each Xenium slide's RNA counts per cell; full depth is "
-             "their RNA as measured.")
-LIMIT_NOTE = ("Best possible: each cell's antibody counts are split at random into two halves; how well the halves "
-              "agree within the cell type, corrected to full counts, is the protein's reliability, and its square root "
-              "is the best possible Spearman ρ, an upper bound.")
-TOTALVI_NOTE = "totalVI here is inner_e1000 (results/phase1_cvae/compare_inner_<run>/)."
-CLONES_NOTE = "CD27, CD38 and CD45 are the antibodies CD27(LG.3A10), CD38(HIT2) and CD45(2D1)."
-SOURCE = ("Made on the Mac from Alpine's committed outputs, with no new runs: stage A's comparisons of 13 November "
-          "2026 and the reliability job 36734622; every number is in results/phase1_cvae/per_protein_<run>/.")
 LABEL = ("Computed on the Mac from Alpine's committed outputs, with no new runs: nothing was trained, predicted or "
          "scored on the Mac. The Spearman and intervals are stage A's comparisons' (Alpine, 2026-11-13); each pair's "
          "reliability, ceiling and group the reliability job's (Alpine, 36734622).")
@@ -236,23 +228,6 @@ def depth_titles(results, slides):
     return out
 
 
-def protein_groups(pairs, zeros, types):
-    """Proteins grouped by the judged cell type in which the most cells carry them (the fewest at 0 in AMP's values,
-    ties to the first type), the model's best first within each group at full depth; any protein judged in no type
-    last."""
-    ms = pairs[pairs.group == MS].copy()
-    ms["at0"] = zeros.reindex(pd.MultiIndex.from_frame(ms[KEY])).to_numpy()
-    ms["rank"] = ms.cell_type.map({t: i for i, t in enumerate(types)})
-    home = ms.sort_values(["at0", "rank"], kind="stable").drop_duplicates("protein").set_index("protein")
-    order, groups = [], []
-    for t in types:
-        ps = home[home.cell_type == t].sort_values("model_full", ascending=False, kind="stable").index.tolist()
-        if ps:
-            groups.append((t, len(order), len(order) + len(ps)))
-            order += ps
-    return order + sorted(set(pairs.protein) - set(order)), groups
-
-
 def tick_label(t, signed=False):
     """A scale's tick: 0 plain, else one decimal where it is enough, two otherwise."""
     if abs(t) < 1e-12:
@@ -260,137 +235,215 @@ def tick_label(t, signed=False):
     return fmt(t, 1 if abs(round(t, 1) - t) < 1e-9 else 2, sign=signed)
 
 
-def grid_figure(pairs, value, order, groups, dl, titles, scale, ends, cbar_label, summary, title, sub, note, path):
-    """Cell types by proteins at each depth, for a reader new to the project: the judged pairs colored and outlined,
-    the others light gray, square cells with gaps between the groups of proteins, and each panel's summary on its
-    right. scale is (colormap, norm, ticks, signed ticks, extend). Positions in inches from the figure's bottom."""
-    import textwrap
-    import matplotlib.pyplot as plt
-    from matplotlib.cm import ScalarMappable
-    from matplotlib.patches import Rectangle
-    cmap, norm, ticks, signed, extend = scale
-    types = sorted(pairs.cell_type.unique())
-    judged = (pairs.assign(j=pairs.group == MS).pivot(index="cell_type", columns="protein", values="j")
-              .reindex(index=types, columns=order).fillna(False).to_numpy(dtype=bool))
-    group_of = np.full(len(order), len(groups))
-    for g, (_, a, b) in enumerate(groups):
-        group_of[a:b] = g
-    x = np.arange(len(order)) + 0.6 * group_of
-    W, left, width = 15.0, 1.3, 11.6
-    ph = width / (x[-1] - x[0] + 1.2) * len(types)                       # each panel's height, for square cells
-    bottoms = [1.75 + (len(dl) - 1 - k) * (ph + 0.55) for k in range(len(dl))]
-    top = bottoms[0] + ph
-    lines = title.count("\n")
-    H = top + 3.3 + 0.32 * lines
-    fig = plt.figure(figsize=(W, H))
-    for k, (name, _, _, _) in enumerate(dl):
-        ax = fig.add_axes([left / W, bottoms[k] / H, width / W, ph / H])
-        v = (pairs.pivot(index="cell_type", columns="protein", values=value(name))
-             .reindex(index=types, columns=order).to_numpy(dtype=float))
-        for i in range(len(types)):
-            for j in range(len(order)):
-                on = judged[i, j]
-                ax.add_patch(Rectangle((x[j] - 0.45, i - 0.45), 0.9, 0.9, linewidth=0.8 if on else 0,
-                                       facecolor=cmap(norm(v[i, j])) if on else NOT_JUDGED,
-                                       edgecolor=INK if on else "none"))
-        ax.set_xlim(x[0] - 0.6, x[-1] + 0.6)
-        ax.set_ylim(len(types) - 0.5, -0.5)
-        ax.tick_params(length=0, pad=4)
-        ax.set_yticks(range(len(types)), types, fontsize=12, color=INK)
-        if k == len(dl) - 1:
-            ax.set_xticks(x, [SHOWN.get(p, p) for p in order], rotation=90, fontsize=10.5, color=INK)
-        else:
-            ax.set_xticks([])
-        for s in ax.spines.values():
-            s.set_visible(False)
-        pad = 24 if k == 0 else 7
+def depth_labels(dl, titles):
+    """Each depth's legend label: its name with its RNA counts per cell (and the slide's ID) in brackets."""
+    out = []
+    for name, _, _, _ in dl:
         short, detail = titles[name]
-        ax.set_title(short, loc="left", fontsize=13.5, fontweight="bold", color=INK, pad=pad)
-        ax.annotate(detail, xy=(1, 1), xycoords="axes fraction", xytext=(0, pad), textcoords="offset points",
-                    ha="right", va="baseline", fontsize=11.5, color=GREY)
-        fig.text((left + width + 0.2) / W, (bottoms[k] + ph / 2) / H, summary(name), fontsize=12, color=INK,
-                 ha="left", va="center", linespacing=1.4)
-        if k == 0:
-            for t, a, b in groups:
-                ax.text(x[a:b].mean(), -0.62, t, ha="center", va="bottom", fontsize=11, color=GREY)
-    fig.text(left / W, (H - 0.3) / H, title, fontsize=17, fontweight="bold", color=INK, ha="left", va="top",
-             linespacing=1.25)
-    fig.text(left / W, (H - 0.75 - 0.32 * lines) / H, sub, fontsize=12.5, color=GREY, ha="left", va="top",
-             linespacing=1.5)
-    yl = top + 1.0                                                       # the legend's row
-    fig.text(left / W, (yl + 0.32) / H, cbar_label, fontsize=11.5, color=INK, ha="left", va="bottom")
-    cax = fig.add_axes([(left + 1.25) / W, yl / H, 3.0 / W, 0.18 / H])
-    cb = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal", ticks=ticks,
-                      extend=extend)
-    cb.ax.set_xticklabels([tick_label(t, signed) for t in ticks])
-    cb.outline.set_visible(False)
-    cb.ax.tick_params(labelsize=10.5, colors=GREY, length=0, pad=3)
-    fig.text((left + 1.15) / W, (yl + 0.09) / H, ends[0], fontsize=11, color=GREY, ha="right", va="center")
-    fig.text((left + 4.35) / W, (yl + 0.09) / H, ends[1], fontsize=11, color=GREY, ha="left", va="center")
-    x0 = left + 6.3
-    keys = [("white", INK, "judged: the cell type expresses the protein, measured reliably (%d of %d)"
-             % (judged.sum(), judged.size)), (NOT_JUDGED, "none", "not judged (%d)" % (judged.size - judged.sum()))]
-    for row, (face, edge, text) in enumerate(keys):
-        yy = yl + 0.15 - 0.33 * row
-        fig.patches.append(Rectangle((x0 / W, yy / H), 0.17 / W, 0.17 / H, transform=fig.transFigure, facecolor=face,
-                                     edgecolor=edge, linewidth=0.8))
-        fig.text((x0 + 0.25) / W, (yy + 0.085) / H, text, fontsize=11, color=INK, ha="left", va="center")
-    fig.text(left / W, 0.62 / H, textwrap.fill(note, 200), fontsize=9.5, color=MUTED, ha="left", va="top",
-             style="italic", linespacing=1.4)
+        out.append(f"{short} ({detail.replace(': ', ', ')})" if detail else short)
+    return out
+
+
+def share_figure(pairs, dl, titles, path):
+    """The model's Spearman as a share of the best possible, the median over the judged pairs, for all of them and for
+    each cell type, at each depth, as bars toward a 100% line, in place of the scatter against the ceiling (the user,
+    2026-12-04: the scatter was confusing); the title, legend and labels only."""
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+    j = pairs[pairs.group == MS]
+    names = [n for n, _, _, _ in dl]
+    cols = [f"model_share_of_ceiling_{n}" for n in names]
+    by_type = j.groupby("cell_type")[cols].median().sort_values(cols[0], ascending=False, kind="stable")
+    rows = [(f"All judged pairs ({len(j)})", [float(j[c].median()) for c in cols], True)]
+    rows += [(f"{t} ({int((j.cell_type == t).sum())})", [float(v) for v in by_type.loc[t]], False)
+             for t in by_type.index]
+    bar_h, bar_step, row_gap, first_gap = 0.17, 0.2, 0.38, 0.22         # inches
+    rows_y, y = [], 0.0
+    for r in range(len(rows)):
+        rows_y.append(y)
+        y += len(names) * bar_step + row_gap + (first_gap if r == 0 else 0)
+    body = y - row_gap
+    W, left, pw, top_block, bottom = 12.5, 2.6, 8.4, 1.95, 0.9
+    H = top_block + body + bottom
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([left / W, bottom / H, pw / W, body / H])
+    ax.tick_params(axis="x", labelsize=10.5, colors=GREY, length=0, pad=5)
+    ax.tick_params(axis="y", length=0, pad=8)
+    for (_, vals, bold), y0 in zip(rows, rows_y):
+        for i, v in enumerate(vals):
+            yc = y0 + i * bar_step + bar_h / 2
+            ax.barh(yc, v, height=bar_h, color=SHADES[i], edgecolor=MODEL[0], lw=0.7, zorder=3)
+            ax.text(v + 0.012, yc, f"{fmt(v * 100, 0)}%", va="center", ha="left", fontsize=10.5, color=INK,
+                    fontweight="bold" if bold else "normal", zorder=4)
+    ax.set_ylim(body, 0)                                                 # inches from the top
+    ax.set_xlim(0, 1.08)
+    ax.axvline(1.0, color=GREY, lw=1.3, ls=(0, (4, 3)), zorder=2)
+    ax.text(1.0, -0.1, "best possible", ha="center", va="bottom", fontsize=11, color=GREY, clip_on=False)
+    ax.set_yticks([y0 + bar_step + bar_h / 2 for y0 in rows_y], [lab for lab, _, _ in rows], fontsize=11.5)
+    for tl, (_, _, bold) in zip(ax.get_yticklabels(), rows):
+        tl.set_color(INK)
+        tl.set_fontweight("bold" if bold else "normal")
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"])
+    ax.set_xlabel("share of the best possible Spearman ρ the model reaches (median over the judged pairs)",
+                  fontsize=11.5, color=INK, labelpad=8)
+    ax.grid(axis="x", color=GRID, lw=1)
+    ax.set_axisbelow(True)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    share = rows[0][1]
+    fig.text(0.6 / W, (H - 0.3) / H, "The model reaches at least %s%% of the best possible accuracy at full RNA "
+             "depth,\nand at least %s%% and %s%% on RNA as sparse as Xenium's" % tuple(fmt(v * 100, 0) for v in share),
+             fontsize=16.5, fontweight="bold", color=INK, ha="left", va="top", linespacing=1.25)
+    handles = [Patch(facecolor=SHADES[i], edgecolor=MODEL[0], lw=0.7, label=lab)
+               for i, lab in enumerate(depth_labels(dl, titles))]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.6 / W, (H - 1.05) / H), ncol=1, frameon=False,
+               fontsize=11.5, handletextpad=0.5, labelspacing=0.45)
     fig.savefig(path, dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.3)
     plt.close(fig)
 
 
-def ceiling_figure(pairs, dl, titles, note, path):
-    """The model's Spearman against the best possible for each pair, at each depth, the judged pairs green."""
-    import textwrap
+def minus_figure(pairs, dl, titles, path):
+    """The model's Spearman minus totalVI's (inner_e1000, stopped on the same validation donors), the median over the
+    judged pairs, for all of them and for each cell type, at each depth, as bars left or right of 0, in place of the
+    heatmap (the user, 2026-12-04: the heatmap was confusing); the title, legend and labels only."""
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+    j = pairs[pairs.group == MS]
+    names = [n for n, _, _, _ in dl]
+    diff = pd.DataFrame({n: j[f"model_{n}"] - j[f"inner_e1000_{n}"] for n in names}).assign(cell_type=j.cell_type)
+    overall = [float(diff[n].median()) for n in names]
+    ahead = [int((diff[n] > 0).sum()) for n in names]
+    if not (overall[0] > 0 and ahead[0] > len(j) / 2 and all(v < 0 for v in overall[1:])):
+        raise SystemExit(f"the title's claim doesn't hold: medians {overall}, the model ahead in {ahead} of {len(j)}; "
+                         "nothing drawn")
+    by_type = diff.groupby("cell_type")[names].median().sort_values(names[0], ascending=False, kind="stable")
+    rows = [(f"All judged pairs ({len(j)})", overall, True)]
+    rows += [(f"{t} ({int((j.cell_type == t).sum())})", [float(v) for v in by_type.loc[t]], False)
+             for t in by_type.index]
+    bar_h, bar_step, row_gap, first_gap = 0.17, 0.2, 0.38, 0.22         # inches
+    rows_y, y = [], 0.0
+    for r in range(len(rows)):
+        rows_y.append(y)
+        y += len(names) * bar_step + row_gap + (first_gap if r == 0 else 0)
+    body = y - row_gap
+    W, left, pw, top_block, bottom = 12.5, 2.6, 8.4, 2.2, 0.9
+    H = top_block + body + bottom
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([left / W, bottom / H, pw / W, body / H])
+    ax.tick_params(axis="x", labelsize=10.5, colors=GREY, length=0, pad=5)
+    ax.tick_params(axis="y", length=0, pad=8)
+    for (_, vals, bold), y0 in zip(rows, rows_y):
+        for i, v in enumerate(vals):
+            yc = y0 + i * bar_step + bar_h / 2
+            ax.barh(yc, v, height=bar_h, color=SHADES[i], edgecolor=MODEL[0], lw=0.7, zorder=3)
+            ax.text(v + (0.003 if v >= 0 else -0.003), yc, fmt(v, 3, sign=True), va="center",
+                    ha="left" if v >= 0 else "right", fontsize=10.5, color=INK,
+                    fontweight="bold" if bold else "normal", zorder=4)
+    ax.axvline(0, color=INK, lw=1.2, zorder=2)
+    ax.set_ylim(body, 0)                                                 # inches from the top
+    ax.set_xlim(-0.15, 0.075)
+    ax.text(-0.006, -0.1, "← totalVI better", ha="right", va="bottom", fontsize=11.5, fontweight="bold",
+            color=OTHER[0], clip_on=False)
+    ax.text(0.006, -0.1, "the model better →", ha="left", va="bottom", fontsize=11.5, fontweight="bold",
+            color=MODEL[0], clip_on=False)
+    ticks = [-0.15, -0.1, -0.05, 0, 0.05]
+    ax.set_xticks(ticks, [tick_label(t, signed=True) for t in ticks])
+    ax.set_yticks([y0 + bar_step + bar_h / 2 for y0 in rows_y], [lab for lab, _, _ in rows], fontsize=11.5)
+    for tl, (_, _, bold) in zip(ax.get_yticklabels(), rows):
+        tl.set_color(INK)
+        tl.set_fontweight("bold" if bold else "normal")
+    ax.set_xlabel("the model's Spearman ρ minus totalVI's (median over the judged pairs)", fontsize=11.5,
+                  color=INK, labelpad=8)
+    ax.grid(axis="x", color=GRID, lw=1)
+    ax.set_axisbelow(True)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    fig.text(0.6 / W, (H - 0.3) / H, "At full RNA depth the model beats totalVI for most proteins and cell types;\n"
+             "on RNA as sparse as Xenium's, it falls behind", fontsize=16.5, fontweight="bold", color=INK,
+             ha="left", va="top", linespacing=1.25)
+    handles = [Patch(facecolor=SHADES[i], edgecolor=MODEL[0], lw=0.7, label=lab)
+               for i, lab in enumerate(depth_labels(dl, titles))]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.6 / W, (H - 1.05) / H), ncol=1, frameon=False,
+               fontsize=11.5, handletextpad=0.5, labelspacing=0.45)
+    fig.savefig(path, dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.3)
+    plt.close(fig)
+
+
+def column_split(counts):
+    """The cell types in two columns of panels, split so the taller column holds the fewest rows (the first such split
+    in the types' order), each column's types by their number of rows, most first."""
+    from itertools import combinations
+    types = list(counts.index)
+    best = None
+    for r in range(1, len(types)):
+        for one in combinations(types, r):
+            other = [t for t in types if t not in one]
+            tall = max(counts[list(one)].sum(), counts[other].sum())
+            if best is None or tall < best[0]:
+                best = (tall, list(one), other)
+    return [sorted(c, key=lambda t: (-counts[t], t)) for c in best[1:]]
+
+
+def dots_figure(pairs, dl, titles, path):
+    """The model's within type Spearman for each judged pair, for a reader new to the project, in place of the heatmap
+    (the user's choice, 2026-12-04): one row per pair, grouped by cell type in two columns of panels and sorted by the
+    full depth value, the three depths as dots on one axis and the pair's best possible as a gray tick; the title,
+    legend and labels only."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
-    ms = (pairs.group == MS).to_numpy()
-    share = {name: pairs.loc[ms, f"model_share_of_ceiling_{name}"].median() for name, _, _, _ in dl}
-    fig = plt.figure(figsize=(15, 7.8))
-    for k, (name, _, _, _) in enumerate(dl):
-        ax = fig.add_axes([0.06 + 0.318 * k, 0.185, 0.27, 0.5])
-        ax.set_xlim(0.15, 1.03)
-        ax.set_ylim(-0.2, 1.03)
-        ax.plot([0.15, 1.0], [0.15, 1.0], color=GREY, lw=1.3, ls=(0, (4, 3)), zorder=2)
-        p0, p1 = ax.transData.transform((0.3, 0.3)), ax.transData.transform((0.9, 0.9))
-        ax.text(0.62, 0.66, "best possible", rotation=np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0])),
-                rotation_mode="anchor", ha="center", va="bottom", fontsize=11, color=GREY)
-        ax.scatter(pairs.ceiling[~ms], pairs[f"model_{name}"][~ms], s=16, color="#cfd4da", lw=0, zorder=3)
-        ax.scatter(pairs.ceiling[ms], pairs[f"model_{name}"][ms], s=36, color=MODEL[0], edgecolor="white", lw=0.7,
-                   zorder=4)
-        ax.text(0.18, 0.99, f"the model reaches at least\na median {fmt(share[name] * 100, 0)}% of the best possible",
-                fontsize=12, fontweight="bold", color=MODEL[0], ha="left", va="top", linespacing=1.35)
-        short, detail = titles[name]
-        ax.set_title(short, loc="left", fontsize=13.5, fontweight="bold", color=INK, pad=24)
-        ax.annotate(detail, xy=(0, 1), xycoords="axes fraction", xytext=(0, 8), textcoords="offset points",
-                    fontsize=11, color=GREY, ha="left", va="bottom")
-        ax.set_xticks(np.arange(0.2, 1.01, 0.2), [fmt(t, 1) for t in np.arange(0.2, 1.01, 0.2)])
-        ax.set_yticks(np.arange(-0.2, 1.01, 0.2), [tick_label(t) for t in np.arange(-0.2, 1.01, 0.2)])
-        ax.set_xlabel("best possible Spearman ρ", fontsize=12, color=INK, labelpad=6)
-        if k == 0:
-            ax.set_ylabel("the model's Spearman ρ", fontsize=12, color=INK, labelpad=6)
-        ax.grid(color=GRID, linewidth=1)
-        ax.set_axisbelow(True)
-        ax.tick_params(labelsize=10.5, colors=GREY, length=0, pad=5)
-        for s in ax.spines.values():
-            s.set_visible(False)
+    j = pairs[pairs.group == MS]
     names = [n for n, _, _, _ in dl]
-    fig.text(0.06, 0.978, "The model reaches at least %s%% of the best possible accuracy at full RNA depth,\nand at "
-             "least %s%% and %s%% on RNA as sparse as Xenium's" % tuple(fmt(share[n] * 100, 0) for n in names),
-             fontsize=17, fontweight="bold", color=INK, ha="left", va="top", linespacing=1.25)
-    fig.text(0.06, 0.885, "Each dot is one protein in one cell type. Across: the most any prediction could reach "
-             "given the noise in counting the protein (an upper bound).\nUp: the model's Spearman ρ. A dot on the "
-             "dashed line would be as good as possible. The percentages are medians over the judged pairs, in green.",
-             fontsize=12.5, color=GREY, ha="left", va="top", linespacing=1.5)
-    handles = [Line2D([], [], marker="o", ls="", ms=7, color=MODEL[0], mec="white",
-                      label="judged: the cell type expresses the protein, measured reliably (%d)" % ms.sum()),
-               Line2D([], [], marker="o", ls="", ms=6, color="#cfd4da", label="not judged (%d)" % (~ms).sum())]
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.055, 0.8), ncol=2, frameon=False, fontsize=11.5,
-               handletextpad=0.3, columnspacing=2.2)
-    fig.text(0.06, 0.085, textwrap.fill(note, 205), fontsize=9.5, color=MUTED, ha="left", va="top", style="italic",
-             linespacing=1.4)
+    assert len(names) == 3, "full depth and two slides"
+    med = [float(j[f"model_{n}"].median()) for n in names]
+    if not all(a > b for a, b in zip(med, med[1:])):
+        raise SystemExit(f"the title's claim doesn't hold: the judged pairs' medians by depth {med}; nothing drawn")
+    sizes = [64, 56, 56]                                                # full depth's dot a little larger
+    cols = column_split(j.cell_type.value_counts().sort_index())
+    row_h, head, gap = 0.25, 0.42, 0.28
+    W, left, pw, colgap = 13.0, 1.35, 4.95, 1.6
+    top_block, bottom = 2.2, 0.85                                       # the title and legend; the x axis's label
+    body = max(sum(head + row_h * int((j.cell_type == t).sum()) + gap for t in col) for col in cols)
+    H = top_block + body + bottom
+    fig = plt.figure(figsize=(W, H))
+    for c, col in enumerate(cols):
+        x0, y = left + c * (pw + colgap), H - top_block
+        for k, t in enumerate(col):
+            d = j[j.cell_type == t].sort_values(f"model_{names[0]}", ascending=False, kind="stable")
+            n = len(d)
+            y -= head
+            ax = fig.add_axes([x0 / W, (y - n * row_h) / H, pw / W, n * row_h / H])
+            yy = np.arange(n)
+            vals = d[[f"model_{m}" for m in names]].to_numpy(dtype=float)
+            ax.hlines(yy, vals.min(1), vals.max(1), color="#cfd4da", lw=1.6, zorder=1)
+            ax.scatter(d.ceiling, yy, marker="|", s=90, color=GREY, lw=1.6, zorder=2)
+            for i in range(len(names) - 1, -1, -1):                      # full depth drawn last, on top
+                ax.scatter(vals[:, i], yy, s=sizes[i], color=SHADES[i], edgecolor=MODEL[0], lw=0.7,
+                           zorder=3 + len(names) - i)
+            ax.set_ylim(n - 0.5, -0.5)
+            ax.set_xlim(-0.05, 1.0)
+            ax.set_yticks(yy, [SHOWN.get(q, q) for q in d.protein], fontsize=10.5)
+            ticks = np.arange(0, 1.01, 0.2)
+            last = k == len(col) - 1
+            ax.set_xticks(ticks, [tick_label(v) for v in ticks] if last else [])
+            ax.grid(axis="x", color=GRID, lw=1)
+            ax.set_axisbelow(True)
+            ax.tick_params(length=0, pad=4, labelsize=10.5, colors=GREY)
+            for tl in ax.get_yticklabels():                               # after tick_params, which sets them gray
+                tl.set_color(INK)
+            for s in ax.spines.values():
+                s.set_visible(False)
+            ax.set_title(t, loc="left", fontsize=13, fontweight="bold", color=INK, pad=6)
+            if last:
+                ax.set_xlabel("how well the model puts the type's cells in the measured order (Spearman ρ)",
+                              fontsize=11.5, color=INK, labelpad=6)
+            y -= n * row_h + gap
+    fig.text(left / W, (H - 0.3) / H, "The model predicts protein best at full RNA depth, and less well as the RNA "
+             "gets as sparse as on Xenium", fontsize=16.5, fontweight="bold", color=INK, ha="left", va="top")
+    handles = [Line2D([], [], marker="o", ls="", ms=8, color=SHADES[i], mec=MODEL[0], mew=0.7, label=lab)
+               for i, lab in enumerate(depth_labels(dl, titles))]
+    handles.append(Line2D([], [], marker="|", ls="", ms=11, mew=1.6, color=GREY, label="best possible"))
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(left / W, (H - 0.8) / H), ncol=1, frameon=False,
+               fontsize=11.5, handletextpad=0.4, labelspacing=0.45)
     fig.savefig(path, dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.3)
     plt.close(fig)
 
@@ -416,47 +469,11 @@ def main(argv=None):
     prot.to_csv(os.path.join(out, "proteins.csv"), index=False)
     import matplotlib
     matplotlib.use("Agg")
-    from matplotlib.colors import LinearSegmentedColormap, Normalize
     matplotlib.rcParams.update({"font.family": ["Arial", "DejaVu Sans"], "svg.fonttype": "none"})
-    zeros = pd.read_csv(os.path.join(args.results, "protein_reliability", "reliability.csv"),
-                        float_precision="round_trip").set_index(KEY).truth_share_at_0
-    order, groups = protein_groups(pairs, zeros, sorted(pairs.cell_type.unique()))
     titles = depth_titles(args.results, args.slides)
-    judged = pairs[pairs.group == MS]
-    grouped = "Proteins are grouped by the judged cell type in which the largest share of cells carry them."
-    accuracy = LinearSegmentedColormap.from_list("accuracy", ["#f3f8f5", "#a9d6b9", MODEL[0], "#143b26"])
-    grid_figure(pairs, lambda n: f"model_{n}", order, groups, dl, titles,
-                (accuracy, Normalize(0, 0.9), [0, 0.3, 0.6, 0.9], False, "neither"),
-                ("unrelated", "measured order"),
-                "How well the model's prediction puts cells in the measured order (Spearman ρ)",
-                lambda n: f"median of the\njudged squares:\nρ = {fmt(judged[f'model_{n}'].median())}",
-                "The model predicts protein best at full RNA depth, and less well as the RNA gets as sparse as on "
-                "Xenium",
-                "Each square is one protein in one cell type, colored by how well the model's predicted protein puts "
-                "that type's cells in the measured order.\nOutlined squares are the pairs we can judge: the cell type "
-                "expresses the protein, and the protein is measured reliably there.\n" + grouped,
-                " ".join([JUDGED_NOTE, THIN_NOTE, "Values below 0 are drawn as 0.", CLONES_NOTE, SOURCE]),
-                os.path.join(figs, "fig_model_spearman.png"))
-    diff = pairs.copy()
-    for name, _, _, _ in dl:
-        diff[f"minus_{name}"] = diff[f"model_{name}"] - diff[f"inner_e1000_{name}"]
-    dj = diff[diff.group == MS]
-    difference = LinearSegmentedColormap.from_list("difference", [OTHER[0], OTHER[1], "#f7f7f7", "#92b8a3", MODEL[0]])
-    grid_figure(diff, lambda n: f"minus_{n}", order, groups, dl, titles,
-                (difference, Normalize(-0.15, 0.15), [-0.15, 0, 0.15], True, "both"),
-                ("totalVI better", "the model better"), "Difference in Spearman ρ: the model minus totalVI",
-                lambda n: f"the model ahead\nin {int((dj[f'minus_{n}'] > 0).sum())} of {len(dj)} judged;\n"
-                          f"median difference\n{fmt(dj[f'minus_{n}'].median(), 3, sign=True)}",
-                "At full RNA depth the model beats totalVI for most proteins and cell types;\non RNA as sparse as "
-                "Xenium's, it falls behind",
-                "Each outlined square: the model's Spearman ρ minus totalVI's, for the same judged pairs. totalVI is "
-                "the established method for predicting protein from RNA,\ntrained on the same donors and stopped on "
-                "the same validation donors as the model; both read the same RNA at each depth.\n" + grouped,
-                " ".join([JUDGED_NOTE, THIN_NOTE, "Differences beyond ±0.15 are drawn at the ends of the scale.",
-                          TOTALVI_NOTE, CLONES_NOTE, SOURCE]),
-                os.path.join(figs, "fig_model_minus_inner_e1000.png"))
-    ceiling_figure(pairs, dl, titles, " ".join([LIMIT_NOTE, JUDGED_NOTE, THIN_NOTE, SOURCE]),
-                   os.path.join(figs, "fig_model_vs_ceiling.png"))
+    dots_figure(pairs, dl, titles, os.path.join(figs, "fig_model_spearman.png"))
+    minus_figure(pairs, dl, titles, os.path.join(figs, "fig_model_minus_inner_e1000.png"))
+    share_figure(pairs, dl, titles, os.path.join(figs, "fig_model_vs_ceiling.png"))
     try:
         head = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                               check=True).stdout.strip()
