@@ -1,0 +1,37 @@
+{
+ "antibodies": {
+  "amp_tables_same_antibodies_and_order": true,
+  "antibodies": 58,
+  "short_names_unique": true,
+  "model_proteins_absent": []
+ },
+ "cells": {
+  "same_cells_and_order": true,
+  "cells": 314011
+ },
+ "amp_values_of_model_proteins": {
+  "entries": 14444506,
+  "differ_from_ref_panel": 0
+ },
+ "expressed_flags_of_model_proteins": {
+  "pairs": 276,
+  "differ_from_check_reliability": 0
+ },
+ "rows_of_model_proteins": {
+  "rows": 276,
+  "columns": 21,
+  "columns_that_differ": {},
+  "identical_byte_for_byte": true
+ },
+ "seeds": {
+  "reliability_plain": {
+   "max_abs_diff": 0.030080479962589945,
+   "median_abs_diff": 0.0026746291928238797
+  },
+  "reliability_floored": {
+   "max_abs_diff": 0.030401551526130527,
+   "median_abs_diff": 0.00389567948857672
+  },
+  "stable_differs": 1
+ }
+}

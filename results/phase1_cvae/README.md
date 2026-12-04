@@ -10,7 +10,7 @@ Figures meant for readers and talks go in `figures/`; analysis outputs stay in `
 
 | Path | What | Made by |
 |---|---|---|
-| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`), `synatlas_p1_reliability_<job>` (the per pair reliability of the measured protein, `protein_reliability.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files and the reliability job write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
+| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`), `synatlas_p1_reliability_<job>` (the per pair reliability of the measured protein, `protein_reliability.sbatch`), `synatlas_p1_reliability_left_out_<job>` (the same for the 12 antibodies left out of the model, `protein_reliability_left_out.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files and the reliability jobs write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
@@ -37,6 +37,7 @@ Figures meant for readers and talks go in `figures/`; analysis outputs stay in `
 | `inner_compare_<run>/` | stage B's round 1 against stage A's model on the inner validation donors (`notes/stage_b_simulator.md`), at full depth and thinned to each slide with stage A's profiles: the three comparisons (`comparisons.csv`), each cell type's difference (`by_type.csv`), each fold and slide's thinning report (`thinning.csv`), the checks made before any score (`checks.json`), `summary.json` and `log.txt`; no held out donor and no totalVI | `phase1/compare_inner_models.py --run <run>` (`slurm/compare_inner_models.sbatch`) |
 | `stage_b_round1/` | stage B's round 1, from Alpine's work folder: each fold's `gap.json` (`fold<k>_gap.json`: the kept epoch, τ, the simulator's settings and seeds, the stopping draw's and first training draw's reports, the draw times and waits, the batch checks) and the profile job's summaries of stage B's profiles (`profile_stageb_<slide>.json`) and of the jitter rule (`profile_stageb_sigma.json`) | `phase1/train_cvae.py --simulate ... --skip-held-out` (`slurm/train_cvae_folds.sbatch`); `phase1/xenium_profile.py --stage-b`, `--sigma-check` (`slurm/stage_b_profile.sbatch`) |
 | `protein_reliability/` | the per pair reliability of the measured protein, by the rule of 2026-12-02 (job 36734622): each cell type and protein pair's split half reliability, plain and floored, with both seeds, its ceiling, stable and group, and each stand in's distance from the truth (`reliability.csv`); own gene RNA from AMP's full transcriptome for the five proteins whose genes the Xenium panel lacks (`own_gene_full.csv`); the checks made before anything was written (`checks.json`), `summary.json` and `log.txt` | `phase1/protein_reliability.py` (`slurm/protein_reliability.sbatch`) |
+| `protein_reliability_left_out/` | the same per pair reliability for the 12 antibodies left out of the model, information for a possible next model version (the plan of 2026-12-03; job 36821258): one row per cell type and left out antibody, with `protein_reliability/reliability.csv`'s columns apart from `own_gene_off_panel` and the antibody's full name (`reliability.csv`); the checks made before anything was written, among them that the 46's rows from the same pass equal `protein_reliability/reliability.csv` (`checks.json`); `summary.json` and `log.txt`. Its figures, the 12 by cell type and the 12 beside the 46, are in `figures/protein_reliability_left_out/` | `phase1/protein_reliability_left_out.py` (`slurm/protein_reliability_left_out.sbatch`); the figures `phase1/left_out_figures.py` |
 | `per_protein_<run>/` | **made on the Mac from Alpine's committed outputs**, with no new runs (2026-12-03): every cell type and protein pair at full depth and thinned to each slide, with the model's, phase 1's totalVI's, `inner_e1000`'s and own gene RNA's within cell type Spearman and 95% donor intervals, the flags, reliability, ceiling and group, and the model's Spearman as a share of the ceiling (`pairs.csv`); one row per protein, the medians over its meaningful and stable types beside its Spearman across all cells, which pools the cell types (`proteins.csv`); `log.txt`. Its figures, the heatmaps of the model's Spearman and of the model minus `inner_e1000` and the model's Spearman against the ceiling, are in `figures/per_protein_<run>/` | `phase1/per_protein_tables.py` |
 
 On Alpine the scripts write into this folder of the code checkout
@@ -1545,3 +1546,86 @@ On Alpine the scripts write into this folder of the code checkout
       cell type and left out antibody, 72, with `protein_reliability/reliability.csv`'s columns apart from
       `own_gene_off_panel`, and the antibody's full name), `checks.json`, `summary.json` and `log.txt`, recorded in a
       later entry.
+- 2026-12-04, the per pair reliability of the 12 antibodies left out of the model, by the plan above (2026-12-03),
+  from Alpine: information for a possible next model version, which changes nothing about the 46. Job 36821258
+  (`slurm/protein_reliability_left_out.sbatch` with its defaults, asked for by CPU model with
+  `--constraint=epyc-9534`) ran 6440f57's pack on c3cpu-c9-u19 on 2026-12-04, finishing at 12:40 by its files' times
+  on Alpine, in 3 min 45 s by sacct (60 s by the script's own clock, `summary.json`). Its outputs and both jobs' logs
+  came here on 2026-12-04 in one OnDemand download (`protein_reliability_left_out_results.tar.gz`, SHA256
+  `601f8789cc2d…`), the bundle and each of its eight files checked against Alpine's `sha256sum`.
+  - **The first try, job 36776649, stopped at the plan's last check and wrote nothing.**
+    - It ran on c3cpu-a5-u21-1, an AMD EPYC 7713 (Milan) node; job 36734622 had run on c3cpu-c9-u26, an AMD EPYC 9534
+      (Genoa) node (`sinfo`, 2026-12-04). Alpine's `acpu` partition holds both.
+    - Its other checks passed. The 46's rows from its pass differed from job 36734622's table in the rank based
+      columns only: the plain r and reliability in 177 of the 276 rows with seed 0 and 183 with seed 1, the floored
+      in 95 and 94, the ceilings with them, `standin_vs_truth` in 65 and `floored_standin_vs_truth` in 5. The counts,
+      the expressed flags, stable and the groups were equal in every row. Its log doesn't give the differences' size.
+    - On the Mac (debugging, `work/phase1/debug_reliability_rounding/`, 2026-12-04), changing the stand in's rounding
+      in its last bit moves seed 0's r for the 46 in as many pairs: with log1p one unit in the last place off for 30%
+      of the integers, the plain r in 181 of the 276 pairs and the floored in 105; with each cell's mean summed in
+      reversed order, in 213 and 124; by at most 8.7e−8. Ties among the stand in's values get average ranks, and
+      rounding that differs between CPU types makes or breaks some of them.
+    - The per seed medians it printed for the 12 before stopping are the rerun's to the third decimal.
+    - So the rerun asked for job 36734622's CPU model, the EPYC 9534 (`--constraint=epyc-9534`).
+  - **Checks, read before any number: all passed** (`checks.json` and the job's `.out`).
+    - The job ran 6440f57, as the pack's `CODE_VERSION` says.
+    - AMP's two protein tables name the same 58 antibodies in the same order; AMP's file and `ref_panel.h5ad` hold
+      the same 314,011 cells in the same order; AMP's values for the 46, cast to float32, equal `ref_panel.h5ad`'s in
+      all 14,444,506 entries.
+    - The 46's rows from the pass, the expressed flags included, equal job 36734622's `reliability.csv` in all 276
+      rows and 21 columns, byte for byte.
+    - The inputs are the files the Mac debugging run and job 36734622 read, by SHA256 (`summary.json`):
+      `ref_panel.h5ad` `c48cef8601b3…`, AMP's h5ad `b84d1b2d2724…` and job 36734622's `reliability.csv`
+      `1d736e01d71c…`.
+    - The `.err` holds torch's NVML warning (a CPU node), the same file as job 36734622's by SHA256.
+  - **Against the Mac debugging run** (`work/phase1/debug_protein_reliability_left_out/`, compared on 2026-12-04):
+    `reliability.csv` and `checks.json` are identical byte for byte. `log.txt` differs in its first line's label and in
+    how the check table's path is written, and `summary.json` in the label, the seconds, the versions (numpy 2.3.5 and
+    scipy 1.16.3 here, 1.26.4 and 1.15.3 on the Mac) and the inputs' paths.
+  - **Result** (`log.txt`, `reliability.csv`), over the 72 pairs of the 12 antibodies and the six cell types:
+    - **Groups:** meaningful and stable 13, expressed but not stable 18, stable but not expressed 8, neither 33.
+    - **Reliability,** median over the pairs: floored 0.300 with seed 0 and 0.301 with seed 1; plain 0.508 and
+      0.505.
+    - **Seed 0 against seed 1:** the floored reliabilities are at most 0.030 apart (median 0.0039), the plain at most
+      0.030. The stable call differs in 1 pair, not expressed: T cell CD196/CCR6 (0.4969 with seed 0, 0.5001 with
+      seed 1). So the 13 meaningful and stable pairs are the same with either seed.
+    - **One pair has no floored reliability:** Endothelial CD226/DNAM-1(11A8). AMP's file holds every held out
+      endothelial cell at 0 there, so both floored halves are constant; by the rule its ceiling is 0, and it isn't
+      stable (neither).
+    - **The meaningful and stable pairs,** floored reliability with seed 0 (ceiling): IgM in B cells 0.966 (0.983),
+      NK cells 0.956 (0.978), T cells 0.951 (0.975) and fibroblasts 0.933 (0.966); IgG-Fc in myeloid cells 0.738
+      (0.859), NK cells 0.702 (0.838) and B cells 0.675 (0.821); CD196/CCR6 in B cells 0.591 (0.769) and fibroblasts
+      0.565 (0.752); CD274/B7-H1/PD-L1 in myeloid cells 0.572 (0.756); CD309/VEGFR2 in B cells 0.545 (0.738); CD161 in
+      NK cells 0.510 (0.714); CD273/B7-DC/PD-L2 in myeloid cells 0.502 (0.709; 0.500 with seed 1).
+    - **The stable but not expressed pairs,** floored reliability with seed 0: IgM in myeloid cells 0.941 and
+      endothelial cells 0.915; IgG-Fc in endothelial cells 0.679, fibroblasts 0.669 and T cells 0.669; CD196/CCR6 in
+      endothelial cells 0.625 and myeloid cells 0.532; CD309/VEGFR2 in myeloid cells 0.584.
+    - IgM and IgG-Fc are stable in all six types, and CD309/VEGFR2 is expressed but not stable in endothelial cells
+      (0.458).
+    - **Meaningful and stable in no type:** CD119/IFN-gamma-R-alpha-chain, CD140a/PDGFR-alpha, CD209/DC-SIGN,
+      CD226/DNAM-1(11A8) and CX3CR1.
+    - **The main README's candidates** (the own gene check of 2026-10-22): CD161 is meaningful and stable in NK cells
+      only, and expressed but not stable in T cells (0.467) and fibroblasts (0.390); PD-L2 in myeloid cells, at the
+      line; PD-L1 in myeloid cells; CCR6 in B cells and fibroblasts, and not expressed in T cells.
+    - **CD226/DNAM-1(11A8)** is expressed by the rule in myeloid and T cells although AMP's file holds all but 10 of
+      the 66,654 held out myeloid cells and 50 of the 87,703 T cells at 0: floored reliability 0.182 and −0.001, plain
+      0.989 and 0.974.
+    - **Each stand in against the truth** within type, median over the pairs: 0.763, and 0.944 floored.
+    - The rule's caveat holds for these numbers as for the 46's: nonspecific binding shared by both halves counts as
+      reproducible.
+  - **Figures,** in `figures/protein_reliability_left_out/`, drawn on the Mac from the committed tables with no new runs
+    (`phase1/left_out_figures.py`), for a reader new to the project in the per protein figures' words and colors:
+    - `fig_reliability_by_cell_type.png`: the 12 antibodies by cell type, each pair's floored reliability as a number,
+      the square colored by it where the cell type expresses the protein and gray, with the number in muted text,
+      where it doesn't (Endothelial CD226/DNAM-1(11A8), with no reliability, is blank); the judged pairs (meaningful
+      and stable) outlined, and each antibody's judged types out of its expressed ones;
+    - `fig_left_out_beside_kept.png`: all 58 antibodies, each at its highest floored reliability among the cell types
+      that express it, the 46 kept in the model's green and the 12 left out in purple. Apart from IgM (0.966) and
+      IgG-Fc (0.738), every left out antibody's highest reliability (0.143 to 0.591) is below every kept antibody's
+      (0.640 to 0.993).
+
+    The figures carry only their titles, legends and labels, with no subtitle and no text below them; what expressing
+    means, the method and the caveats are here.
+  - **Files:** `protein_reliability_left_out/` (`reliability.csv`, `checks.json`, `summary.json`, `log.txt`) and both
+    jobs' logs, `logs/synatlas_p1_reliability_left_out_36776649.out` and `.err` (the first try) and
+    `logs/synatlas_p1_reliability_left_out_36821258.out` and `.err`.

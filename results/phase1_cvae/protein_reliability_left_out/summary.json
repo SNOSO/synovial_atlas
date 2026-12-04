@@ -1,0 +1,77 @@
+{
+ "label": "Alpine",
+ "scheme": "donor_k5",
+ "seeds": [
+  0,
+  1
+ ],
+ "min_stable": 0.5,
+ "held_out_cells": 270422,
+ "cell_types": [
+  "B cell",
+  "Endothelial",
+  "Fibroblast",
+  "Myeloid",
+  "NK",
+  "T cell"
+ ],
+ "left_out": [
+  "CD119",
+  "CD140a",
+  "CD161",
+  "CD196",
+  "CD209",
+  "CD226",
+  "CD273",
+  "CD274",
+  "CD309",
+  "CX3CR1",
+  "IgG-Fc",
+  "IgM"
+ ],
+ "left_out_full_names": [
+  "CD119/IFN-gamma-R-alpha-chain",
+  "CD140a/PDGFR-alpha",
+  "CD161",
+  "CD196/CCR6",
+  "CD209/DC-SIGN",
+  "CD226/DNAM-1(11A8)",
+  "CD273/B7-DC/PD-L2",
+  "CD274/B7-H1/PD-L1",
+  "CD309/VEGFR2",
+  "CX3CR1",
+  "IgG-Fc",
+  "IgM"
+ ],
+ "numbering": {
+  "model_proteins": "0 to 45, ref_panel.h5ad's order",
+  "left_out": "46 to 57, AMP's order"
+ },
+ "groups": {
+  "neither": 33,
+  "expressed, not stable": 18,
+  "meaningful and stable": 13,
+  "stable, not expressed": 8
+ },
+ "pairs_without_floored_reliability": 1,
+ "inputs": {
+  "ref_panel": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/ref_panel.h5ad",
+   "sha256": "c48cef8601b3451ebeb4db432873d1a088bc71f1a1f8121f1de34958fe0c8023"
+  },
+  "amp": {
+   "path": "/projects/sreynoso@xsede.org/synovial_atlas/amp_ra_synovium_citeseq_2023-03-12.h5ad",
+   "sha256": "b84d1b2d27241728451c9fc92a2ccfd0f5f7f368b2a318f9bc60e0d1203122fb"
+  },
+  "check_reliability": {
+   "path": "results/phase1_cvae/protein_reliability/reliability.csv",
+   "sha256": "1d736e01d71c75792e1a4de787b943fe7da8b804e13fc6d3d0ad9ed36cdd34bb"
+  }
+ },
+ "versions": {
+  "numpy": "2.3.5",
+  "pandas": "2.3.3",
+  "scipy": "1.16.3"
+ },
+ "seconds": 60.0
+}
