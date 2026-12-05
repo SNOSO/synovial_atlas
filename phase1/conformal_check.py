@@ -99,7 +99,7 @@ CONTEST_DEFAULTS = {"folds": [0, 1, 2, 3, 4], "max_cells": 0, "min_cells": MIN_C
 STORED = [("median", "cvae"), ("q05", "cvae_q05"), ("q95", "cvae_q95"), ("pit", "cvae_pit"), ("in90", "cvae_in90"),
           ("width90", "cvae_width90"), ("crps", "cvae_crps")]
 TOP = 1 - 1e-12                                   # a cutoff at or above this leaves the upper side open
-NOTE_COMMIT = "dcb9f55"                           # the commit of notes/conformal_calibration.md and this code
+NOTE_COMMIT = "96dc60b"                           # the commit of notes/conformal_calibration.md and this code
 MARKER = "### Conformal calibration: recorded"    # the README.md line the recording commit adds (slurm/pack_code.sh too)
 RECORDED_FILES = ("calibration.csv", "summary.json")  # the contest's files whose SHA256 the record lists under MARKER
 COLUMNS = ["entry", "cell_type", "protein", "expressed_in_type", "entries", "below", "above", "coverage"]

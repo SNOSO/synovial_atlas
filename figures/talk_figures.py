@@ -55,7 +55,7 @@ results2_thinned         full depth against thinned RNA: each model's median ove
 results3_depth_bins      the depth bins, one panel per slide: each model's median over the cell types by RNA counts
                          per cell after thinning, each bin's share of cells and the test's difference under the axis,
                          and the bins under 500 highlighted
-results3b_depth_test     the same bins, both slides on one axis (redrawn on 2026-11-24 after the user's mock): the test's
+results3b_depth_test     the same bins, both slides on one axis (redrawn on 2026-11-24 after my mock): the test's
                          difference against inner_e1000 with its 90% donor interval, against 0 and the proposed guard of
                          -0.04 (a dashed line, a band below it, its label), the share of cells under 500 per slide, and the
                          medians after thinning from the thinned runs' logs; for the approval note
@@ -1259,7 +1259,7 @@ def fig_results_depth(out):
 
 
 def fig_results_depth_test(out, limit=True, name="results3b_depth_test"):
-    """Figure 3b, redrawn on 2026-11-24 after the user's mock (depth_gap_mock.png): one axis, the two slides side by side
+    """Figure 3b, redrawn on 2026-11-24 after my mock (depth_gap_mock.png): one axis, the two slides side by side
     in each depth bin, the test's difference against inner_e1000 with its 90% donor interval, every number from
     depth_bins.csv; the medians after thinning from the thinned runs' logs, as figure 2's. With limit (the version for
     the approval note, notes/robustness_check_proposal.md), also the proposed guard of −0.04 on each bin's difference:

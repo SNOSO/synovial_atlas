@@ -34,7 +34,7 @@ T / NK rules, in order ("low" = under half the first pass subclusters' median of
     T cells           FOXP3 at least 0.25 -> Treg; CD8A, CD8B at least 0.2 and twice CD4, CD40LG ->
                       CD8_T_cell; the reverse -> CD4_T_cell; TRDC at least 0.3 -> gamma_delta_T_cell;
                       else T_cell (subset unresolved)
-  v1 (set on 100153F1S, frozen at commit 4cdb430): the other lineages are plasma, B, myeloid,
+  v1 (set on 100153F1S, frozen at commit d2f417e): the other lineages are plasma, B, myeloid,
      stromal, endothelial and mast cells.
   v2 adds dendritic cells to the other lineages: cDC1 (CLEC9A, XCR1), cDC2 (CD1C, FCER1A, CLEC10A)
      and pDC (LILRA4, CLEC4C, IL3RA), each named Dendritic_cell. PSRGEN prompted it (three of its

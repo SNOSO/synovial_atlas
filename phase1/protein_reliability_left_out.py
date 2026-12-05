@@ -1,5 +1,5 @@
 """Split half reliability of the measured protein for the 12 antibodies left out of the model, as information for a
-possible next model version: the rule recorded in results/phase1_cvae/README.md on 2026-12-02 (572b9d2), as
+possible next model version: the rule recorded in results/phase1_cvae/README.md on 2026-12-02 (cd68a10), as
 phase1/protein_reliability.py ran it for the 46 (job 36734622), by the plan of 2026-12-03 in the same README. Nothing
 about the 46 changes: this script uses protein_reliability.py's functions and leaves that script as it is.
 

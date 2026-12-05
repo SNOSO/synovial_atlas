@@ -1,7 +1,7 @@
 Computed on the Mac from Alpine's thinned predictions (Mac debugging): nothing was trained or predicted on the Mac. The predictions of the stress test's six thinned runs and the two thinning profiles were copied from Alpine into work/phase1/ on 2026-11-13; phase1/stress_depth_bins.py ran as two processes, one per slide.
 
 == 100153F1S
-[      0s] arguments: {'work': 'work/phase1', 'scheme': 'donor_k5', 'run': 'cvae_fixbg_combc_d24_w256_own0.1', 'slides': ['100153F1S'], 'baselines': ['thin', 'inner_e1000_thin'], 'results': 'results/phase1_cvae', 'n_boot': 1000, 'min_cells': 50, 'seed': 0, 'min_bin_cells': 2000, 'min_bin_donors': 10, 'check': 'point', 'out': '/private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/100153F1S'}
+[      0s] arguments: {'work': 'work/phase1', 'scheme': 'donor_k5', 'run': 'cvae_fixbg_combc_d24_w256_own0.1', 'slides': ['100153F1S'], 'baselines': ['thin', 'inner_e1000_thin'], 'results': 'results/phase1_cvae', 'n_boot': 1000, 'min_cells': 50, 'seed': 0, 'min_bin_cells': 2000, 'min_bin_donors': 10, 'check': 'point', 'out': '/private/tmp/scratch/depth_bins_run2/100153F1S'}
 [      9s] reference: 314,011 cells, 5009 genes; profile 100153F1S
 [     22s] 100153F1S fold 0: thinning rebuilt, 41,652 cells, median 1302 -> 462; report the same as the stored one in every entry
 [     35s] 100153F1S fold 1: thinning rebuilt, 50,270 cells, median 1144 -> 462; report the same as the stored one in every entry
@@ -18,10 +18,10 @@ Computed on the Mac from Alpine's thinned predictions (Mac debugging): nothing w
 [   3616s] 100153F1S against inner_e1000, 100 to 249: 43,893 cells, 69 donors; -0.0923 (-0.1145 to -0.0569); model 0.237, totalVI 0.335
 [   3992s] 100153F1S against inner_e1000, 250 to 499: 90,827 cells, 70 donors; -0.0641 (-0.0761 to -0.0248); model 0.307, totalVI 0.383
 [   4577s] 100153F1S against inner_e1000, 500 and over: 122,152 cells, 70 donors; -0.0395 (-0.0473 to -0.0022); model 0.437, totalVI 0.439
-[   4577s] wrote /private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/100153F1S
+[   4577s] wrote /private/tmp/scratch/depth_bins_run2/100153F1S
 
 == PSRGEN_051_023PA4
-[      0s] arguments: {'work': 'work/phase1', 'scheme': 'donor_k5', 'run': 'cvae_fixbg_combc_d24_w256_own0.1', 'slides': ['PSRGEN_051_023PA4'], 'baselines': ['thin', 'inner_e1000_thin'], 'results': 'results/phase1_cvae', 'n_boot': 1000, 'min_cells': 50, 'seed': 0, 'min_bin_cells': 2000, 'min_bin_donors': 10, 'check': 'point', 'out': '/private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/PSRGEN_051_023PA4'}
+[      0s] arguments: {'work': 'work/phase1', 'scheme': 'donor_k5', 'run': 'cvae_fixbg_combc_d24_w256_own0.1', 'slides': ['PSRGEN_051_023PA4'], 'baselines': ['thin', 'inner_e1000_thin'], 'results': 'results/phase1_cvae', 'n_boot': 1000, 'min_cells': 50, 'seed': 0, 'min_bin_cells': 2000, 'min_bin_donors': 10, 'check': 'point', 'out': '/private/tmp/scratch/depth_bins_run2/PSRGEN_051_023PA4'}
 [      9s] reference: 314,011 cells, 5009 genes; profile PSRGEN_051_023PA4
 [     21s] PSRGEN_051_023PA4 fold 0: thinning rebuilt, 41,652 cells, median 1302 -> 289; report the same as the stored one in every entry
 [     34s] PSRGEN_051_023PA4 fold 1: thinning rebuilt, 50,270 cells, median 1144 -> 289; report the same as the stored one in every entry
@@ -38,7 +38,7 @@ Computed on the Mac from Alpine's thinned predictions (Mac debugging): nothing w
 [   3893s] PSRGEN_051_023PA4 against inner_e1000, 100 to 249: 78,582 cells, 70 donors; -0.0804 (-0.1056 to -0.0504); model 0.287, totalVI 0.342
 [   4348s] PSRGEN_051_023PA4 against inner_e1000, 250 to 499: 97,534 cells, 70 donors; -0.0775 (-0.1199 to -0.0534); model 0.325, totalVI 0.433
 [   4588s] PSRGEN_051_023PA4 against inner_e1000, 500 and over: 57,475 cells, 70 donors; -0.0146 (-0.0620 to -0.0012); model 0.393, totalVI 0.460
-[   4588s] wrote /private/tmp/claude-502/-Users-reynosos-synovial-atlas/6fee209a-1c86-4a49-8938-b40e5687bf97/scratchpad/depth_bins_run2/PSRGEN_051_023PA4
+[   4588s] wrote /private/tmp/scratch/depth_bins_run2/PSRGEN_051_023PA4
 
 == first attempt, both slides in one process; it stopped on a timed out write of its log to the synced work folder, after redoing the 1,000 draw interval for 100153F1S against phase 1's totalVI
 [     21s] 100153F1S fold 0: thinning rebuilt, 41,652 cells, median 1302 -> 462; report the same as the stored one in every entry

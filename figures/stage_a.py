@@ -251,7 +251,7 @@ def main():
         lines=["• Chose d 20 at width 256", "• 134 of 276 pairs in 85% to 95% coverage;",
                "  34 of 83 expressed pairs under 85%"], top=18, step=19, size=9.5)
     arrow(ax, [(476, y + 64), (504, y + 64)], GREY)
-    box(ax, 508, y, 450, 128, ENC, "Running now", "submitted from commit 8edc136", head=52,
+    box(ax, 508, y, 450, 128, ENC, "Running now", "submitted from commit 5cf3588", head=52,
         lines=["• Per fold inputs, the fixed background", "• 6 grid settings, seed 1 for d 16 and d 20",
                "• totalVI rerun on the same split"], top=18, step=19, size=9.5)
     arrow(ax, [(962, y + 64), (990, y + 64)], GREY)

@@ -20,7 +20,7 @@ with its other cells of the same type.
    It is fitted from log RNA depth; from depth and the top 20 principal components of the type's inner cells' RNA
    (log1p counts per 10,000, the 1,000 most variable genes); and from those components after removing what depth
    explains within the donor and type. The last is beside its AUC with the labels shuffled 20 times.
-   2b (rna_state_vs_reference.csv, added after reading 2, at the user's request): the same, telling the tail cells from
+   2b (rna_state_vs_reference.csv, added after reading 2, at my request): the same, telling the tail cells from
    the reference cells rather than from all others, since those are mostly low protein. A reference cell here is not a
    tail cell and has 3 or more of its type's expressed proteins at or above the donor and type's 90th percentile (over
    its other cells) with a PIT inside 0.05 to 0.95, as the tail cells have 3 or more out; at least 10 of each. Beside

@@ -1,8 +1,8 @@
 # A per sample and protein term: design note (2026-10-31)
 
-**Status: not adopted, decided by the user on 2026-12-03** (the project lead left the decisions to the user); the
+**Status: not adopted, decided by me on 2026-12-03** (the project lead left the decisions to me); the
 reasons, and what stays open, are under "Decision (2026-12-03)" at the end. The note was written for the decision of
-the project lead and the user. Nothing here was coded or run, and nothing changes in the term, the pass line or the d
+the project lead and me. Nothing here was coded or run, and nothing changes in the term, the pass line or the d
 and lambda rule.
 
 ## What it can and cannot do
@@ -311,19 +311,19 @@ readout is indirect. Each compares a donor's tail cells with its other cells of 
   share a pool or a processing batch. The fix then leans to a readout that tolerates outliers (choice 1).
 - **Biology:** the own gene RNA rises as in the reference; the RNA tells tail cells apart beyond depth; and the tail
   spreads across pools and batches. The fix then leans to τ or h (choices 2 and 3).
-- **Mixed or unclear:** said as such. The choice of step 2 stays the user's, made after this reads out.
+- **Mixed or unclear:** said as such. The choice of step 2 stays mine, made after this reads out.
 
 The check is `phase1/tail_cells_origin.py`, writing to `work/phase1/debug_tail_origin_cvae_fixbg_combc_d24_w256_own0.1/`
 with its `log.txt`.
 
-### Step 1's results (2026-11-05, Mac debugging, read after the run; the reading is the user's)
+### Step 1's results (2026-11-05, Mac debugging, read after the run; the reading is mine)
 
 **What ran.** `phase1/tail_cells_origin.py` ran on the Mac from Alpine's inner predictions, on the inner donors' cells
 only; the results are in the folder above.
 - **The runs:** the log is the sixth run's. The first stopped at readout 4 on a bug in the script, and the fourth lost
   its printed output to the folder, which OneDrive syncs. Each later run reproduced the earlier tables by checksum.
 - **The cells:** 2,794 tail entries (2,669 cells) of the 137,764 inner entries, as `tail_cells_check.py` found.
-- **Readout 2b,** the tail cells against the reference cells, was added after readout 2 was read, at the user's
+- **Readout 2b,** the tail cells against the reference cells, was added after readout 2 was read, at my
   request.
 
 1. **Own gene RNA** (311 combinations of donor, type and protein; 21 donors).
@@ -429,7 +429,7 @@ pass line or the recorded decision. A signal in check 2 could add an option to s
   predict; the gain from differences between donors it does predict; a within donor score lowered by the narrower
   range of protein within one donor and by fewer cells; and a selection, since only donors with 50 or more cells of a
   type count in D. It can't separate biology from handling either.
-- **1b, the cost directly, only if the user decides it after 1a.** On the model's held out predictions: within each
+- **1b, the cost directly, only if I decide it after 1a.** On the model's held out predictions: within each
   cell type and expressed protein, put the prediction and the measured protein on ranks over all held out cells of
   the type (0 to 1). Split each donor's cells at random into two halves (seed 0). From one half take the donor's
   offset, its median measured rank minus its median predicted rank; add it to the other half's predicted ranks; and
@@ -497,8 +497,8 @@ each, about 10% that at least one shows a signal when there is none.
 - **A signal only through the baselines:** the RNA beats the shuffles, but its prediction of the residual doesn't.
   What the RNA carries is depth, composition or pool, which points to handling or composition, in line with the
   record's reading that the protein's donor effect leans technical. A pool can't carry over to Xenium, and depth
-  doesn't directly either, since Xenium's depth isn't on CITE-seq's scale. Corrected after the results (the
-  user's): composition is mostly tissue makeup, which dissociation can affect, not the handling the record means;
+  doesn't directly either, since Xenium's depth isn't on CITE-seq's scale. Corrected after the results (mine):
+  composition is mostly tissue makeup, which dissociation can affect, not the handling the record means;
   only depth and pool are handling.
 - **No signal:** the RNA doesn't beat the shuffles. There is no evidence at 70 donors that pooled RNA predicts the
   shift, in line with the record. A weak link isn't ruled out: with 70 donors only a Spearman of about 0.2 or more
@@ -528,7 +528,7 @@ a rerun on Alpine.
 ### Results of the two checks (2026-11-16, Mac debugging, read after the runs)
 
 **What ran.** Check 1a (`phase1/donor_accuracy_cost.py`) from Alpine's committed tables. Check 2
-(`phase1/donor_rna_shift.py`), its composition follow up (`phase1/donor_composition_check.py`) and, after the user
+(`phase1/donor_rna_shift.py`), its composition follow up (`phase1/donor_composition_check.py`) and, after I
 decided it, 1b (`phase1/donor_accuracy_cost.py --part 1b`) from Alpine's held out predictions copied to the Mac and
 the reference's panel RNA. The outputs are in `work/phase1/debug_donor_cost_<run>/` and
 `work/phase1/debug_donor_rna_<run>/`, each `log.txt` opening with a line that says so. Checks that held:
@@ -575,7 +575,7 @@ version), depth +0.259 (p 0.006; +0.244) and pool +0.249 (p 0.003; +0.219). On t
 **Composition follow up.** 59 of the 70 held out donors have at least 20 cells of each of the four types; on them the
 fixed set shift tracks the original (Spearman 0.984). Composition against the fixed set shift: +0.163 (p 0.098, under
 the shuffles' 95th percentile of +0.226). Against the original shift on the same donors: +0.218 (p 0.049, at the 95th
-percentile of +0.216). Composition no longer predicts the fixed set shift, but read after the results (the user's
+percentile of +0.216). Composition no longer predicts the fixed set shift, but read after the results (my
 reading): the follow up changed both the shift and the donor set. On the same 59 donors composition predicts the
 original shift at +0.218 and the fixed set shift at +0.163, so which types enter explains little there. Much of its
 signal on all 70 (+0.407) came with the 11 donors missing one of the four types, where the mechanics of the shift and
@@ -646,7 +646,7 @@ consistent with 1a.
 
 ## Decision (2026-12-03): not adopted
 
-Decided by the user on 2026-12-03; the project lead left the decisions to the user.
+Decided by me on 2026-12-03; the project lead left the decisions to me.
 
 - **Not adopted,** for four reasons:
   - for new donors the term only widens ranges, and the conformal calibration already delivers calibrated ranges: it

@@ -1,19 +1,19 @@
 # Stage B, the simulator: design note (2026-11-23)
 
-**Status: agreed by the user before any code, in two steps. The user took the first draft's decisions on 2026-11-23.
-This revision was committed that day before the user had seen it; the user reviewed it and agreed decision 7 on
+**Status: agreed by me before any code, in two steps. I took the first draft's decisions on 2026-11-23.
+This revision was committed that day before I had seen it; I reviewed it and agreed decision 7 on
 2026-11-24. Round 1's code was built on 2026-11-24 (Mac debugging only, see "Built") and ran on Alpine on 2026-12-01;
 its result is under "What round 1's result would mean".**
 
-It follows the architecture document's simulator (its steps 1 to 4) in two rounds, as the user set them that day:
+It follows the architecture document's simulator (its steps 1 to 4) in two rounds, as I set them that day:
 - **Round 1** is the complete thinning. It is a development run, scored on the inner validation donors against stage
   A's model, both thinned with the stress test's recipe and at full depth.
 - **Round 2** adds neighbor mixing and false detections. The model that takes stage B's test meets the held out donors
   once, in the held out stress test.
 
-On the first draft, the user took decisions 1 to 4 and 6 as proposed, changed how round 1 is scored, and settled
+On the first draft, I took decisions 1 to 4 and 6 as proposed, changed how round 1 is scored, and settled
 decision 5 under a narrower reading of the README, which the project lead has since agreed to. Decision 7 came with
-this revision, and the user agreed it on 2026-11-24 (see "Decisions"). Round 1's jitter size is settled here. Round
+this revision, and I agreed it on 2026-11-24 (see "Decisions"). Round 1's jitter size is settled here. Round
 2's mixing calibration and the line for the check against real Xenium are set before round 2 runs.
 
 Numbers marked Mac debugging come from `phase1/stage_b_jitter.py` (`work/phase1/debug_stage_b_jitter/`).
@@ -222,15 +222,15 @@ type.
   slides'. Its line is set before round 2 runs, and it is also run on round 1's draws, as information.
 - **Development:** as round 1, on the inner validation donors.
 - **Goal 5:** round 2's degraded held out RNA is goal 5's data (main README, goal 5). Goal 5's numbers were decided
-  by the user on 2026-12-03 (the project lead left the decisions to the user), with the details of its additions
+  by me on 2026-12-03 (the project lead left the decisions to me), with the details of its additions
   settled on 2026-12-04. Its addition b, the guard noise check redone with round 2's real mixing, comes after
   round 2's mixing calibration is written here and before round 2's model meets the held out donors.
 
 ### Round 2's design (2026-12-04; nothing coded or run)
 
-Started on 2026-12-04 at the user's request, as text only. It fills in the bullets above, which stay as they were
-set, apart from the false detection rate (step 4 below). The user decided its open choices on 2026-12-04, before any
-round 2 number (marked **Decided by the user**), and approved its proposals the same day, apart from the generator
+Started on 2026-12-04 at my request, as text only. It fills in the bullets above, which stay as they were
+set, apart from the false detection rate (step 4 below). I decided its open choices on 2026-12-04, before any
+round 2 number (marked **Decided by me**), and approved its proposals the same day, apart from the generator
 streams, which are still proposed.
 
 **The draw.** Round 2 keeps round 1's draw whole (the slide, the depth target within matched types with Unassigned
@@ -244,7 +244,7 @@ it, in that document's order:
 Each degraded held out cell's mixed share is recorded with its draw, since goal 5's mixing bins read it (main
 README, goal 5: "the share of its RNA mixed in from a neighbor").
 
-**Step 2, mixing (approved by the user on 2026-12-04).**
+**Step 2, mixing (approved by me on 2026-12-04).**
 - With the drawn slide, the cell takes a mixed share f from that slide's calibrated distribution for its matched
   type. f is 0 for the share of cells the calibration finds unmixed. The architecture document ties the fraction to
   contact; CITE-seq cells have no neighbors, so the slide's distribution of f within the type stands in for it.
@@ -274,18 +274,18 @@ names:
   is the cross check.
 - *The mixed flag, as a check.* The flag marks subclusters, and a per cell draw can't produce a clustering outcome,
   so the flag sets no target. It checks gene detection instead: in the flagged lining, the cells' detection of
-  myeloid genes, against simulated fibroblasts mixed with myeloid partners at the calibrated shares. Decided by the
-  user on 2026-12-04: it is information, reported with the calibration before b freezes it. The report says where
+  myeloid genes, against simulated fibroblasts mixed with myeloid partners at the calibrated shares. Decided by me on
+  2026-12-04: it is information, reported with the calibration before b freezes it. The report says where
   the flagged lining's myeloid gene detection falls within the simulated fibroblasts' distribution, since the
   flagged cells are selected for high detection.
 
-**Decided by the user on 2026-12-04: the flag is v1**, the adopted one (`phase2/mixed_flags.py`; `mixed_v1.parquet`,
+**Decided by me on 2026-12-04: the flag is v1**, the adopted one (`phase2/mixed_flags.py`; `mixed_v1.parquet`,
 beside the labels): stromal subclusters that carry macrophage RNA (myeloid genes at 0.4 or more), which is the
 lining on both slides, 17,431 cells on 100153F1S and 6,307 on PSRGEN_051_023PA4, with one level and one pair of
 lineages. Not v2, the unadopted proposal (`phase2/mixed_flags.py --rules v2`), which reads any lineage's genes at
 two levels and flags nine subclusters on 100153F1S (60,867 cells) but only the lining on PSRGEN_051_023PA4.
 
-**Step 4, false detections (the draw approved by the user on 2026-12-04; the rate decided below).** After thinning,
+**Step 4, false detections (the draw approved by me on 2026-12-04; the rate decided below).** After thinning,
 each gene in each cell gains a Poisson number of counts, with the slide's false detection rate per gene and cell as
 its mean, whatever the cell's RNA. That rate is `metrics_summary.csv`'s counts per control per cell, not its
 `adjusted_..._rate` fields, which are 9 to 14 times larger: from the negative control probes
@@ -299,7 +299,7 @@ figure including genomic counts is the genomic rate alone, not the two rates add
 the genes with few counts, which differ between the slides more than sampling noise explains, to these background
 detections.
 
-**Decided by the user on 2026-12-04: the genomic control probes' rate**, used as Xenium uses it, alone and not added
+**Decided by me on 2026-12-04: the genomic control probes' rate**, used as Xenium uses it, alone and not added
 to the negative control probes' rate: 5.00e−4 per gene and cell on 100153F1S and 5.91e−4 on PSRGEN_051_023PA4, 2.51
 and 2.97 false transcripts per cell. It replaces the negative control probe rate the bullet above and the
 architecture document named (0.24 and 0.18 per cell). 10x's Xenium Prime 5K panel page
@@ -310,10 +310,10 @@ genomic DNA and no transcript, so their rate also counts detections from DNA.
 **The check against real Xenium.** Within matched cell types, slide by slide, each gene's detection rate (the share
 of cells detecting it) against depth (transcripts per cell on the genes the model reads, as the stress test's depth
 bins count them), in a draw of the training cells against the slide's cells of those types. It runs on round 1's
-draws, as information, and on round 2's draws before round 2 trains (approved by the user on 2026-12-04). It checks
+draws, as information, and on round 2's draws before round 2 trains (approved by me on 2026-12-04). It checks
 the simulator, apart from the pass criteria.
 
-**Decided by the user on 2026-12-04, before the check runs on round 1's draws: the other slide as yardstick, in most
+**Decided by me on 2026-12-04, before the check runs on round 1's draws: the other slide as yardstick, in most
 bins.** In at least 80% of the bins read (each slide, matched type and goal 5 depth bin: under 100, 100 to 249, 250
 to 499 and 500 or more), the draw's gene detection rates are at least as close to that slide's as the other slide's
 are, by the median absolute difference over the genes the slide detects in at least 1% of its cells in that bin.
@@ -325,7 +325,7 @@ pooled over folds, goal 1's statistic with its 90% donor bootstrap (1,000 draws)
 `phase1/compare_inner_models.py`. The stopping draw stays one fixed draw per fold, now with mixing and false
 detections.
 
-**Decided by the user on 2026-12-04: round 2 minus round 1**, on plain thinned RNA (the stress test's recipe,
+**Decided by me on 2026-12-04: round 2 minus round 1**, on plain thinned RNA (the stress test's recipe,
 `thin_to_profile`, as round 1 was scored) and on fully degraded RNA (one fixed round 2 draw of the inner donors,
 mixing and false detections included); not against stage A's model, which round 1's result already compares. Each
 model stopped on its own version of these donors' RNA, round 1 on thinned RNA and round 2 on degraded RNA, so the
@@ -333,7 +333,7 @@ plain thinned comparison leans a little toward round 1 and the fully degraded on
 comparisons leaned. Round 2 minus round 1 at full depth is reported too, as information, as round 1 reported its
 full depth comparison.
 
-**Decided by the user on 2026-12-04: no totalVI comparison on the inner donors.** Only `inner_e1000` could have been
+**Decided by me on 2026-12-04: no totalVI comparison on the inner donors.** Only `inner_e1000` could have been
 compared there: phase 1's totalVI trained on these donors' cells, and `inner_e1000` used them only to stop, as our
 model does. It would have read stage B's test statistic, against one version of totalVI, on 31 donors of whom 27 are
 held out donors of other folds, donors the test also scores. Any development on these donors shares that overlap,
@@ -348,16 +348,16 @@ data, their RNA degraded by round 2's simulator with totalVI given the same RNA,
 each cell put in a mixing bin by a share drawn from round 2's calibration with its own seed. It comes after the
 calibration is written here and before round 2's model meets the held out donors (main README, goal 5).
 
-**Decided by the user on 2026-12-04: b runs right after the calibration is written, before round 2 trains**, so the
+**Decided by me on 2026-12-04: b runs right after the calibration is written, before round 2 trains**, so the
 guard is settled before any round 2 number exists. The calibration is then frozen: a later change is recorded as
 made after development results, and b is redone. b needs no round 2 model.
 
 **What stays as in round 1:** d 24 centered's setting (d 24, width 256, λ = 0.1, the centered combined term, seed
 0), five folds, stopping on the inner validation donors, degraded copies only, and the protein side untouched. The
-run name, approved by the user on 2026-12-04: `cvae_fixbg_combc_sim2_d24_w256_own0.1`. Proposed: generator streams
+run name, approved by me on 2026-12-04: `cvae_fixbg_combc_sim2_d24_w256_own0.1`. Proposed: generator streams
 for the mixing and the false detections, numbered after round 1's.
 
-**Order (the user's, 2026-12-04):**
+**Order (mine, 2026-12-04):**
 1. the calibration and the neighbor frequencies, measured from the slides' files and written here (Alpine's numbers,
    after any Mac debugging);
 2. the code for the mixing draw (the share, the partner's RNA, then round 1's thinning) and the code b needs (each
@@ -377,8 +377,8 @@ A comparison reads "above 0", "below 0" or "no clear difference" as in round 1's
 read on plain thinned RNA and on fully degraded RNA, each slide separately.
 
 - **Plain thinned below 0 on either slide:** round 2 is clearly behind round 1 on the RNA stage B's test scores.
-  Decided by the user on 2026-12-04: this is a decision point before the held out stress test. The next step is the
-  user's decision, made before round 2's model meets the held out donors, and no parameter of round 2 is refit on
+  Decided by me on 2026-12-04: this is a decision point before the held out stress test. The next step is my
+  decision, made before round 2's model meets the held out donors, and no parameter of round 2 is refit on
   these donors. It would choose between: round 2 takes the test anyway (decision 4); round 1 takes it instead, a
   change to decision 4 recorded as made after development results; or the mixing is revised, the calibration
   unfrozen, recorded the same way, and b redone.
@@ -393,25 +393,25 @@ read on plain thinned RNA and on fully degraded RNA, each slide separately.
 
 ## Decisions
 
-1. **The slide:** each with chance 1/2. The user's decision, 2026-11-23, as proposed.
+1. **The slide:** each with chance 1/2. My decision, 2026-11-23, as proposed.
 2. **Unassigned cells:** enter through u. As proposed.
 3. **The jitter:** σ = 0.22, from the well measured genes. As proposed.
 4. **Stage B's test** is taken by round 2's model, in the held out stress test: it has the full simulator and is the
    model that goes to Xenium. As proposed; round 1 never meets the held out donors.
 5. **Goal 5 and round 1.** Scored on the inner validation donors, round 1 touches neither the held out donors nor
-   goal 5's data. The main README asks for goal 5's numbers "before stage B runs". The user records round 1 as a
+   goal 5's data. The main README asks for goal 5's numbers "before stage B runs". I record round 1 as a
    development run under a narrower reading: the numbers come before any run that touches the held out donors or goal
    5's data. This reading was put to the project lead (2026-11-23), who agreed to run round 1 as a development run
-   (the user reported it on 2026-12-01).
+   (I reported it on 2026-12-01).
 6. **Degraded copies only;** clean copies are left out. As proposed.
 7. **The never inner donors:** stage B's test is also reported, as information, on the 43 held out donors that are
    never inner donors in any fold, the donors the conformal check was scored on. The line itself (all held out donors,
-   main README, 2026-10-16) is unchanged. Proposed with the inner scoring in this revision; the user's decision,
+   main README, 2026-10-16) is unchanged. Proposed with the inner scoring in this revision; my decision,
    2026-11-24, as proposed.
 
 ## Code, after this note is committed
 
-Nothing goes to Alpine before the user has reviewed the committed version.
+Nothing goes to Alpine before I have reviewed the committed version.
 
 - **`synatlas/thin.py`:** a draw function for training (both slides, type matched targets, the Unassigned share and
   the jitter). `thin_to_profile` is unchanged; it serves the held out stress test and now the inner scoring.
@@ -420,7 +420,7 @@ Nothing goes to Alpine before the user has reviewed the committed version.
   as a check.
 - **`synatlas/cvae.py` and `phase1/train_cvae.py`:**
   - `--simulate <profiles>`, off by default. A run without it computes what it did before, bit for bit, checked on a
-    toy fit and on 4a7d781's pack's models, as for every new pack.
+    toy fit and on d9ca398's pack's models, as for every new pack.
   - An option that skips the held out predictions; round 1 uses it.
 - **`phase1/compare_inner_models.py` (new):**
   - predicts each fold's inner donors from two runs' fold models, at full depth and thinned with `thin_to_profile`
@@ -441,7 +441,7 @@ Nothing goes to Alpine before the user has reviewed the committed version.
 The code above, plus `slurm/stage_b_profile.sbatch` and `slurm/compare_inner_models.sbatch`. Choices this note left
 open:
 - **The stopping draw** ranks each inner validation cell among the fold's inner validation cells of its type, as
-  `thin_to_profile` ranks the cells it thins. The training draw ranks among the fold's training cells. The user agreed
+  `thin_to_profile` ranks the cells it thins. The training draw ranks among the fold's training cells. I agreed
   on 2026-11-30.
 - **Under `--simulate` only the training and inner validation cells are loaded**, training rows first, and
   `--simulate` needs `--skip-held-out`.
@@ -455,7 +455,7 @@ code, inputs and seeds after the Mac's /tmp cleanup deleted the first run's file
 - The stage B profiles give this note's table of matched types, u (0.0610 and 0.1087) and the left out shares. The
   efficiency within types, the gene counts and σ's rule (0.300, 0.224 and 0.183) are `phase1/stage_b_jitter.py`'s to
   the bit.
-- With the new options off, the code computes what 1eedc1b's does, to the bit: on a toy fit, on a short fit on fold
+- With the new options off, the code computes what a044170's does, to the bit: on a toy fit, on a short fit on fold
   0's inputs, and on stage A's fold 0 model predicting 4,000 inner validation cells.
 - One draw for fold 0's 234,083 training cells takes 21.9 s on four threads (51.5 s on one, the same bits). Its median
   kept totals per slide and type are within 3 transcripts of the profiles' medians.

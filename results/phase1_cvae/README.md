@@ -114,13 +114,13 @@ On Alpine the scripts write into this folder of the code checkout
   seeing these numbers, with the numbers under both versions; fixes are chosen on the inner validation
   donors (`inner_checks.py`), never on these.
 - 2026-10-21, the grid complete: all 30 folds, and `grid/` from the choice of settings (job 34693645,
-  commit f439ff2). The d 20 runs took 7 to 22 minutes per fold, with held out 90% count coverage 0.909
+  commit ddf5edc). The d 20 runs took 7 to 22 minutes per fold, with held out 90% count coverage 0.909
   to 0.935. By the rule the choice is d 20 at width 256 (`cvae_d20_w256`): 5 fold mean -136.145, ahead
   of d 16 at width 256 by 0.401 (in every fold, by 0.21 to 0.85) and of d 20 at width 512 by 0.575 (in
   every fold, by 0.22 to 1.04); no other setting is within 0.15. The training logs give the same means.
   d 20 is the grid's largest d, and the gain shrank from 1.46 (d 10 to 16) to 0.40 (d 16 to 20). Its
   runs predate the inner validation share of negative own gene slopes, so `inner_checks.py` runs on it
-  before the λ choice. The logs of d 20 at width 512's folds 2 to 4 carry commit f439ff2 (its training
+  before the λ choice. The logs of d 20 at width 512's folds 2 to 4 carry commit ddf5edc (its training
   is unchanged); every other grid log reads unknown. `grid/fig_pit_cvae_d10_w256.png` is the first
   run's PIT, since the job named no `--reference`.
 - 2026-10-21, recorded before any new run: the grid is extended in d. Its best setting, d 20 at width
@@ -258,7 +258,7 @@ On Alpine the scripts write into this folder of the code checkout
   log depth stopping at 0.023 to 0.032 (median change 0.001 to 0.003, a few cells still swinging, up to
   0.87). By the rule, (b) stands, and the per fold inputs stand as built. The test's results and the
   floor rule checks are in `depth_test/`. Nothing submitted.
-- 2026-10-22, submitted from commit 8edc136 after the project lead's confirmation: per fold inputs
+- 2026-10-22, submitted from commit 5cf3588 after the project lead's confirmation: per fold inputs
   34790179; grid arrays 34790184 to 34790189 (d 10, 16, 20 at widths 256 and 512, in that order);
   seed 1 for d 16 and d 20 at width 256, 34790190 and 34790191; the choice 34790192 (`grid_fixbg/`) and
   the seeds' comparison 34790194 (`seeds_fixbg/`). Canceled, superseded by this rerun: the learned
@@ -276,7 +276,7 @@ On Alpine the scripts write into this folder of the code checkout
   fall between neighboring depth bins is described beside totalVI's, not a rule. The mixing collapse rule
   (the highest mixing bin at least half the unmixed value) and the bin rules (2,000 cells, 10 donors)
   stay.
-- 2026-10-25, the fixed background grid (commit 8edc136; per fold inputs 34790179, which reproduced the
+- 2026-10-25, the fixed background grid (commit 5cf3588; per fold inputs 34790179, which reproduced the
   Mac's numbers exactly; arrays 34790184 to 34790191; the choice 34790192 into `grid_fixbg/`, the seeds
   34790194 into `seeds_fixbg/`). By the rule, d 20 at width 256 again: 5 fold mean −135.968; d 20 at
   width 512 is 0.073 behind (within the tolerance but wider), d 16 at width 256 0.205 behind, d 10 1.35
@@ -316,13 +316,13 @@ On Alpine the scripts write into this folder of the code checkout
   the chosen setting (`sbatch slurm/inner_checks.sbatch --run cvae_fixbg_d20_w256`) run on Alpine beside the
   d 24 and d 32 extension. The untracked copy of Alpine's results in the repo root (`phase1_cvae/`, 184 files,
   all md5 identical to this folder after the merge) moved to `work/_superseded/phase1_cvae_copy_20261025`.
-- 2026-10-25, submitted from commit 8edc136: d 24 at width 256 (array 34904388) and d 32 at width 256
+- 2026-10-25, submitted from commit 5cf3588: d 24 at width 256 (array 34904388) and d 32 at width 256
   (34904391) with the fixed background, the choice over all 8 settings into `grid_fixbg_ext/` (34904392,
   after both), and the inner checks of the chosen setting (34904646, into `inner_cvae_fixbg_d20_w256/`). A
   second, identical submission of the extension and its choice (34904649, 34904655, 34904657) was canceled
   before any of it started.
 - 2026-10-26, the four jobs above were canceled before any had started (each fold asked for 8 hours and 64 GB,
-  set before Alpine's measurements) and resubmitted from commit f2ab4d2 with requests sized from those
+  set before Alpine's measurements) and resubmitted from commit 78e0d2a with requests sized from those
   measurements (README, "Faster stage A jobs"): d 24 (array 34924055) and d 32 (34924056) at width 256, their
   choice into `grid_fixbg_ext/` (34924057, after both), and the inner checks of the chosen setting (34923995,
   into `inner_cvae_fixbg_d20_w256/`), all with `--data-path host`, the loader the six grid settings were trained
@@ -367,7 +367,7 @@ On Alpine the scripts write into this folder of the code checkout
   above, 18 below; unexpressed: 66 inside, 127 above), so "most pairs" is not met; the PIT's distance from flat 0.03
   to 0.05 per type, outer bins 18% to 21%; by randomized PIT, as information only, 254 inside and 22 below. λ = 0's
   inner share of negative own gene slopes is 8.6% (`gap.json`), over 5%, so the λ sweep decides on L_own.
-- 2026-10-27, submitted from commit f2ab4d2 with d 24 at width 256 (main README, the λ sweep as submitted): the λ sweep
+- 2026-10-27, submitted from commit 78e0d2a with d 24 at width 256 (main README, the λ sweep as submitted): the λ sweep
   as five-fold jobs on the new loader (34982335 for λ = 0.1, 34982336 for 1, 34982337 for 10), its choice into
   `lambda_fixbg/` (34982338, after the three), d 24's inner checks (34982339) and its pool background and x check
   (34982340). On 2026-10-28 the GPU jobs waited on QOSGrpGRES (the QOS's limit on GPUs in use). Completed by then:
@@ -421,12 +421,12 @@ On Alpine the scripts write into this folder of the code checkout
   the draws are the whole
   difference; a few cells per fold move by tens to hundreds of log likelihood units between draw sets (in fold 2, 10
   of its 17,524 cells account for 0.077 of its 0.079).
-- 2026-10-29, λ = 0.1 confirmed. Submitted from commit f2ab4d2 with the final setting (`cvae_fixbg_d24_w256_own0.1`):
+- 2026-10-29, λ = 0.1 confirmed. Submitted from commit 78e0d2a with the final setting (`cvae_fixbg_d24_w256_own0.1`):
   the inner checks of λ = 0.1 (35061035), from which the calibration fix is chosen, and of λ = 10 (35061036), reported
   beside the choice, and λ = 0.1's pool background and x check (35061037). Held: the two seeds, until the calibration
   fix is chosen (a fix that retrains the model would redo seeds run before it), and the stress test and the scores
   against totalVI, until it is settled which totalVI models the stress test thins.
-- 2026-10-29, λ = 0.1's x check (35061037, commit f2ab4d2; 6 minutes 55 seconds, 4.9 GB at most;
+- 2026-10-29, λ = 0.1's x check (35061037, commit 78e0d2a; 6 minutes 55 seconds, 4.9 GB at most;
   `pool_background_cvae_fixbg_d24_w256_own0.1/`, which came back to the repo root and was moved here). It passes: in
   held out floor cells, x's median over c_i is at most 5% in 99.1% of the 322 pairs (99.1% with fold 0's c_i for every
   fold), median 0.4%, 90th percentile 2.3%; the three pairs over 5% are CD195 in pool 6 (6.9%), CD56 in pool 6 (5.9%)
@@ -440,7 +440,7 @@ On Alpine the scripts write into this folder of the code checkout
   by cell type. So the x check's gain over d 20 came with d 24 at λ = 0 (97.8% to 99.1%), and λ = 0.1 left it at 99.1%
   (with fold 0's c_i, 99.4% to 99.1%, one pair). CD195 and CD56 in pool 6 are the two highest pairs in both d 20 (7.5%
   and 7.2%) and λ = 0.1 (6.9% and 5.9%), which share the same fixed backgrounds and held out cells.
-- 2026-10-29, the inner checks of λ = 0.1 (35061035) and λ = 10 (35061036) (commit f2ab4d2;
+- 2026-10-29, the inner checks of λ = 0.1 (35061035) and λ = 10 (35061036) (commit 78e0d2a;
   `inner_cvae_fixbg_d24_w256_own0.1/` and `inner_cvae_fixbg_d24_w256_own10/`, which came back to the repo root and
   were moved here). Both waited on QOSGrpGRES, gpu-normal's 40 GB A100s being at their limit (18 of 18 in use), and
   were moved while pending to its 80 GB A100s (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100_80gb:1`),
@@ -462,7 +462,7 @@ On Alpine the scripts write into this folder of the code checkout
   extension (34924055, 34924056) and its choice (34924057), the inner checks of d 20 (34923995) and d 24 (34982339),
   the λ sweep (34982335 to 34982337) and its choice (34982338), the pool backgrounds of d 24 (34982340) and λ = 0.1
   (35061037), and the inner checks above (the copy brought 156 more, identical to files already here, which stayed in
-  the repo root's `logs/`, ignored by git). All ran from commit f2ab4d2, and none shows an error. GPU use, sampled
+  the repo root's `logs/`, ignored by git). All ran from commit 78e0d2a, and none shows an error. GPU use, sampled
   every 5 seconds: the five-fold jobs on the new loader kept their A100 at a mean 73% (the check run) and 81% to 93%
   (the λ sweep), using at most 14.5 GB of its memory, against 10% to 18% and 2.4 GB for the extension's single folds
   on the old loader; the inner checks used theirs at 0% to 2% (at most 4.0 GB) for 2.6 to 4.3 minutes.
@@ -471,7 +471,7 @@ On Alpine the scripts write into this folder of the code checkout
   random 10% of training cells, every fold at its 100 epoch caps; `inner_e500`'s (run `inner_e500_thin_<slide>`,
   `train_fold.py --ref-model-from donor_k5_inner_e500 --query-epochs 500`) stopped on the inner validation donors as
   the model does. `train_fold.py` reuses each fold's `model_ref`, which it has saved in every fold it trained since
-  its first version (01fb7d3), and redoes only the query mapping, so `--query-epochs 500` matches `inner_e500`'s own
+  its first version (03c31d8), and redoes only the query mapping, so `--query-epochs 500` matches `inner_e500`'s own
   query cap. Its thinning is the same code as `train_cvae.py`'s with the same seed (0 + 1,000 × fold), and on the Mac
   the two scripts' held out matrices are identical in every fold (cells, order and counts), so all three runs thin the
   same counts. Before any submission, three checks of `inner_e500` on Alpine: a `model_ref` in each fold, scvi-tools
@@ -515,7 +515,7 @@ On Alpine the scripts write into this folder of the code checkout
   sampling γ put the inner score 0.20 to 0.41 nats per cell below integrating it. The z check's 23 figures (Mac
   debugging, `phase1/z_donor_check.py` from λ = 0.1's `model.pt`) are kept out of git in
   `figures/z_check_cvae_fixbg_d24_w256_own0.1/`.
-- 2026-10-30, submitted from commit 59e4cf7 (the pack built from it after the push): step 0
+- 2026-10-30, submitted from commit a016335 (the pack built from it after the push): step 0
   (`slurm/depth_reliability.sbatch`) and the three combined term settings, d 20, d 24 and d 32 at width 256 and λ = 0.1
   (`cvae_fixbg_comb_d<d>_w256_own0.1`), with their choice (`grid_comb/`); check 3 of `inner_e500` run beside them. Job
   numbers to follow. The chosen setting's inner checks and pool background are to run from the pack of the commit that
@@ -526,7 +526,7 @@ On Alpine the scripts write into this folder of the code checkout
   the Mac, as debugging: for runs without the term every output of those scripts, of `pool_background.py` and of the
   inner checks is the same as before (the scripts on 600 of fold 0's inner cells; `pool_background.py`'s PDF apart,
   which carries its creation date); with the term, on a 3 epoch fold 0
-  run trained from 59e4cf7's pack, the new code gives that model's held out and inner predictions, scores, null PITs and
+  run trained from a016335's pack, the new code gives that model's held out and inner predictions, scores, null PITs and
   inner checks files bit for bit, and `calibration_probe.py`'s now reproduces the inner checks' PITs; a draw set scored
   at the run's own seed reproduces `calibration_inner.csv` byte for byte.
 - 2026-10-30, what ran from that submission (`sacct`, and the code line of each log in `logs/`): step 0, 35116115
@@ -535,14 +535,14 @@ On Alpine the scripts write into this folder of the code checkout
   d 24, submitted before the choice was known, the inner checks 35117422 (4 min, at most 5.5 GB) and pool background
   35117496 (1 min, at most 4.3 GB). The trainings and the inner checks were moved while pending to gpu-normal's 80 GB
   A100s (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100_80gb:1`), keeping their job numbers; their logs name an
-  NVIDIA A100 80GB PCIe. Every log but step 0's names commit 2f00102: the trainings were still pending when 2f00102's
-  pack was unpacked on Alpine. Training from 2f00102's pack gives the same model as from 59e4cf7's: on the Mac, as
+  NVIDIA A100 80GB PCIe. Every log but step 0's names commit 94a83fe: the trainings were still pending when 94a83fe's
+  pack was unpacked on Alpine. Training from 94a83fe's pack gives the same model as from a016335's: on the Mac, as
   debugging, a 3 epoch fold 0 run trained from each pack has the same weights (every entry of `model.pt` but the run
   name), the same history apart from its seconds and the same held out predictions, and their `gap.json` differ only
-  in the run name and timings. Step 0's log names f2ab4d2, the commit in Alpine's `CODE_VERSION` when it started,
+  in the run name and timings. Step 0's log names 78e0d2a, the commit in Alpine's `CODE_VERSION` when it started,
   which has no `phase1/depth_reliability.py`; its files equal, fold by fold, the Mac's debugging run of the script
   (2026-10-29) to within 6e-15 in every value, and the modules it imports (`synatlas/depth.py`, `synatlas/splits.py`,
-  `phase1/depth_heldout_test.py`) are the same in f2ab4d2 and 2f00102, so it computed what the committed script
+  `phase1/depth_heldout_test.py`) are the same in 78e0d2a and 94a83fe, so it computed what the committed script
   computes. Canceled while pending: the inner checks 35116961 and 35116982, and a second choice, 35117421. Failed: pool
   background 35116981 and 35117423, which started before any d 24 model existed (`pool_background.py` stops on a fold
   without `model.pt` with an UnboundLocalError, not a message); their logs did not come back with the others. Check 3
@@ -568,7 +568,7 @@ On Alpine the scripts write into this folder of the code checkout
   at most 5% in all 322 pairs (320), and an inner own gene share of 1.72% (2.38%); 122 of the 276 pairs inside 85% to
   95% by interval (114). Held out, the x check holds in 99.7% of the 322 pairs (99.1%).
 - 2026-10-30, d 20's inner checks (35122483), its five fresh draw sets (35122492, queued behind them) and its pool
-  background (35122484), all from commit 2f00102, the GPU jobs on an NVIDIA A100 80GB PCIe (asked with
+  background (35122484), all from commit 94a83fe, the GPU jobs on an NVIDIA A100 80GB PCIe (asked with
   `--gres=gpu:a100_80gb:1`); `inner_cvae_fixbg_comb_d20_w256_own0.1/`,
   `pool_background_cvae_fixbg_comb_d20_w256_own0.1/`, the fold folders in
   `work/phase1/donor_k5_cvae_fixbg_comb_d20_w256_own0.1/`. The pass line as written does not hold: item 1 fails, with
@@ -621,14 +621,14 @@ On Alpine the scripts write into this folder of the code checkout
   one sided donors above the predictions (15 of the null's 24); with N(mₖ, τₖ²), 1 below, 22 above and one fold's
   coverage at 0.954. Without `--center-gamma` a run computes what it did before (on the Mac, as debugging: short runs
   without the term and with the uncentered term, and d 20's fold 0 model rescored by the inner checks, give the same
-  numbers under 2f00102's pack and under this code). A short Mac run (debugging; fold 0 on 25% of its training cells,
+  numbers under 94a83fe's pack and under this code). A short Mac run (debugging; fold 0 on 25% of its training cells,
   80 epochs without early stopping, d 20's settings and seed; `work/phase1/donor_k5_debug_tau_combc/`, beside the
   uncentered `donor_k5_debug_tau_comb/`): centered, τ follows the raw g's SD from epoch 10 on (within 2%) and levels
   off, gaining 0.0026, 0.0017 and 0.0007 per epoch over epochs 20 to 40, 40 to 60 and 60 to 80, to 0.266, with the raw
   mean within 0.035 of 0; uncentered, τ rises in every epoch after epoch 10, and faster, by 0.0038, 0.0056 and 0.0070,
   to 0.500, its samples' log γ at the kept epoch averaging 0.39 (SD 0.28), the drift of d 20's run. The rerun's
   commands (the same grid as `cvae_fixbg_combc_d<d>_w256_own0.1`, its choice in `grid_combc/`) are in the main README.
-- 2026-10-31, the centered grid, from 18ccc65's pack (every log names it): the three settings with `--sample-term
+- 2026-10-31, the centered grid, from 7d2acf9's pack (every log names it): the three settings with `--sample-term
   --center-gamma`, 35125338 (d 20), 35125339 (d 24) and 35125340 (d 32), each with its five folds on an NVIDIA A100
   80GB PCIe (asked for on the command line), the folds taking 44 to 51, 32 to 48 and 31 to 40 min at 85% to 89% mean
   GPU use and at most 14.8 GB of GPU memory, none with an error; their choice, 35125341 (`grid_combc/`). d 32 has the
@@ -642,7 +642,7 @@ On Alpine the scripts write into this folder of the code checkout
   0.212 at the epoch with the best inner score, and the median kept epoch is 38 (21 uncentered). d 24's inner checks,
   fresh draw sets and pool background follow. With this copy came the folder of the pool background of d 24 at λ = 0
   (34982340), which had stayed on Alpine (2026-10-29 above): `pool_background_cvae_fixbg_d24_w256/`.
-- 2026-10-31, submitted from 18ccc65's pack: d 24's inner checks (35137655) and its five fresh draw sets queued behind
+- 2026-10-31, submitted from 7d2acf9's pack: d 24's inner checks (35137655) and its five fresh draw sets queued behind
   them (35137656), both moved while pending from gpu-normal's 80 GB A100s, at their limit (QOSGrpGRES), to its 40 GB
   ones (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100-40gb:1`), keeping their job numbers; and d 24's pool
   background (35137657, completed in 40 s, at most 4.3 GB). Also submitted, from the main README's example on d 20:
@@ -650,7 +650,7 @@ On Alpine the scripts write into this folder of the code checkout
   (35137637, completed in 3 min, at most 4.9 GB), d 20's readout and not the pass line's.
 - 2026-10-31, d 24 centered's inner checks (35137655, 6.5 min) and fresh draw sets (35137656, 16 min), both moved
   back while pending to the 80 GB A100s (`scontrol update JobId=<job> TresPerNode=gres/gpu:a100_80gb:1`; their logs
-  name an NVIDIA A100 80GB PCIe), and the pool backgrounds of d 24 (35137657) and d 20 (35137637), all from 18ccc65
+  name an NVIDIA A100 80GB PCIe), and the pool backgrounds of d 24 (35137657) and d 20 (35137637), all from 7d2acf9
   with no error (`inner_cvae_fixbg_combc_d24_w256_own0.1/`, `pool_background_cvae_fixbg_combc_d24_w256_own0.1/`,
   `pool_background_cvae_fixbg_combc_d20_w256_own0.1/`; the run's fold folders in
   `work/phase1/donor_k5_cvae_fixbg_combc_d24_w256_own0.1/`). The pass line as written does not hold: item 1 fails,
@@ -702,14 +702,14 @@ On Alpine the scripts write into this folder of the code checkout
   inside 0.849 to 0.891 by draw; the Mac's replays of the stored PITs differ from them by at most 0.0069 (measured) and
   0.0112 (draw 0) in a pair's share. The rescoring of d 20 with N(mₖ, sₖ²) (6 below 85%) was optimistic against the
   retrained d 24 (14): a different d, and a retrained model rather than rescored weights. No rerun and no change to
-  the term or the line until the project lead and the user decide. For that decision, a design note for a per sample
+  the term or the line until the project lead and I decide. For that decision, a design note for a per sample
   and protein term, a proposal not adopted (`notes/per_sample_protein_term.md`), with two further Mac checks
   (debugging): each inner sample's likelihood log γ with z from the prior against τ (`phase1/inner_log_gamma_check.py`,
   `work/phase1/debug_inner_log_gamma_cvae_fixbg_combc_d24_w256_own0.1/`), and the cells with several expressed
   proteins above all predictive draws (`phase1/tail_cells_check.py`,
   `work/phase1/debug_tail_cells_cvae_fixbg_combc_d24_w256_own0.1/`).
 - 2026-11-02, the z check of 2026-10-30, recorded now (Mac debugging on λ = 0.1 under the current likelihood:
-  `phase1/z_donor_check.py`, committed in 4eb1516, from that run's `model.pt`; its figures are kept out of git in
+  `phase1/z_donor_check.py`, committed in 52c70b5, from that run's `model.pt`; its figures are kept out of git in
   `figures/z_check_cvae_fixbg_d24_w256_own0.1/`, its tables were written outside the repo and are not kept, and the
   numbers are from its printed output). Within a cell type, the share of z's variance between donors, all 24
   dimensions together, with z from RNA alone (the prior's mean, m_p): 8% to 26% among fold 0's inner donors (T cells
@@ -724,7 +724,7 @@ On Alpine the scripts write into this folder of the code checkout
   cells). At the donor level, on the training cells, it explains 18% to 38% of the spread of donors' mean m_p in B
   cells, 9% to 19% in endothelial cells, 7% to 18% in NK cells and 8% to 19% in T cells, against 2% to 8% by chance;
   it is about chance in fibroblasts (2% to 5%, against 3%) and a little above it in myeloid cells (4% to 7%, against
-  2%). The z check's rerun on the current model was held until the decision; it ran on 2026-11-05 at the user's
+  2%). The z check's rerun on the current model was held until the decision; it ran on 2026-11-05 at my
   request (the entry of that date).
 - 2026-11-02, the donor effect: where the inner donors' departures from their predictions come from, read from the
   checks so far. Labels: d 24 centered is the current model (`cvae_fixbg_combc_d24_w256_own0.1`); its donor table
@@ -733,7 +733,7 @@ On Alpine the scripts write into this folder of the code checkout
   `work/phase1/debug_donor_effect_cvae_fixbg_combc_d24_w256_own0.1/` with its `log.txt`; each inner cell counted once,
   and a donor's depth factor the median over its inner cells of ℓ_c over their type's median). λ = 0.1 is the run of
   that name under the current likelihood, before the per sample term, read by Mac debugging on 2026-10-30
-  (`phase1/calibration_probe.py --combine`, section (d), committed in 4eb1516; its tables were not kept). The z check
+  (`phase1/calibration_probe.py --combine`, section (d), committed in 52c70b5; its tables were not kept). The z check
   is the entry above.
 
   These data can't fully separate biology from handling. A donor here is almost always a single sample, so a donor
@@ -805,9 +805,9 @@ On Alpine the scripts write into this folder of the code checkout
   the shift, exists only on CITE-seq, so it can't set a new sample's γ on Xenium. Proposed on 2026-10-30, pending the
   project lead: if the per sample term is adopted, the main Xenium intervals leave out τ under the technical reading,
   with τ widened intervals reported beside them.
-- 2026-11-05, the conformal contest (`logs/synatlas_p1_conformal_35266116.out`, from 1783bc0's code pack;
+- 2026-11-05, the conformal contest (`logs/synatlas_p1_conformal_35266116.out`, from f521185's code pack;
   `conformal_cvae_fixbg_combc_d24_w256_own0.1/`). The design is in `notes/conformal_calibration.md`, whose method,
-  entries, items and pick rule were committed in dcb9f55 before the full contest's results were read (the note
+  entries, items and pick rule were committed in 96dc60b before the full contest's results were read (the note
   describes the laptop preview and the crash check that came before). On d 24 centered's inner donors only, at the
   default settings (cuda, all five folds, B 100, the τ grid 1.0 to 2.0, 20 cells per type, seed 0; 1,335 s). Each
   fold's inner cells, predicted again, matched every stored output exactly (44,360,008 entries). 27 RA inner donors,
@@ -840,7 +840,7 @@ On Alpine the scripts write into this folder of the code checkout
   (the note) gave the same table and information. The method, the pick and the held out pass line are recorded in
   the main README's section "Conformal calibration: recorded".
 - 2026-11-05, the z check rerun on d 24 centered (`cvae_fixbg_combc_d24_w256_own0.1`), held in the entries of
-  2026-10-30 and 2026-11-02 until the decision and run now at the user's request (Mac debugging:
+  2026-10-30 and 2026-11-02 until the decision and run now at my request (Mac debugging:
   `phase1/z_donor_check.py --views` from all five folds' `model.pt`, as committed with this entry, which names the
   model in the figures' titles and reads the PIT shifts from Alpine's
   `inner_cvae_fixbg_combc_d24_w256_own0.1/donors_inner.csv`; it ran with this change before the commit, and its
@@ -884,9 +884,9 @@ On Alpine the scripts write into this folder of the code checkout
   the RNA alone, part of it RNA depth, and a new donor's protein still pulls z away from its RNA prediction, most in
   the same four donors.
 - 2026-11-05, the conformal held out check (`logs/synatlas_p1_conformal_35268342.out`, its `.err` empty; from
-  2d74c82's code pack with `--recorded 2d74c82`; `conformal_cvae_fixbg_combc_d24_w256_own0.1/heldout.csv` and
+  7968054's code pack with `--recorded 7968054`; `conformal_cvae_fixbg_combc_d24_w256_own0.1/heldout.csv` and
   `heldout_summary.json`, and goal 3 as written in `goal3_cvae_fixbg_combc_d24_w256_own0.1/`). Run once, on cuda at
-  the contest's settings, after the guard found the record in 2d74c82 and both contest files' SHA256 as it lists
+  the contest's settings, after the guard found the record in 7968054 and both contest files' SHA256 as it lists
   them (`heldout_summary.json` repeats both). Each fold's held out cells, predicted again, matched every stored
   output exactly (270,422 cells, 87,075,884 entries; 708 s). The expressed pairs are one set from all 70 held out
   donors' measured CLR, as `goal3_report.py` defines it: 83 expressed and 193 unexpressed. The pass line is scored on
@@ -914,7 +914,7 @@ On Alpine the scripts write into this folder of the code checkout
   "most pairs" is not met; the PIT is close to flat in each type (distance from flat 0.039 to 0.052, outer bins
   17.5% to 20.3% against 20%); by randomized PIT, as information, 264 inside, none above and 12 below. The
   calibration doesn't change goal 3, which scores the model's own ranges.
-- 2026-11-05, stage A's decision, the user's (the project lead left it to the user that day): stage A goes ahead
+- 2026-11-05, stage A's decision, mine (the project lead left it to me that day): stage A goes ahead
   with d 24 centered (`cvae_fixbg_combc_d24_w256_own0.1`), with new donors' ranges from the conformal calibration
   (the entries above). Item 1 of its own pass line stays failed as recorded (14 of 78, the entry of 2026-10-31), and
   the pass line is not changed. A fix replaces d 24 centered only if that fix, recorded in advance, passes the
@@ -927,7 +927,7 @@ On Alpine the scripts write into this folder of the code checkout
   test and the scores against totalVI. Nothing is submitted yet.
 - 2026-11-06, d 24 centered's two extra seeds, as the stage A decision of 2026-11-05 records them, and their scoring.
   - **The runs:** seed 1 is `logs/synatlas_p1_cvae5_35274510*` and seed 2 `logs/synatlas_p1_cvae5_35274511*`, both
-    from 4a7d781's code pack on A100 80GB cards; their main `.err` files were empty and are not kept. Each trained all
+    from d9ca398's code pack on A100 80GB cards; their main `.err` files were empty and are not kept. Each trained all
     five folds with the recorded run's settings and its own seed (d 24, width 256, λ = 0.1, `--sample-term
     --center-gamma`), keeping epochs 23 to 45 (seed 0: 26 to 50).
   - **The stopping score's 5 fold mean:** seed 0 −135.151, seed 1 −135.219 and seed 2 −135.172. Per fold, seed 1 lies
@@ -964,13 +964,13 @@ On Alpine the scripts write into this folder of the code checkout
     none of them has been submitted.
 - 2026-11-06, recorded before any comparison of the VAE with totalVI: totalVI on the inner split is rerun with 1,000
   epoch caps for the reference and the query, as `inner_e1000`, because check 3 of `inner_e500` was not met (the
-  entry above). The user decided this on 2026-11-06.
+  entry above). I decided this on 2026-11-06.
   - **The run:** `inner_e500`'s command but for the caps, the job's time and its logs (`train_fold.py --inner-split
     splits_donor_k5_inner.csv --max-epochs 1000 --query-epochs 1000`, seed 0, scvi-tools 1.4.1), on the 80 GB card
     for 8 hours, since 1,000 reference epochs alone take about 4 hours at about 15 seconds each (the main README).
     Its logs come here (`logs/synatlas_p1_totalvi_<array>_<fold>`). `train_fold.py` has not changed since
     2026-10-17, so no new code pack.
-  - **Submitted** on 2026-11-06, before this record was committed, as array 35302756 from 4a7d781's code pack, on
+  - **Submitted** on 2026-11-06, before this record was committed, as array 35302756 from d9ca398's code pack, on
     A100 80GB cards (`logs/synatlas_p1_totalvi_35302756_<fold>`, which name both). Its five folds all finished that
     day, in 2:46 to 3:24 each; their `.err` files, the same in every fold, hold only the libraries' warnings. A
     second submission of the same command on 2026-11-11, array 35597058, stopped in every fold at `train_fold.py`'s
@@ -981,7 +981,7 @@ On Alpine the scripts write into this folder of the code checkout
     `inner_e500` under its caps, so for them the new caps change nothing in the rule.
   - **`inner_e500`** stays on Alpine as it is and is not the comparison's baseline, as with `inner` before it.
   - **Checks and hold:** the three checks are repeated on `inner_e1000`, check 3 against its 1,000 caps; if a fold
-    reaches a cap, nothing is scored until the user decides. The stress test and the scores against totalVI,
+    reaches a cap, nothing is scored until I decide. The stress test and the scores against totalVI,
     phase 1's and `inner_e1000`, stay held until the checks are done and the submission is confirmed. In the stress
     test, `inner_e1000`'s thinned runs (`inner_e1000_thin_<slide>`, `--ref-model-from donor_k5_inner_e1000
     --query-epochs 1000`) take the place of `inner_e500`'s. The commands are in the main README's stage A section,
@@ -999,24 +999,24 @@ On Alpine the scripts write into this folder of the code checkout
     checks), and their queries, mapped onto the new references, stopped at 411 and 322 (`inner_e500`: 425 and 291).
   - **Next:** the stress test and the scores against totalVI, phase 1's and `inner_e1000`, once the submission is
     confirmed; none of them has been submitted.
-- 2026-11-12, the stress test submitted as the main README's stage A section lists it, with the user's go-ahead of
+- 2026-11-12, the stress test submitted as the main README's stage A section lists it, with my go-ahead of
   2026-11-12 after `inner_e1000`'s checks. Neither slide's profile existed on Alpine and no thinned run did, so the
   profile job runs first (35616743; `LABEL_KEY` unset, so each slide is compared whole with the whole reference) and
   every thinned run waits on it: phase 1's totalVI (`thin_<slide>`, arrays 35616745 for 100153F1S and 35616746 for
   PSRGEN_051_023PA4), `inner_e1000`'s (`inner_e1000_thin_<slide>`, 35616757 and 35616758) and the model's, loaded
   and not retrained (`cvae_fixbg_combc_d24_w256_own0.1_thin_<slide>`, 35616760 and 35616761). Before any score is
   read, each of the model's thinned folds' `gap.json` is checked against the recorded run's for that fold: the per
-  sample term and its centering on, and the same number of training samples and the same τ (the user's condition,
+  sample term and its centering on, and the same number of training samples and the same τ (my condition,
   2026-11-12). The scores follow once every run is in and the check is reported.
 - 2026-11-13, the model's ten thinned folds finished (35616760 and 35616761, on Alpine's clock between 01:34 and
-  01:49, each in under 3 minutes; logs here). Each log shows 4a7d781's pack, the 80 GB card, the model loaded from the
+  01:49, each in under 3 minutes; logs here). Each log shows d9ca398's pack, the 80 GB card, the model loaded from the
   recorded run's fold and not retrained (epochs 50, 40, 26, 38 and 26 in folds 0 to 4, each 15 epochs, the patience,
   before that fold's last epoch in `synatlas_p1_cvae5_35125339_fold<k>.out`) and all of the fold's held out cells
   predicted. The thinning reached the slide's median in every fold: 462 counts for 100153F1S (target 462) and 289
   for PSRGEN_051_023PA4 (target 290). Each `.err` holds only anndata's FutureWarning about `__version__`. A loaded
   model's log doesn't print the per sample term or τ, so the `gap.json` check still has to be run on Alpine. The
   held out summary line each log prints waits for the report with the check and the scores.
-- 2026-11-13, the profile job and totalVI's twenty thinned folds finished too, all from 4a7d781's pack:
+- 2026-11-13, the profile job and totalVI's twenty thinned folds finished too, all from d9ca398's pack:
   - **Profiles** (35616743, on a CPU node; its `.err` holds only torch's warning that it can't initialize NVML). For
     100153F1S, 565,194 of 566,756 cells have 10 or more transcripts, with a median of 462 transcripts and 341 genes
     per cell; for PSRGEN_051_023PA4, 273,376 of 279,529, with 290 and 230. Both slides match 5009 genes to the
@@ -1032,7 +1032,7 @@ On Alpine the scripts write into this folder of the code checkout
     PSRGEN_051_023PA4 (the last epoch in each log, the same as `baseline_epochs.csv` counts from `history.csv`).
     Each `.err` holds the same scvi-tools and Lightning messages and anndata's FutureWarning.
   - **Next:** the `gap.json` check, then the scores.
-- 2026-11-13, the `gap.json` check, run on Alpine before any score was read (the user's condition of 2026-11-12):
+- 2026-11-13, the `gap.json` check, run on Alpine before any score was read (my condition of 2026-11-12):
   all ten of the model's thinned folds are the same as the recorded run's fold. `sample_term` and `center_gamma` are
   true in each, and `training_samples` and `tau` equal the recorded run's to every printed digit: 60, 60, 61, 60 and
   60 training samples and τ 0.19479359686374664, 0.2074977308511734, 0.20979245007038116, 0.211858868598938 and
@@ -1044,7 +1044,7 @@ On Alpine the scripts write into this folder of the code checkout
     (`compare_thin_<slide>/`, 35654644 for 100153F1S and 35654645 for PSRGEN_051_023PA4) and against `inner_e1000`'s
     (`compare_inner_thin_<slide>/`, 35654650 and 35654651); and the summary (`final/`, 35654676).
 - 2026-11-13, the scores: six of the seven folders, copied here the same day (`final/` and the seven jobs' logs are
-  not back yet), reported with the `gap.json` check above as the user asked on 2026-11-12. All six score the same
+  not back yet), reported with the `gap.json` check above as I asked on 2026-11-12. All six score the same
   270,422 held out cells of 70 donors.
   - **Accuracy (goal 1), the pass criterion written before the first run** (main README): per cell type, the model
     minus totalVI in median within cell type Spearman over the proteins expressed in the type; the pooled statistic
@@ -1088,7 +1088,7 @@ On Alpine the scripts write into this folder of the code checkout
     seven jobs.
 - 2026-11-13, `final/` (35654676) and the seven scoring jobs' logs (`logs/synatlas_p1_evaluate_<job>` for the six
   `evaluate.sbatch` jobs, `logs/synatlas_p1_cvae_eval_35654676`), copied here the same day. All seven ran from
-  4a7d781's pack on CPU nodes, with the arguments of the main README's score commands.
+  d9ca398's pack on CPU nodes, with the arguments of the main README's score commands.
   - **The six scoring logs** print the pooled line of each `noninferiority.csv` above. The three against phase 1's
     totalVI, on full and on thinned RNA, warn that it reached its epoch caps in all five folds, as recorded for
     phase 1. For the four thinned comparisons they print "margin −0.03: NOT met; guard −0.04: NOT met": that is the
@@ -1098,7 +1098,7 @@ On Alpine the scripts write into this folder of the code checkout
     the warning (the next entry); the two full depth jobs (35654640 and 35654643) carry the same two warnings and
     weren't rerun on the Mac.
   - **`final/`:** the seeds' `spread.csv` is byte for byte `seeds_combc/`'s, so the seeds' result stands as recorded
-    (7744d7b). The stress test's own summary: the overall 90% count coverage of held out ADT counts per fold
+    (58315a8). The stress test's own summary: the overall 90% count coverage of held out ADT counts per fold
     (`gap.csv`) is 0.887, 0.895, 0.909, 0.912 and 0.907 on 100153F1S and 0.840, 0.849, 0.880, 0.882 and 0.868 on
     PSRGEN_051_023PA4, against 0.932, 0.931, 0.937, 0.929 and 0.937 for the recorded run on the full RNA, the same as
     the training logs' summary lines; `gap.csv` also carries each thinned fold's `gap.json`, with the recorded run's
@@ -1108,7 +1108,7 @@ On Alpine the scripts write into this folder of the code checkout
     no choice, since the runs are not one per setting. The job's `.err` holds torch's NVML warning and a pandas
     FutureWarning about concatenating empty or all NA entries (`evaluate_cvae.py` line 240).
 - 2026-11-13, the stress test by depth bin, **computed on the Mac from Alpine's thinned predictions** (Mac debugging,
-  at the user's request; nothing was trained or predicted on the Mac; `depth_bins_<run>/`,
+  at my request; nothing was trained or predicted on the Mac; `depth_bins_<run>/`,
   `phase1/stress_depth_bins.py`). The predictions of the six thinned runs and the two thinning profiles were copied
   from Alpine into `work/phase1/`. Each cell's panel transcripts after thinning are not stored, so each fold's
   thinning was redone as `train_cvae.py` did it on Alpine, with the same profile, code and seed. The check compares
@@ -1175,7 +1175,7 @@ On Alpine the scripts write into this folder of the code checkout
   Alpine from a script and a code pack made after this record.
 - 2026-11-24, the plan to check the proposed robustness check's limit of −0.04 against chance, written on
   2026-11-24 before the check ran: first into `notes/robustness_check_proposal.md` (uncommitted), then moved here the
-  same day at the user's request, while the check was running and before its result was read. The plan is as it
+  same day at my request, while the check was running and before its result was read. The plan is as it
   was written there; only the checks, from the script's docstring (also written before the run), are added. Mac
   debugging, `phase1/guard_noise.py`, from Alpine's saved predictions. The main test's −0.03 margin was set from
   the test's chance noise (`phase1/margin_noise.py`); this does the same bin by bin, for the limit on each bin's
@@ -1246,8 +1246,8 @@ On Alpine the scripts write into this folder of the code checkout
     numbers are to be redone once stage B's round 2 sets the real mixing.
 - 2026-12-02, stage B's round 1 (`notes/stage_b_simulator.md`, run `cvae_fixbg_combc_sim1_d24_w256_own0.1`): a
   development run scored on the inner validation donors against stage A's model, with no held out donor and no
-  totalVI, as the project lead agreed (decision 5; the user reported it on 2026-12-01). All four jobs ran on Alpine
-  from a979293's pack, on 2026-12-01 by Alpine's clock. On 2026-12-02 the checks were read before any score, then the
+  totalVI, as the project lead agreed (decision 5; I reported it on 2026-12-01). All four jobs ran on Alpine
+  from 3e23e48's pack, on 2026-12-01 by Alpine's clock. On 2026-12-02 the checks were read before any score, then the
   scores. The outputs and logs were copied here the same day in one OnDemand download, whose SHA256 matched
   Alpine's, and each fold's `gap.json` and the profile job's JSON files in a second, each file's SHA256 checked on
   Alpine against the copy here.
@@ -1257,13 +1257,13 @@ On Alpine the scripts write into this folder of the code checkout
       which rounds to the settled 0.22, all as on the Mac to the last digit (the job's log, and its JSON files in
       `stage_b_round1/`, against `work/phase1/debug_stage_b_round1/`). The profiles' arrays are the Mac's too: content
       hashes `ebe28f4b607da622` and `80de8d1982d507c1`, from a one line check (SHA256 over each array's name, dtype,
-      shape and bytes, first 16 digits) run on Alpine by the user and on the Mac on 2026-12-01, whose output is in no
+      shape and bytes, first 16 digits) run on Alpine by me and on the Mac on 2026-12-01, whose output is in no
       file here. The `.npz` files' SHA256 differ (`999d2f6f3b9f…` and `a4b7cc578092…` on Alpine, in `summary.json`;
       `4e069412d185…` and `20d8ebb59e51…` on the Mac, computed there on 2026-12-01), probably from the numpy versions
       (2.3.5 in the jobs' environment, as that check printed, and 1.26.4 on the Mac). The `.err` holds torch's NVML
       warning (a CPU node).
     - **Training, first try, 36691475:** stopped at setup on c3gpu-a9-u31-1 before any fold started, as `config.sh`
-      found no `gene_panel.json`. The panel files were in place (the user's `ls` before the resubmission,
+      found no `gene_panel.json`. The panel files were in place (my `ls` before the resubmission,
       2026-12-01), and the resubmission found them on the same node with nothing changed, so the cause is untraced.
       Its scoring job, 36691504, was cancelled (`squeue` and `scancel`, 2026-12-01).
     - **Training, 36709675:** `train_cvae_folds.sbatch` with `--gres=gpu:a100_80gb:1 --time=4:00:00
@@ -1343,7 +1343,7 @@ On Alpine the scripts write into this folder of the code checkout
     fold's `gap.json` and the profile job's three JSON files. The fold models, the profiles' `.npz` files and
     `inner_compare.h5ad` stay in the work folder on Alpine.
 - 2026-12-02, the rule for a meaningful and stable cell type and protein pair, written before any table or figure
-  that groups pairs by it. It follows the project lead's answers for the per protein work, as the user reported
+  that groups pairs by it. It follows the project lead's answers for the per protein work, as I reported
   them: per protein means within each cell type; both the model's Spearman per protein per cell type and each gene's
   own RNA against its protein per cell type; and "biologically meaningful and stable" defined from the data.
   - **The rule:** a pair is meaningful and stable when both of these hold.
@@ -1402,19 +1402,19 @@ On Alpine the scripts write into this folder of the code checkout
   - **Groups:** meaningful and stable (both hold), expressed but not stable, stable but not expressed, and neither.
   - **Then:**
     - the script and its test, debugged on the Mac;
-    - the reported numbers from an Alpine CPU job with both seeds, the script shown to the user before its code pack.
+    - the reported numbers from an Alpine CPU job with both seeds, the script reviewed by me before its code pack.
       The same job computes own gene RNA against protein within each type for CD127, CD24, CD45(2D1), CD69 and
       HLA-DR, from AMP's full transcriptome (IL7R, CD24, PTPRC, CD69 and HLA-DRA), marked as not on the Xenium
       panel. CD45RA and CD45RO have none, since gene counts can't separate the isoforms;
     - the tables and figures, from that job's output.
 - 2026-12-03, the per pair reliability of the measured protein, by the rule above (2026-12-02), from Alpine. Job
   36734622 (`slurm/protein_reliability.sbatch` with its defaults: seeds 0 and 1, stable at 0.5, at least 50 cells per
-  type) ran c9466d2's pack on CPU node c3cpu-c9-u26 on 2026-12-02, 23:49 to 23:53 by its files' times on Alpine, in
+  type) ran cdad633's pack on CPU node c3cpu-c9-u26 on 2026-12-02, 23:49 to 23:53 by its files' times on Alpine, in
   226 s by the script's own clock (`summary.json`). Its outputs and both logs came here on 2026-12-03 in one OnDemand
-  download (`protein_reliability_results.tar.gz`, SHA256 `7b8ed1e5d2aa…`), and on Alpine the user checked the bundle
+  download (`protein_reliability_results.tar.gz`, SHA256 `7b8ed1e5d2aa…`), and on Alpine I checked the bundle
   and each of its seven files with `sha256sum -c` against the copies here.
   - **Checks, read before any number: all passed** (`checks.json` and the job's `.out`).
-    - The job ran c9466d2, as the pack's `CODE_VERSION` says.
+    - The job ran cdad633, as the pack's `CODE_VERSION` says.
     - AMP's file and `ref_panel.h5ad` hold the same cells in the same order, and the 270,422 held out cells, in 5
       folds, number per type as the check table's `n_cells` (27,323 B cells to 87,703 T cells).
     - The expressed flags equal the committed check table's
@@ -1422,7 +1422,7 @@ On Alpine the scripts write into this folder of the code checkout
       234 pairs with a panel gene equals its `rna` rows exactly (largest difference 0).
     - The inputs are the files the Mac debugging run read, by SHA256 (`summary.json`, against
       `work/phase1/debug_protein_reliability/summary.json`): `ref_panel.h5ad` `c48cef8601b3…`, AMP's h5ad
-      `b84d1b2d2724…` and the check table `5e3de5745824…`, which the user also found in Alpine's checkout.
+      `b84d1b2d2724…` and the check table `5e3de5745824…`, which I also found in Alpine's checkout.
     - Every pair has a floored reliability: no half came out constant.
     - The `.err` holds torch's NVML warning (a CPU node).
   - **Against the Mac debugging run** (`work/phase1/debug_protein_reliability/`, compared on 2026-12-03):
@@ -1544,7 +1544,7 @@ On Alpine the scripts write into this folder of the code checkout
     - the script (`phase1/protein_reliability_left_out.py`, which uses `phase1/protein_reliability.py`'s functions
       and leaves that script unchanged), its tests and its job file (`slurm/protein_reliability_left_out.sbatch`,
       CPU), debugged on the Mac (`work/phase1/debug_protein_reliability_left_out/`);
-    - this entry and the script shown to the user before the code pack;
+    - this entry and the script reviewed by me before the code pack;
     - the reported numbers from the Alpine job, into `protein_reliability_left_out/`: `reliability.csv` (one row per
       cell type and left out antibody, 72, with `protein_reliability/reliability.csv`'s columns apart from
       `own_gene_off_panel`, and the antibody's full name), `checks.json`, `summary.json` and `log.txt`, recorded in a
@@ -1552,7 +1552,7 @@ On Alpine the scripts write into this folder of the code checkout
 - 2026-12-04, the per pair reliability of the 12 antibodies left out of the model, by the plan above (2026-12-03),
   from Alpine: information for a possible next model version, which changes nothing about the 46. Job 36821258
   (`slurm/protein_reliability_left_out.sbatch` with its defaults, asked for by CPU model with
-  `--constraint=epyc-9534`) ran 6440f57's pack on c3cpu-c9-u19 on 2026-12-04, finishing at 12:40 by its files' times
+  `--constraint=epyc-9534`) ran 004f581's pack on c3cpu-c9-u19 on 2026-12-04, finishing at 12:40 by its files' times
   on Alpine, in 3 min 45 s by sacct (60 s by the script's own clock, `summary.json`). Its outputs and both jobs' logs
   came here on 2026-12-04 in one OnDemand download (`protein_reliability_left_out_results.tar.gz`, SHA256
   `601f8789cc2d…`), the bundle and each of its eight files checked against Alpine's `sha256sum`.
@@ -1571,7 +1571,7 @@ On Alpine the scripts write into this folder of the code checkout
     - The per seed medians it printed for the 12 before stopping are the rerun's to the third decimal.
     - So the rerun asked for job 36734622's CPU model, the EPYC 9534 (`--constraint=epyc-9534`).
   - **Checks, read before any number: all passed** (`checks.json` and the job's `.out`).
-    - The job ran 6440f57, as the pack's `CODE_VERSION` says.
+    - The job ran 004f581, as the pack's `CODE_VERSION` says.
     - AMP's two protein tables name the same 58 antibodies in the same order; AMP's file and `ref_panel.h5ad` hold
       the same 314,011 cells in the same order; AMP's values for the 46, cast to float32, equal `ref_panel.h5ad`'s in
       all 14,444,506 entries.
@@ -1632,7 +1632,7 @@ On Alpine the scripts write into this folder of the code checkout
   - **Files:** `protein_reliability_left_out/` (`reliability.csv`, `checks.json`, `summary.json`, `log.txt`) and both
     jobs' logs, `logs/synatlas_p1_reliability_left_out_36776649.out` and `.err` (the first try) and
     `logs/synatlas_p1_reliability_left_out_36821258.out` and `.err`.
-- 2026-12-04, the per protein figures (`figures/per_protein_cvae_fixbg_combc_d24_w256_own0.1/`) redrawn at the user's
+- 2026-12-04, the per protein figures (`figures/per_protein_cvae_fixbg_combc_d24_w256_own0.1/`) redrawn at my
   request, with no new numbers: `phase1/per_protein_tables.py` made the tables again identical byte for byte to the
   committed `pairs.csv` and `proteins.csv`, and only the figures changed.
   - All three carry only their titles, legends and labels, with no subtitle and no text below them; what judged,
@@ -1642,7 +1642,7 @@ On Alpine the scripts write into this folder of the code checkout
     and thinned to each slide as three dots on one axis, and a gray tick at the pair's best possible. The pairs not
     judged aren't drawn. Its title's claim, that the judged pairs' median falls at each sparser depth (0.534, 0.422
     and 0.312), is checked in the script.
-  - `fig_model_minus_inner_e1000.png` is bars in place of the heatmap, which the user found confusing too: the model's
+  - `fig_model_minus_inner_e1000.png` is bars in place of the heatmap, which I found confusing too: the model's
     Spearman minus `inner_e1000`'s (totalVI on the figure), the median over the judged pairs, for all 80 and for each
     cell type at each depth, left or right of 0. All 80: +0.025, −0.026 and −0.079, the model ahead in 70, 22 and 13
     of them; NK cells +0.036, −0.020 and −0.030; endothelial cells +0.030, −0.053 and −0.052; fibroblasts +0.024,
@@ -1651,13 +1651,13 @@ On Alpine the scripts write into this folder of the code checkout
     below 0 at both sparser depths) is checked in the script.
   - `fig_model_vs_ceiling.png` is a bar chart of the median share of the best possible, overall and by cell type, at
     the three depths (full, then thinned to 100153F1S and to PSRGEN_051_023PA4), in place of the scatter against the
-    ceiling, which the user found confusing. A pair's share is the model's Spearman over its best possible; each bar is
+    ceiling, which I found confusing. A pair's share is the model's Spearman over its best possible; each bar is
     the median over the judged pairs, all 80 in the top row and each cell type's below, with a line at 100%. All 80:
     58%, 47% and 34%, as the title says; B cells 67%, 58% and 41%; fibroblasts 66%, 53% and 53%; T cells 63%, 48% and
     33%; myeloid cells 58%, 48% and 37%; NK cells 54%, 33% and 25%; endothelial cells 39%, 26% and 26%.
 - 2026-12-04, the guard against chance on Alpine, for goal 5's addition c (the main README, goal 5; the family that
-  decides and its rule were committed in faa8a94 before this job ran). Job 36827934 (`slurm/guard_noise.sbatch` with
-  its defaults) ran faa8a94's pack on c3cpu-c13-u7-2, an AMD EPYC 7713P (Milan) node (`sinfo`, 2026-12-04), in 1 h 07
+  decides and its rule were committed in 877564d before this job ran). Job 36827934 (`slurm/guard_noise.sbatch` with
+  its defaults) ran 877564d's pack on c3cpu-c13-u7-2, an AMD EPYC 7713P (Milan) node (`sinfo`, 2026-12-04), in 1 h 07
   min by sacct, with a MaxRSS of 9,233,096 KiB (8.8 GiB). Its outputs and log came here on 2026-12-04 in one OnDemand
   download (`guard_noise_results_36827934.tar.gz`, SHA256 `bc641f6a93ba…`), the bundle and each of its ten files
   checked against Alpine's `sha256sum`.

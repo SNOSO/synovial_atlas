@@ -6,7 +6,7 @@ kept apart from them. It never changes a lineage label and is never used in COME
         --out labels/final/100153F1S/t_states_v2.parquet \
         --summary labels/final/figures/t_states_v2/100153F1S
 
-Versions: v1 (0ea1b3f) as below; v2 (the default) makes the gamma delta flag need CD3E or CD3D with
+Versions: v1 (b0844ff) as below; v2 (the default) makes the gamma delta flag need CD3E or CD3D with
 TRDC (CD3D is not on the panel), since 62% to 79% of NK cells detect TRDC.
 
 Rules (a gene counts when the cell detects at least one transcript):

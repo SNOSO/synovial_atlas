@@ -2,7 +2,7 @@
 
 13 November 2026
 
-**Decided by the user on 3 December 2026** (the project lead left the decisions to the user): approved as proposed,
+**Decided by me on 3 December 2026** (the project lead left the decisions to me): approved as proposed,
 with three additions; see "Decision" at the end.
 
 **What the check is for.** On Xenium a cell's RNA is much sparser than in CITE-seq, and some of it comes from
@@ -12,7 +12,7 @@ numbers for this before it runs. The check takes the held out donors' RNA, degra
 counts per cell, some RNA from a neighbor, false detections), gives totalVI the same RNA, and compares the two
 methods within bins of cells, by depth and by mixing.
 
-**The proposed numbers.** I wrote these on 22 October; the user approved them on 3 December (Decision, at the end).
+**The proposed numbers.** I wrote these on 22 October; I approved them on 3 December (Decision, at the end).
 
 - Bins by depth: under 100, 100 to 249, 250 to 499, and 500 or more RNA counts per cell. Bins by mixing: no RNA
   from a neighbor, up to 10%, 10% to 25%, and over 25%.
@@ -74,7 +74,7 @@ Our goals also ask for agreement with COMET by depth and by mixing; this proposa
 
 ## Decision, 3 December 2026
 
-The project lead left the decisions to the user, who approved the proposal on 3 December with three additions. Their
+The project lead left the decisions to me, and I approved the proposal on 3 December with three additions. Their
 details were settled on 4 December, the last ones before the cluster's numbers for the guard.
 
 - The numbers above are approved as proposed.

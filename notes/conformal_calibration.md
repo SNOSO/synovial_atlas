@@ -1,17 +1,17 @@
 # Conformal calibration of new donors' ranges: design note (2026-11-04)
 
 **Status: recorded in the README on 2026-11-05, with Alpine's pick and the held out pass line; the held out check
-ran once the same day and passed.** The project lead left these decisions to the user on 2026-11-04, and the README's
+ran once the same day and passed.** The project lead left these decisions to me on 2026-11-04, and the README's
 record (its section "Conformal calibration: recorded") carries the delegation with its date. The contest ran on
-Alpine on 2026-11-05 (job 35266116, from 1783bc0's code pack) and picked CDF pooling, the only entry that met items 1
-to 4. The held out check ran on Alpine the same day (job 35268342, from 2d74c82's pack, `--recorded 2d74c82`). On the
+Alpine on 2026-11-05 (job 35266116, from f521185's code pack) and picked CDF pooling, the only entry that met items 1
+to 4. The held out check ran on Alpine the same day (job 35268342, from 7968054's pack, `--recorded 7968054`). On the
 43 donors that score the pass line, CDF pooling meets items 1 to 4: 1 expressed pair below 85%, none above 95%, 3
 unexpressed pairs outside and folds at 0.891 to 0.914. Plain fails items 1 and 3 on the same donors, with 12 and 15.
 Both runs are in the results README's entries of 2026-11-05, and the result follows the README's record. The code's
 pieces are tested on made up data (`tests/test_conformal.py`). The full laptop contest (Mac debugging) ran on the
-code as committed in dcb9f55; its results, read after the rules were committed, are in "The laptop contest" below.
+code as committed in 96dc60b; its results, read after the rules were committed, are in "The laptop contest" below.
 The Xenium ranges are still to be decided (decision 3 below). The term, its pass line and the d and λ rule are
-unchanged, and stage A goes ahead with d 24 centered (the user's decision of 2026-11-05, under the decisions below).
+unchanged, and stage A goes ahead with d 24 centered (my decision of 2026-11-05, under the decisions below).
 
 ## Why
 
@@ -121,7 +121,7 @@ entry that only widens every range, so it was changed before anything was record
 
 - **Donors:** the 70 held out donors, each predicted by the fold that never trained on it. The picked entry's cutoffs
   come from all the calibrating RA inner donors.
-- **Which donors score the pass line** (the user's decision, 2026-11-04): `inner_validation` (`synatlas/splits.py`)
+- **Which donors score the pass line** (my decision, 2026-11-04): `inner_validation` (`synatlas/splits.py`)
   takes each fold's inner donors from its training donors, so all 27 RA inner donors that set the cutoffs are also
   among the 70 held out donors. The pass line is scored on the 43 held out donors that are not RA inner donors in any
   fold, taken from the inner split table: 10, 7, 8, 8 and 10 per fold. All 70 are reported beside it as information,
@@ -129,7 +129,7 @@ entry that only widens every range, so it was changed before anything was record
 - **Guard:** the stage runs only when given the commit that recorded the method, the pick and this pass line. That
   commit must:
   - exist and be an ancestor of the code that runs;
-  - come after this note's commit, dcb9f55, which must be its ancestor;
+  - come after this note's commit, 96dc60b, which must be its ancestor;
   - add to README.md the exact line `### Conformal calibration: recorded`, which the record carries as its heading.
 
   So an older README commit, or a later README edit without that line, can't open it.
@@ -182,7 +182,7 @@ Corrections to the survey this note started from:
 
 ## The laptop preview (Mac debugging, before the plan and the rules)
 
-Before the plan was written and before the rules were committed in dcb9f55, a short script on the Mac sized what
+Before the plan was written and before the rules were committed in 96dc60b, a short script on the Mac sized what
 calibration could do. It read Alpine's stored inner PITs (`cvae_pit`, from the 100 count draws) for the 27 RA inner
 donors, each fold's inner cells pooled over the five folds, and left out one donor at a time. Each pair's cutoffs were
 ordinary split conformal over the other RA donors' cells of the type: the 5% and 95% quantiles with the (n + 1)
@@ -197,10 +197,10 @@ wasn't kept.
 
 ## The laptop contest (Mac debugging, read after the rules were committed)
 
-The full contest ran on the Mac (`--device mps`, 8 CDF threads, 858 s). It ran on the code as committed in dcb9f55, and
-its results were read only after dcb9f55 and 7e38708; 7e38708 changes the guard and the counts' log, not the contest.
+The full contest ran on the Mac (`--device mps`, 8 CDF threads, 858 s). It ran on the code as committed in 96dc60b, and
+its results were read only after 96dc60b and 7db059b; 7db059b changes the guard and the counts' log, not the contest.
 It is in `work/phase1/debug_conformal_cvae_fixbg_combc_d24_w256_own0.1/` with `log.txt`. A first full run, on the code
-before dcb9f55, was moved unread to `work/_superseded/debug_conformal_20261104_precommit/`. These numbers are
+before 96dc60b, was moved unread to `work/_superseded/debug_conformal_20261104_precommit/`. These numbers are
 debugging; the reported contest is Alpine's (2026-11-05, job 35266116), whose contest table and information came out
 the same as the two tables below.
 
@@ -258,9 +258,9 @@ The information beside the items:
   unexpressed pairs outside at 1.0 and 8 at 2.0. At 2.0 it also fails item 2: one widening for all pairs misses on
   both sides, as 6 pairs stay below 85% while 7 go above 95%.
 
-## Decisions for the user
+## My decisions
 
-The project lead left these decisions to the user on 2026-11-04.
+The project lead left these decisions to me on 2026-11-04.
 
 1. Whether to adopt conformal calibration for new donors' ranges, with the contest's pick.
 2. The held out pass line and its measure (the exact randomized PIT for all four items). Its donors are decided: the
@@ -273,7 +273,7 @@ Items 1 and 2 are recorded in the README on 2026-11-05, in its section "Conforma
 pooling, the contest's pick, tested once on the held out donors by the pass line above. That check passed the same
 day (job 35268342). Item 3 is open.
 
-On 2026-11-05 the project lead also left stage A's own decision to the user, who decided that stage A goes ahead
+On 2026-11-05 the project lead also left stage A's own decision to me, and I decided that stage A goes ahead
 with d 24 centered and these calibrated ranges, its item 1 staying failed as recorded (the README's stage A section,
 "Decision (2026-11-05)").
 
@@ -289,7 +289,7 @@ with d 24 centered and these calibrated ranges, its item 1 staying failed as rec
   with `--max-cells`, whose subsample changes the draws, it reports how many do.
   - **The held out guard** (`NOTE_COMMIT`, `MARKER`) refuses to run unless the commit meets the conditions above. On
     the Mac it asks git. Alpine's code pack has no git, so there it reads `CODE_VERSION`'s `conformal_records` line.
-    `slurm/pack_code.sh` writes that line the same way: from `git log --ancestry-path dcb9f55..HEAD -- README.md`, the
+    `slurm/pack_code.sh` writes that line the same way: from `git log --ancestry-path 96dc60b..HEAD -- README.md`, the
     commits whose README.md diff adds the marker line. It packs each of those commits' README.md as
     `conformal_record_<full hash>.md`. In a throwaway clone on 2026-11-04, with a record and a README edit after it,
     the unpacked record read without git equals `git show <record>:README.md`; with no record the pack holds none.

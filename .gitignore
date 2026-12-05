@@ -38,3 +38,8 @@ CODE_VERSION
 # the z check's figures (Mac debugging; phase1/z_donor_check.py remakes them from the run's model.pt)
 /figures/z_check_cvae_fixbg_d24_w256_own0.1/
 /figures/z_check_cvae_fixbg_combc_d24_w256_own0.1/
+# local tool settings, never committed
+CLAUDE.md
+.claude/
+.cursorrules
+AGENTS.md

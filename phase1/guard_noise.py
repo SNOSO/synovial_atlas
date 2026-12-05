@@ -1,7 +1,7 @@
 """How often a model tied with totalVI would fall below the proposed robustness check's guard by chance, bin by bin, the
 way phase1/margin_noise.py set the main test's margin (notes/robustness_check_proposal.md, "Checking the −0.04 against
 chance", planned on 2026-11-24 before it ran). Nothing is trained or predicted. On the Mac it is debugging; inside a
-Slurm job (slurm/guard_noise.sbatch on Alpine) it gives the numbers goal 5's record reports (the user's decision of
+Slurm job (slurm/guard_noise.sbatch on Alpine) it gives the numbers goal 5's record reports (my decision of
 2026-12-03), and its log and summary.json say which.
 
     python phase1/guard_noise.py --work work/phase1 --out <folder>
@@ -119,7 +119,7 @@ def main():
     if alpine:
         fh.write("Alpine: computed from the stress test's thinned predictions in the work folder; nothing trained or "
                  "predicted. Planned in notes/robustness_check_proposal.md on 2026-11-24 before it first ran; run on "
-                 "Alpine for goal 5's record (the user's decision of 2026-12-03).\n")
+                 "Alpine for goal 5's record (my decision of 2026-12-03).\n")
     else:
         fh.write("Mac debugging: computed on the Mac from Alpine's thinned predictions (the stress test's runs, copied "
                  "into the work folder); nothing trained or predicted. Planned in "

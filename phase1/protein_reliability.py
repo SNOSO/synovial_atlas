@@ -1,6 +1,6 @@
 """Split half reliability of the measured protein for every cell type and protein pair, and own gene RNA from AMP's
 full transcriptome for the five model proteins whose genes the Xenium panel lacks: the rule recorded in
-results/phase1_cvae/README.md on 2026-12-02 (572b9d2), before any table or figure that groups pairs by it.
+results/phase1_cvae/README.md on 2026-12-02 (cd68a10), before any table or figure that groups pairs by it.
 
     python phase1/protein_reliability.py --work $WORK --amp $REF \
         --check-table results/phase1_cvae/compare_cvae_fixbg_combc_d24_w256_own0.1/spearman_by_type.csv

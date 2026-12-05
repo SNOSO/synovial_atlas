@@ -17,12 +17,12 @@ if [ "$changed" != 0 ]; then
 fi
 mkdir -p work
 # conformal_records: for phase1/conformal_check.py's held out guard (its NOTE_COMMIT and MARKER), the commits after
-# dcb9f55 in HEAD's history whose README.md diff adds the line "### Conformal calibration: recorded". Each one's
+# 96dc60b in HEAD's history whose README.md diff adds the line "### Conformal calibration: recorded". Each one's
 # README.md, as git show <commit>:README.md prints it, goes into the pack as conformal_record_<full hash>.md, so the
 # stage reads the same text on Alpine as git gives it on the Mac.
 records=""
 record_files=()
-for c in $(git log --ancestry-path --format=%H dcb9f55..HEAD -- README.md); do
+for c in $(git log --ancestry-path --format=%H 96dc60b..HEAD -- README.md); do
     if git show --format= --unified=0 "$c" -- README.md | grep -qxF '+### Conformal calibration: recorded'; then
         records="$records $c"
         git show "$c:README.md" > "work/conformal_record_$c.md"

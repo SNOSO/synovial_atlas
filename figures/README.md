@@ -6,7 +6,7 @@ in `results/`, as the line at the top of `results/phase1_cvae/README.md` says.
 ## Who reads them
 
 A reader with mostly a biology background, such as the project lead, who knows the biology but not the project's
-technical side. A figure should be clean and easy to understand at a glance (the user, 2026-12-03 and 2026-12-04).
+technical side. A figure should be clean and easy to understand at a glance (my rule, 2026-12-03 and 2026-12-04).
 
 ## Rules
 

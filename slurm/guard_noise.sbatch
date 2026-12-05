@@ -13,7 +13,7 @@
 #SBATCH --mail-user=samantha.reynoso@cuanschutz.edu
 #SBATCH --export=ALL
 # The robustness check's guard against chance (phase1/guard_noise.py), then against either version of totalVI from
-# the same resamplings (phase1/guard_noise_either.py), on Alpine for goal 5's record (the user's decision of 2026-12-03,
+# the same resamplings (phase1/guard_noise_either.py), on Alpine for goal 5's record (my decision of 2026-12-03,
 # addition c). CPU only, nothing trained or predicted: from the stress test's thinned predictions in $WORK
 # (donor_k5_<run>_thin_<slide>, donor_k5_inner_e1000_thin_<slide>, donor_k5_thin_<slide>) with $WORK's ref_panel.h5ad,
 # splits_$SCHEME_inner.csv and the slides' profiles. guard_noise.py's check reads

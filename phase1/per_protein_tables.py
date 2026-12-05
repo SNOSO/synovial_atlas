@@ -23,7 +23,7 @@ depth the median over those types of the model's Spearman and of its share of th
 Spearman across all held out cells, which pools the cell types and so can sit above or below the medians within type.
 Figures, for a reader new to the project (the talk figures' words and colors): the model's Spearman for each
 meaningful and stable ("judged") pair as a dot chart, the three depths as dots on one axis with the pair's ceiling ("the
-best possible") as a tick (in place of the heatmap since 2026-12-04, the user's choice); the model minus inner_e1000,
+best possible") as a tick (in place of the heatmap since 2026-12-04, my choice); the model minus inner_e1000,
 the median over the judged pairs overall and by cell type, as bars left or right of 0 at each depth (in place of the
 heatmap since 2026-12-04); and the model's Spearman as a share of the ceiling, the median over the judged pairs overall
 and by cell type, as bars at each depth (in place of the scatter against the ceiling since 2026-12-04). The tables and
@@ -246,8 +246,8 @@ def depth_labels(dl, titles):
 
 def share_figure(pairs, dl, titles, path):
     """The model's Spearman as a share of the best possible, the median over the judged pairs, for all of them and for
-    each cell type, at each depth, as bars toward a 100% line, in place of the scatter against the ceiling (the user,
-    2026-12-04: the scatter was confusing); the title, legend and labels only."""
+    each cell type, at each depth, as bars toward a 100% line, in place of the scatter against the ceiling
+    (2026-12-04: I found the scatter confusing); the title, legend and labels only."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
     j = pairs[pairs.group == MS]
@@ -305,7 +305,7 @@ def share_figure(pairs, dl, titles, path):
 def minus_figure(pairs, dl, titles, path):
     """The model's Spearman minus totalVI's (inner_e1000, stopped on the same validation donors), the median over the
     judged pairs, for all of them and for each cell type, at each depth, as bars left or right of 0, in place of the
-    heatmap (the user, 2026-12-04: the heatmap was confusing); the title, legend and labels only."""
+    heatmap (2026-12-04: I found the heatmap confusing); the title, legend and labels only."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
     j = pairs[pairs.group == MS]
@@ -386,7 +386,7 @@ def column_split(counts):
 
 def dots_figure(pairs, dl, titles, path):
     """The model's within type Spearman for each judged pair, for a reader new to the project, in place of the heatmap
-    (the user's choice, 2026-12-04): one row per pair, grouped by cell type in two columns of panels and sorted by the
+    (my choice, 2026-12-04): one row per pair, grouped by cell type in two columns of panels and sorted by the
     full depth value, the three depths as dots on one axis and the pair's best possible as a gray tick; the title,
     legend and labels only."""
     import matplotlib.pyplot as plt

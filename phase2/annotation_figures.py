@@ -75,7 +75,7 @@ def draw_neighborhood(csv, sample, out_dir, vmax):
     ax.set_yticks(range(len(cell_types)))
     ax.set_xticklabels(cell_types, rotation=90, fontsize=8)
     ax.set_yticklabels(cell_types, fontsize=8)
-    ax.set_title(f"{sample} — Neighborhood enrichment", fontsize=14)
+    ax.set_title(f"{sample}: Neighborhood enrichment", fontsize=14)
     ax.set_xlabel("Neighbor cell type")
     ax.set_ylabel("Cell type")
     cbar = plt.colorbar(im, ax=ax, pad=0.01)

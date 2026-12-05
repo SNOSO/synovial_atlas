@@ -1,7 +1,7 @@
 """From phase1/guard_noise.py's saved resamplings (draws.npz), how often a model tied with both versions of totalVI
 would fall below the robustness check's −0.04 guard in at least one tested bin against either version, and the limit
 it clears in every bin against both versions 80% of the time, rounded away from zero to the next 0.005 as
-phase1/margin_noise.py rounds (asked by the user on 2026-12-03, before goal 5's decision is recorded). Nothing is
+phase1/margin_noise.py rounds (which I asked for on 2026-12-03, before goal 5's decision is recorded). Nothing is
 trained, predicted or resampled again. On the Mac it is debugging; inside a Slurm job (slurm/guard_noise.sbatch on
 Alpine, after guard_noise.py) it gives the numbers goal 5's record reports, and its log and summary.json say which.
 
@@ -14,7 +14,7 @@ tied model's chance values, as guard_noise.py reads them); a resampling fails a 
 over the family's tested bins of both versions, is below the guard. Families as guard_noise.py's: one slide's four
 depth bins, its eight with the equal or the bracket imitated mixing bins, and both slides' eight and sixteen.
 
-One family decides the guard (the main README, goal 5's addition c, decided by the user on 2026-12-04 before Alpine's
+One family decides the guard (the main README, goal 5's addition c, decided by me on 2026-12-04 before Alpine's
 numbers): both slides' sixteen bins with the bracket imitated mixing bins, read against either version. If a tied
 model falls below the guard in at least one of its bins more than 20% of the time, every tested bin's guard becomes its
 80% limit against both versions, rounded; otherwise the guard stays at −0.04. The other families are reported only.
@@ -42,7 +42,7 @@ FAMILIES = [("four depth bins", ["depth"]), ("eight, equal mixing", ["depth", "e
             ("eight, bracket mixing", ["depth", "bracket mixing"])]
 BOTH = [("eight depth bins", ["depth"]), ("sixteen, equal mixing", ["depth", "equal mixing"]),
         ("sixteen, bracket mixing", ["depth", "bracket mixing"])]
-DECIDES = ("both slides", "sixteen, bracket mixing")   # the main README, goal 5's addition c (the user, 2026-12-04)
+DECIDES = ("both slides", "sixteen, bracket mixing")   # the main README, goal 5's addition c (my decision, 2026-12-04)
 
 
 def main(argv=None):

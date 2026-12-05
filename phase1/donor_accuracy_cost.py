@@ -1,6 +1,6 @@
 """Mac debugging: the donor effect's accuracy cost, check 1 of notes/per_sample_protein_term.md's "Two donor effect
 checks" (written 2026-11-16, before it ran). --part 1a (the default) reads Alpine's committed tables; --part 1b, run
-after the user decided it, reads Alpine's held out predictions of the model copied into the work folder.
+after I decided it, reads Alpine's held out predictions of the model copied into the work folder.
 
 For each comparison folder (results/phase1_cvae/compare_inner_<run>/, totalVI stopped on the same validation donors,
 and compare_<run>/, phase 1's totalVI), per method and cell type:

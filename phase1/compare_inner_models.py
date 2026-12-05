@@ -14,7 +14,7 @@ Checks come first, and no score is computed unless they pass:
   - the run's gap.json in each fold: the sample term and its centering set, the training samples and tau reported, the
     simulator's block present, and no held out prediction (--skip-held-out, and no predictions.h5ad in the folder);
   - one simulator in every fold: each gap.json's stage B profiles (name and SHA256) and sigma are the same
-    (simulator_settings; added on 2026-12-01 after the user's review);
+    (simulator_settings; added on 2026-12-01 after my review);
   - the two runs' settings agree apart from the simulator's (model.pt's args);
   - the reference run's full depth predictions, made again by this code, equal its stored inner_predictions.h5ad entry
     by entry (the stored outputs and the three log likelihood estimates).
