@@ -226,6 +226,164 @@ type.
   settled on 2026-12-04. Its addition b, the guard noise check redone with round 2's real mixing, comes after
   round 2's mixing calibration is written here and before round 2's model meets the held out donors.
 
+### Round 2's design (2026-12-04; nothing coded or run)
+
+Started on 2026-12-04 at the user's request, as text only. It fills in the bullets above, which stay as they were
+set, apart from the false detection rate (step 4 below). The user decided its open choices on 2026-12-04, before any
+round 2 number (marked **Decided by the user**), and approved its proposals the same day, apart from the generator
+streams, which are still proposed.
+
+**The draw.** Round 2 keeps round 1's draw whole (the slide, the depth target within matched types with Unassigned
+targets at u, the efficiency with σ = 0.22, the thinning) and adds the architecture document's steps 2 and 4 around
+it, in that document's order:
+1. keep the 5,009 genes;
+2. mix in a neighbor's RNA (new);
+3. thin, as round 1;
+4. add false detections (new).
+
+Each degraded held out cell's mixed share is recorded with its draw, since goal 5's mixing bins read it (main
+README, goal 5: "the share of its RNA mixed in from a neighbor").
+
+**Step 2, mixing (approved by the user on 2026-12-04).**
+- With the drawn slide, the cell takes a mixed share f from that slide's calibrated distribution for its matched
+  type. f is 0 for the share of cells the calibration finds unmixed. The architecture document ties the fraction to
+  contact; CITE-seq cells have no neighbors, so the slide's distribution of f within the type stands in for it.
+- The partner's type is drawn from the slide's neighbors around cells of the cell's type: Xenium neighborhood
+  enrichment, as the architecture document says (`phase2/annotation_figures.py` already draws the clustering step's
+  neighborhood enrichment for any label table).
+- The partner is a cell of that type from the same donor and the same split: training cells in training, the inner
+  donor's own cells for its stopping and scoring draws, the held out donor's own cells for goal 5's data. So no RNA
+  crosses donors or splits. A donor without cells of the drawn type draws again among the types it has.
+- Before thinning, the cell's counts are thinned to 1 − f of its total and the partner's to f of it, binomially, and
+  added. The cell keeps its depth, and round 1's thinning then brings the mixture to its target. A partner shallower
+  than its share gives all its counts, as round 1's thinning does.
+
+**Calibrating the mixed share.** From the slides' own files (each slide's Xenium output folder,
+`output-XETG00230__0086328__100153F1S__20260523__202324` and
+`output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324`), with the two measures the architecture document
+names:
+- *Nuclear against ring transcripts.* Every cell on both slides was segmented by nucleus expansion of 5.0 µm
+  (`cells.parquet`'s `segmentation_method`: 566,756 cells on 100153F1S and 279,529 on PSRGEN_051_023PA4), so a cell
+  is its nucleus and the ring that expansion adds around it. Each slide's `transcripts.parquet` marks whether a
+  transcript lies over the nucleus (`overlaps_nucleus`) and how far it lies from it (`nucleus_distance`). The
+  measure rests on a cell's nuclear transcripts being mostly its own, while RNA from its neighbors lands in the
+  ring. Within each matched type, the share of a cell's transcripts from other lineages' genes, in the ring against
+  over the nucleus and by distance from the nucleus, gives how much of the ring's RNA comes from neighbors, and so
+  the mixed share of the cell's RNA. Its limit: other cells lie above and below a nucleus in the section, so nuclear
+  transcripts aren't all the cell's own either, and the measure likely underestimates mixing. The flag check below
+  is the cross check.
+- *The mixed flag, as a check.* The flag marks subclusters, and a per cell draw can't produce a clustering outcome,
+  so the flag sets no target. It checks gene detection instead: in the flagged lining, the cells' detection of
+  myeloid genes, against simulated fibroblasts mixed with myeloid partners at the calibrated shares. Decided by the
+  user on 2026-12-04: it is information, reported with the calibration before b freezes it.
+
+**Decided by the user on 2026-12-04: the flag is v1**, the adopted one (`phase2/mixed_flags.py`; `mixed_v1.parquet`,
+beside the labels): stromal subclusters that carry macrophage RNA (myeloid genes at 0.4 or more), which is the
+lining on both slides, 17,431 cells on 100153F1S and 6,307 on PSRGEN_051_023PA4, with one level and one pair of
+lineages. Not v2, the unadopted proposal (`phase2/mixed_flags.py --rules v2`), which reads any lineage's genes at
+two levels and flags nine subclusters on 100153F1S (60,867 cells) but only the lining on PSRGEN_051_023PA4.
+
+**Step 4, false detections (the draw approved by the user on 2026-12-04; the rate decided below).** After thinning,
+each gene in each cell gains a Poisson number of counts, with the slide's false detection rate per gene and cell as
+its mean, whatever the cell's RNA. That rate is `metrics_summary.csv`'s counts per control per cell, not its
+`adjusted_..._rate` fields, which are 9 to 14 times larger: from the negative control probes
+(`negative_control_probe_counts_per_control_per_cell`) 4.72e−5 on 100153F1S and 3.60e−5 on PSRGEN_051_023PA4, and
+from the genomic control probes (`genomic_control_probe_counts_per_control_per_cell`) 5.00e−4 and 5.91e−4. Times the
+panel's 5,015 target genes, these give Xenium's own estimates of false transcripts per cell, 0.24 and 0.18, and 2.51
+and 2.97 including genomic counts (`estimated_number_of_false_positive_transcripts_per_cell` and its
+`..._including_genomic_counts` partner; the formula is on 10x's metric calculations page,
+https://www.10xgenomics.com/support/software/xenium-onboard-analysis/latest/advanced/metric-calculations). Xenium's
+figure including genomic counts is the genomic rate alone, not the two rates added. Round 1's jitter section leaves
+the genes with few counts, which differ between the slides more than sampling noise explains, to these background
+detections.
+
+**Decided by the user on 2026-12-04: the genomic control probes' rate**, used as Xenium uses it, alone and not added
+to the negative control probes' rate: 5.00e−4 per gene and cell on 100153F1S and 5.91e−4 on PSRGEN_051_023PA4, 2.51
+and 2.97 false transcripts per cell. It replaces the negative control probe rate the bullet above and the
+architecture document named (0.24 and 0.18 per cell). 10x's Xenium Prime 5K panel page
+(https://www.10xgenomics.com/support/software/xenium-panel-designer/latest/tutorials/pre-designed-xenium-prime-5k)
+says the negative control probes target non-biological sequences, while the genomic control probes bind intergenic
+genomic DNA and no transcript, so their rate also counts detections from DNA.
+
+**The check against real Xenium.** Within matched cell types, slide by slide, each gene's detection rate (the share
+of cells detecting it) against depth (transcripts per cell on the genes the model reads, as the stress test's depth
+bins count them), in a draw of the training cells against the slide's cells of those types. It runs on round 1's
+draws, as information, and on round 2's draws before round 2 trains (approved by the user on 2026-12-04). It checks
+the simulator, apart from the pass criteria.
+
+**Decided by the user on 2026-12-04, before the check runs on round 1's draws: the other slide as yardstick, in most
+bins.** In at least 80% of the bins read (each slide, matched type and goal 5 depth bin: under 100, 100 to 249, 250
+to 499 and 500 or more), the draw's gene detection rates are at least as close to that slide's as the other slide's
+are, by the median absolute difference over the genes the slide detects in at least 1% of its cells in that bin.
+Bins with under 200 cells in the slide, the other slide or the draw are reported only. The bins that fail are
+listed.
+
+**Scored on the inner validation donors.** As round 1: each fold's inner donors predicted by that fold's models and
+pooled over folds, goal 1's statistic with its 90% donor bootstrap (1,000 draws), through
+`phase1/compare_inner_models.py`. The stopping draw stays one fixed draw per fold, now with mixing and false
+detections.
+
+**Decided by the user on 2026-12-04: round 2 minus round 1**, on plain thinned RNA (the stress test's recipe,
+`thin_to_profile`, as round 1 was scored) and on fully degraded RNA (one fixed round 2 draw of the inner donors,
+mixing and false detections included); not against stage A's model, which round 1's result already compares. Each
+model stopped on its own version of these donors' RNA, round 1 on thinned RNA and round 2 on degraded RNA, so the
+plain thinned comparison leans a little toward round 1 and the fully degraded one toward round 2, as round 1's
+comparisons leaned. Round 2 minus round 1 at full depth is reported too, as information, as round 1 reported its
+full depth comparison.
+
+**Decided by the user on 2026-12-04: no totalVI comparison on the inner donors.** Only `inner_e1000` could have been
+compared there: phase 1's totalVI trained on these donors' cells, and `inner_e1000` used them only to stop, as our
+model does. It would have read stage B's test statistic, against one version of totalVI, on 31 donors of whom 27 are
+held out donors of other folds, donors the test also scores. Any development on these donors shares that overlap,
+but this comparison is the test's own: had it steered round 2, the pooled test would lean optimistic, and decision
+7's 43 never inner donors would be the clean read. No code predicts the inner donors with totalVI yet
+(`train_fold.py` predicts held out cells only).
+
+**The held out donors** stay untouched until round 2's model takes the held out stress test (decision 4). Goal 5's
+data, their RNA degraded by round 2's simulator with totalVI given the same RNA, comes then too.
+
+**Goal 5's addition b.** The guard check is redone with the real mixing, on stage A's thinned held out predictions,
+each cell put in a mixing bin by a share drawn from round 2's calibration with its own seed. It comes after the
+calibration is written here and before round 2's model meets the held out donors (main README, goal 5).
+
+**Decided by the user on 2026-12-04: b runs right after the calibration is written, before round 2 trains**, so the
+guard is settled before any round 2 number exists. The calibration is then frozen: a later change is recorded as
+made after development results, and b is redone. b needs no round 2 model.
+
+**What stays as in round 1:** d 24 centered's setting (d 24, width 256, λ = 0.1, the centered combined term, seed
+0), five folds, stopping on the inner validation donors, degraded copies only, and the protein side untouched. The
+run name, approved by the user on 2026-12-04: `cvae_fixbg_combc_sim2_d24_w256_own0.1`. Proposed: generator streams
+for the mixing and the false detections, numbered after round 1's.
+
+**Order (the user's, 2026-12-04):**
+1. the calibration and the flag check, written here (Alpine's numbers, after any Mac debugging);
+2. the code b needs: each held out cell's mixed share drawn from the calibration, and `phase1/guard_noise.py`
+   reading real mixing bins instead of imitated ones;
+3. b's redo, after which the calibration is frozen;
+4. the rest of the code: the mixing, the false detections and the realism check;
+5. the realism check on round 1's draws, as information, and on round 2's draws before training;
+6. training on Alpine;
+7. scoring on the inner donors, against round 1;
+8. the held out stress test and goal 5.
+
+### What round 2's result would mean (written on 2026-12-04, before round 2 runs)
+
+A comparison reads "above 0", "below 0" or "no clear difference" as in round 1's section. Round 2 minus round 1 is
+read on plain thinned RNA and on fully degraded RNA, each slide separately.
+
+- **Plain thinned below 0 on either slide:** round 2 is clearly behind round 1 on the RNA stage B's test scores.
+  Decided by the user on 2026-12-04: this is a decision point before the held out stress test. The next step is the
+  user's decision, made before round 2's model meets the held out donors, and no parameter of round 2 is refit on
+  these donors.
+- **Plain thinned not below 0 on either slide:** round 2's model takes the held out stress test (decision 4), and
+  the fully degraded comparisons say what the new steps did:
+  - above 0 on both slides: mixing and false detections help on RNA like Xenium's, with no clear cost on the depth
+    only RNA the test scores;
+  - above 0 on one slide only: they help at one slide's depth and mixing, and the slide by slide results show where;
+  - not above 0 on either slide: they don't measurably help even on RNA that has them, and round 2 is no worse than
+    round 1 on depth only RNA.
+- **Full depth**, round 2 minus round 1, is reported beside them as information.
+
 ## Decisions
 
 1. **The slide:** each with chance 1/2. The user's decision, 2026-11-23, as proposed.
