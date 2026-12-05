@@ -248,9 +248,9 @@ README, goal 5: "the share of its RNA mixed in from a neighbor").
 - With the drawn slide, the cell takes a mixed share f from that slide's calibrated distribution for its matched
   type. f is 0 for the share of cells the calibration finds unmixed. The architecture document ties the fraction to
   contact; CITE-seq cells have no neighbors, so the slide's distribution of f within the type stands in for it.
-- The partner's type is drawn from the slide's neighbors around cells of the cell's type: Xenium neighborhood
-  enrichment, as the architecture document says (`phase2/annotation_figures.py` already draws the clustering step's
-  neighborhood enrichment for any label table).
+- The partner's type is drawn from neighbor frequencies: per slide, among the cells touching cells of the cell's
+  matched type, the share of each type. This takes the place of the architecture document's neighborhood enrichment,
+  which gives z scores against permuted labels, not probabilities.
 - The partner is a cell of that type from the same donor and the same split: training cells in training, the inner
   donor's own cells for its stopping and scoring draws, the held out donor's own cells for goal 5's data. So no RNA
   crosses donors or splits. A donor without cells of the drawn type draws again among the types it has.
@@ -275,7 +275,9 @@ names:
 - *The mixed flag, as a check.* The flag marks subclusters, and a per cell draw can't produce a clustering outcome,
   so the flag sets no target. It checks gene detection instead: in the flagged lining, the cells' detection of
   myeloid genes, against simulated fibroblasts mixed with myeloid partners at the calibrated shares. Decided by the
-  user on 2026-12-04: it is information, reported with the calibration before b freezes it.
+  user on 2026-12-04: it is information, reported with the calibration before b freezes it. The report says where
+  the flagged lining's myeloid gene detection falls within the simulated fibroblasts' distribution, since the
+  flagged cells are selected for high detection.
 
 **Decided by the user on 2026-12-04: the flag is v1**, the adopted one (`phase2/mixed_flags.py`; `mixed_v1.parquet`,
 beside the labels): stromal subclusters that carry macrophage RNA (myeloid genes at 0.4 or more), which is the
@@ -356,15 +358,18 @@ run name, approved by the user on 2026-12-04: `cvae_fixbg_combc_sim2_d24_w256_ow
 for the mixing and the false detections, numbered after round 1's.
 
 **Order (the user's, 2026-12-04):**
-1. the calibration and the flag check, written here (Alpine's numbers, after any Mac debugging);
-2. the code b needs: each held out cell's mixed share drawn from the calibration, and `phase1/guard_noise.py`
-   reading real mixing bins instead of imitated ones;
-3. b's redo, after which the calibration is frozen;
-4. the rest of the code: the mixing, the false detections and the realism check;
-5. the realism check on round 1's draws, as information, and on round 2's draws before training;
-6. training on Alpine;
-7. scoring on the inner donors, against round 1;
-8. the held out stress test and goal 5.
+1. the calibration and the neighbor frequencies, measured from the slides' files and written here (Alpine's numbers,
+   after any Mac debugging);
+2. the code for the mixing draw (the share, the partner's RNA, then round 1's thinning) and the code b needs (each
+   held out cell's mixed share drawn from the calibration, and `phase1/guard_noise.py` reading real mixing bins
+   instead of imitated ones);
+3. the flag check, on the mixing draw, reported with the calibration;
+4. b's redo, after which the calibration is frozen;
+5. the rest of the code: the false detections and the realism check;
+6. the realism check on round 1's draws, as information, and on round 2's draws before training;
+7. training on Alpine;
+8. scoring on the inner donors, against round 1;
+9. the held out stress test and goal 5.
 
 ### What round 2's result would mean (written on 2026-12-04, before round 2 runs)
 
@@ -374,7 +379,9 @@ read on plain thinned RNA and on fully degraded RNA, each slide separately.
 - **Plain thinned below 0 on either slide:** round 2 is clearly behind round 1 on the RNA stage B's test scores.
   Decided by the user on 2026-12-04: this is a decision point before the held out stress test. The next step is the
   user's decision, made before round 2's model meets the held out donors, and no parameter of round 2 is refit on
-  these donors.
+  these donors. It would choose between: round 2 takes the test anyway (decision 4); round 1 takes it instead, a
+  change to decision 4 recorded as made after development results; or the mixing is revised, the calibration
+  unfrozen, recorded the same way, and b redone.
 - **Plain thinned not below 0 on either slide:** round 2's model takes the held out stress test (decision 4), and
   the fully degraded comparisons say what the new steps did:
   - above 0 on both slides: mixing and false detections help on RNA like Xenium's, with no clear cost on the depth
