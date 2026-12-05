@@ -1,17 +1,17 @@
 # Imputation model, stage A: results
 
-Everything stage A of the imputation model produces, stage B's round 1 (`notes/stage_b_simulator.md`) and the per
-protein work (the rule of 2026-12-02), from the runs on Alpine. Runs on a Mac are for debugging and are not kept here,
-apart from tables made on the Mac from Alpine's outputs, which say so (`depth_bins_<run>/`, `per_protein_<run>/`).
-Tracked in git, as `results/phase1/` is; the method, the pass criteria and the commands are in the main README,
-section "Imputation model, stage A".
+Everything stage A of the imputation model produces, stage B's round 1 and round 2's calibration
+(`notes/stage_b_simulator.md`) and the per protein work (the rule of 2026-12-02), from the runs on Alpine. Runs on a
+Mac are for debugging and are not kept here, apart from tables made on the Mac from Alpine's outputs, which say so
+(`depth_bins_<run>/`, `per_protein_<run>/`). Tracked in git, as `results/phase1/` is; the method, the pass criteria
+and the commands are in the main README, section "Imputation model, stage A".
 
 Figures meant for readers and talks go in `figures/`, drawn by the rules in `figures/README.md`; analysis outputs
 stay in `results/`.
 
 | Path | What | Made by |
 |---|---|---|
-| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`), `synatlas_p1_reliability_<job>` (the per pair reliability of the measured protein, `protein_reliability.sbatch`), `synatlas_p1_reliability_left_out_<job>` (the same for the 12 antibodies left out of the model, `protein_reliability_left_out.sbatch`), `synatlas_p1_guard_noise_<job>` (the guard against chance, `guard_noise.py` then `guard_noise_either.py`, `guard_noise.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files, the reliability jobs and the guard noise job write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
+| `logs/` | Alpine job logs: `synatlas_p1_cvae_prep_<job>` (preprocessing, with the work folder's fingerprints), `synatlas_p1_margin_<job>` (the margin), `synatlas_p1_cvae_<array>_<fold>` (training, one per fold), `synatlas_p1_cvae5_<job>` with `_fold<k>.out` and `.err` (the five folds of one setting on one GPU, since 2026-10-26), `synatlas_p1_inner_<job>` (inner checks), `synatlas_p1_cvae_folds_<job>` (per fold inputs), `synatlas_p1_cvae_eval_<job>` (summaries), `synatlas_p1_conformal_<job>` (conformal calibration), `synatlas_p1_totalvi_<array>_<fold>` (totalVI, one per fold, with no `_gpu.csv`: `inner_e1000`, its rerun on the inner split, and the stress test's runs on thinned RNA, `thin_<slide>` and `inner_e1000_thin_<slide>`), `synatlas_p1_profile_<job>` (the slides' thinning profiles, `xenium_profile.sbatch`), `synatlas_p1_evaluate_<job>` (the scores against totalVI, `evaluate.sbatch`), `synatlas_p1_profile_b_<job>` (stage B's profiles and the jitter check, `stage_b_profile.sbatch`), `synatlas_p1_inner_cmp_<job>` (stage B round 1's scoring on the inner validation donors, `compare_inner_models.sbatch`), `synatlas_p1_reliability_<job>` (the per pair reliability of the measured protein, `protein_reliability.sbatch`), `synatlas_p1_reliability_left_out_<job>` (the same for the 12 antibodies left out of the model, `protein_reliability_left_out.sbatch`), `synatlas_p1_guard_noise_<job>` (the guard against chance, `guard_noise.py` then `guard_noise_either.py`, `guard_noise.sbatch`), `synatlas_p1_mixing_calibration_<job>` (stage B round 2's calibration, `mixing_calibration.sbatch`); GPU jobs since 2026-10-26 also write `<log name>_gpu.csv`, the GPU's use and memory every 5 s, and print the mean use and the most memory used at the end of their log | the stage A and stage B job files, the reliability jobs and the guard noise job write here when submitted from the repo folder, and `inner_e1000`'s `train_fold.sbatch` line in the main README sends its logs here; the profile job, the stress test's totalVI runs and `evaluate.sbatch` write theirs to the repo folder, and they are moved here (since 2026-11-13) |
 | `margin/` | `margin_noise.csv`, `margin_noise_by_type.csv`, `margin_noise.json`: the pass test's noise on phase 1's own predictions and the margin the agreed rule picks | `phase1/margin_noise.py` |
 | `grid/` | the choice of d and width (`selection.csv`: the smallest d, then width, within 0.15 of the best 5 fold mean inner validation score), with each grid run's calibration and Spearman | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid` |
 | `grid_ext/` | the choice redone over all 8 settings after d 24 and d 32 were added at width 256 (same rule and tolerance; `grid/` stays as the first grid's record) | `phase1/evaluate_cvae.py --out results/phase1_cvae/grid_ext` |
@@ -42,6 +42,7 @@ stay in `results/`.
 | `per_protein_<run>/` | **made on the Mac from Alpine's committed outputs**, with no new runs (2026-12-03): every cell type and protein pair at full depth and thinned to each slide, with the model's, phase 1's totalVI's, `inner_e1000`'s and own gene RNA's within cell type Spearman and 95% donor intervals, the flags, reliability, ceiling and group, and the model's Spearman as a share of the ceiling (`pairs.csv`); one row per protein, the medians over its meaningful and stable types beside its Spearman across all cells, which pools the cell types (`proteins.csv`); `log.txt`. Its figures, the model's Spearman for each meaningful and stable pair as a dot chart, and the model minus `inner_e1000` and the model's Spearman as a share of the ceiling, both by cell type as bars, are in `figures/per_protein_<run>/` (redrawn on 2026-12-04) | `phase1/per_protein_tables.py` |
 | `guard_noise_<run>/` | the guard against chance from Alpine, for goal 5's addition c (job 36827934, 2026-12-04): 1,000 resamplings of the 70 held out donors on the stress test's thinned predictions, every bin's chance values (each slide's four depth bins and its four imitated mixing bins, equal and bracket) against each version of totalVI (`bins.csv`, `draws.npz`), each family's share of resamplings below −0.04 and its 80% limit per version (`families.csv`), `summary.json` and `log.txt`; identical byte for byte to the Mac debugging run in `work/phase1/debug_guard_noise_<run>/` | `phase1/guard_noise.py` (`slurm/guard_noise.sbatch`) |
 | `guard_noise_either_<run>/` | from the same resamplings, each family read against either version of totalVI, with the family that decides the guard marked (goal 5's addition c: both slides, sixteen, bracket mixing) and the guard it gives (`families_either.csv`, `summary.json`, `log.txt`) | `phase1/guard_noise_either.py` (`slurm/guard_noise.sbatch`) |
+| `mixing_calibration/` | stage B round 2's step 1 from Alpine (job 36850852, 2026-12-04), per slide: the calibration of the mixed share (`calibration.csv`: per tolerance, type and contact stratum, s_slide, s_amp, s_partner, the guard, F and the F used, and the cap; `f_distribution.csv`), the partner mix from each type's excess (`partner_mix.csv`), round 2's efficiencies (`efficiency.csv`) and the other lineage genes (`other_lineage_genes.csv`), the neighbor frequencies as information (`neighbors.csv`), the checks (`checks.json`), `summary.json` (σ under round 2's rule among it) and `log.txt`; each cell's counts, contact and f in `cells.parquet`, kept on disk and not tracked (29 MB and 13 MB) | `phase1/mixing_calibration.py` (`slurm/mixing_calibration.sbatch`) |
 
 On Alpine the scripts write into this folder of the code checkout
 (`/projects/$USER/synovial_atlas/results/phase1_cvae/`); copy it from there into this one to keep it.
@@ -1684,3 +1685,49 @@ On Alpine the scripts write into this folder of the code checkout
     the check with round 2's real mixing.
   - Files: `guard_noise_cvae_fixbg_combc_d24_w256_own0.1/`, `guard_noise_either_cvae_fixbg_combc_d24_w256_own0.1/` and
     the job's log, `logs/synatlas_p1_guard_noise_36827934.out` and `.err`.
+- 2026-12-04, stage B round 2's step 1 on Alpine, the mixing calibration (`notes/stage_b_simulator.md`, round 2's
+  design, as decided and committed in dd2e3f7 before this job ran). Job 36850852 (`slurm/mixing_calibration.sbatch`)
+  ran a4f47ce's pack on c3cpu-c15-u28-4, an AMD EPYC 7713P (Milan) node (`sinfo`, 2026-12-04), in 18 min 05 s by
+  sacct, with a MaxRSS of 9,736,460 KiB (9.3 GiB). Its outputs and log came here on 2026-12-04 in one OnDemand
+  download (`mixing_calibration_results_36850852.tar.gz`, SHA256 `aef4efd1de00…`), the bundle checked against
+  Alpine's `sha256sum`. Each slide's `summary.json` gives the run time the job's log prints for it (555 s and 354 s),
+  so the outputs are this job's. A second submission of the same job on a Genoa node (36850854) was cancelled before
+  it started, since both would have written this folder; sacct shows it CANCELLED with no batch step.
+  - **Checks:** passed on both slides (the 11 of `checks.json`), and read before any number. The Xenium files, the
+    label tables and `ref_panel.h5ad` have the Mac's SHA256s; the stage B profiles are Alpine's own (`999d2f6f3b9f…`
+    and `a4b7cc578092…`), the files round 1 trained with. The `.err` holds only torch's NVML warning.
+  - **Against the Mac debugging run** (`work/phase1/debug_mixing_calibration_v3/`, the same code): `neighbors.csv`,
+    `other_lineage_genes.csv` and `checks.json` are identical, and the other outputs differ only in the last bits of
+    floating point numbers (at most 5.6e−16), from the Milan node's rounding. Every discrete result is the same (the
+    strata, the guards, where each F came from, the partner dropped and the strata the cap binds), and so is σ, to
+    the bit.
+  - **σ under round 2's rule:** 0.2148 on the 3,644 genes with at least 1,000 transcripts on each slide (0.2896 on
+    all genes, 0.1775 at 10,000), so round 2's σ is 0.215, Alpine's value to three digits (the stage B note's rule).
+  - **The partner mix and F by stratum,** the numbers round 2's draw reads, are in the stage B note's record of step
+    1. NK cells were dropped from PSRGEN_051_023PA4 fibroblasts' fit by the weight line (R² 0.825, the first fit's
+    0.827), and every fit's R² is 0.701 to 0.995. Every estimate passes the guard and uses its own F, and no F_raw
+    falls outside 0 to 1 at any tolerance.
+  - **The cap at the ring share** binds one stratum, T cells touching 3 cells on 100153F1S (5,351 cells at 1 µm;
+    5,928 at 0.5 µm and 4,262 at 2 µm), and none on PSRGEN_051_023PA4.
+  - **f in goal 5's mixing bins** (1 µm). No cell's f is 0, so the "none" bin is empty (the main README, goal 5,
+    addition d):
+
+    | Slide | Type | Cells | Median f | Up to 10% | 10% to 25% | Over 25% |
+    |---|---|---|---|---|---|---|
+    | 100153F1S | B cell | 132,857 | 0.219 | 2% | 66% | 32% |
+    | 100153F1S | Endothelial | 38,726 | 0.057 | 100% | 0% | 0% |
+    | 100153F1S | Fibroblast | 142,672 | 0.207 | 8% | 63% | 29% |
+    | 100153F1S | Myeloid | 142,479 | 0.303 | 1% | 28% | 71% |
+    | 100153F1S | NK | 2,591 | 0.377 | 0% | 13% | 87% |
+    | 100153F1S | T cell | 52,326 | 0.463 | 0% | 4% | 96% |
+    | PSRGEN_051_023PA4 | B cell | 1,692 | 0.350 | 0% | 17% | 83% |
+    | PSRGEN_051_023PA4 | Endothelial | 57,088 | 0.085 | 66% | 33% | 1% |
+    | PSRGEN_051_023PA4 | Fibroblast | 135,885 | 0.131 | 35% | 64% | 1% |
+    | PSRGEN_051_023PA4 | Myeloid | 28,050 | 0.400 | 0% | 6% | 94% |
+    | PSRGEN_051_023PA4 | NK | 223 | 0.298 | 0% | 29% | 71% |
+    | PSRGEN_051_023PA4 | T cell | 9,534 | 0.394 | 0% | 9% | 91% |
+
+  - **Next, by the note's order:** step 2's code (the mixing draw, and what b needs), the flag check, then b's redo,
+    after which the calibration is frozen.
+  - Files: `mixing_calibration/` (each slide's `cells.parquet` kept on disk, not tracked) and the job's log,
+    `logs/synatlas_p1_mixing_calibration_36850852.out` and `.err`.

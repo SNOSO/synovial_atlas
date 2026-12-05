@@ -1,0 +1,294 @@
+{
+ "label": "Alpine",
+ "name": "100153F1S",
+ "rules": {
+  "min_cells": 500,
+  "guard": 1.5,
+  "cut": 0.1,
+  "step_um": 0.5,
+  "tolerances_um": [
+   0.5,
+   1.0,
+   2.0
+  ],
+  "tolerance_um": 1.0,
+  "min_counts": 10,
+  "bin_weights": "equal",
+  "f_cap": "ring share",
+  "lining_states": [
+   "F-0: PRG4+ CLIC5+ lining",
+   "F-1: PRG4+ lining"
+  ],
+  "partners": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast lining",
+   "Fibroblast sublining",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "r2_line": 0.7,
+  "weight_line": 0.1,
+  "lineage_line": 0.05
+ },
+ "inputs": {
+  "transcripts.parquet": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/transcripts.parquet",
+   "sha256": "453fa3482eb3bb2fda18783c600c21ac8524330d6ac79e3ec075841a997aac84"
+  },
+  "cells.parquet": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/cells.parquet",
+   "sha256": "ab5870c2bb0b41080c74aec55b6d87ede2c6a5596b445fbed01cd2c4637b1755"
+  },
+  "cell_boundaries.parquet": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/cell_boundaries.parquet",
+   "sha256": "5ceb18bd5370373476e5c85df84d4fae2b876c139e2877c83f85b49c8c509ad6"
+  },
+  "cell_feature_matrix.h5": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086328__100153F1S__20260523__202324/cell_feature_matrix.h5",
+   "sha256": "fa1c43cc0cbe0fa3a52ee80125e06db632817d807e6582eb7ce051f4daa4b29c"
+  },
+  "labels": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/stage_b_labels/100153F1S/imputed_totalvi.parquet",
+   "sha256": "6b153f6593eca95b325f706fa1900605b0339d5d735e5c0fb0f28710336c273a"
+  },
+  "profile": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_100153F1S.npz",
+   "sha256": "999d2f6f3b9f20f96cd9063206cb36fba9047378f1d110804db259c13d2b19b4"
+  },
+  "profile_json": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_100153F1S.json",
+   "sha256": "a06d27a3d6595d10af2acc624044ab71a03db19d42b836fd59207ac59851523b"
+  },
+  "ref": {
+   "path": "/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/ref_panel.h5ad",
+   "sha256": "c48cef8601b3451ebeb4db432873d1a088bc71f1a1f8121f1de34958fe0c8023"
+  }
+ },
+ "transcripts": {
+  "rows": 377437843,
+  "kept": 299995526,
+  "unassigned": 34810538,
+  "unknown_cells": 0,
+  "nuclear_off_zero": 0,
+  "edge": 1105362,
+  "beyond_5um": 72727
+ },
+ "sigma_round2": [
+  {
+   "genes": "all genes",
+   "n_genes": 5009,
+   "robust_sd_between_slides": 0.4099777456459356,
+   "noise_variance_both_slides": 0.0003061737641658682,
+   "sigma_per_slide": 0.2896338880041125
+  },
+  {
+   "genes": "at least 1,000 transcripts on each slide",
+   "n_genes": 3644,
+   "robust_sd_between_slides": 0.30404760758619964,
+   "noise_variance_both_slides": 0.00013423621778594605,
+   "sigma_per_slide": 0.21483797553168493
+  },
+  {
+   "genes": "at least 10,000 transcripts on each slide",
+   "n_genes": 2140,
+   "robust_sd_between_slides": 0.2511888146717492,
+   "noise_variance_both_slides": 6.721421472618717e-05,
+   "sigma_per_slide": 0.17752268362306856
+  }
+ ],
+ "amp_cells_short_of_target": 2216,
+ "amp_fibroblast_states": {
+  "F-0: PRG4+ CLIC5+ lining": 21076,
+  "F-1: PRG4+ lining": 4786,
+  "F-2: CD34+ sublining": 9958,
+  "F-3: POSTN+ sublining": 9780,
+  "F-4: DKK3+ sublining": 4937,
+  "F-5: CD74-hi sublining": 5245,
+  "F-6: CXCL12+ SFRP1+ sublining": 15854,
+  "F-7: NOTCH3+ sublining": 4499,
+  "F-8: RSPO3+ intermediate": 1684,
+  "Mu-0: Mural": 1736
+ },
+ "amp_other_lineage_share": {
+  "B cell": 0.0013721245227874617,
+  "Endothelial": 0.0009778498137457906,
+  "Fibroblast": 0.0005524321509644646,
+  "Myeloid": 0.0009991742008367886,
+  "NK": 0.0020899885017260367,
+  "T cell": 0.0020845804787922536
+ },
+ "partner_mix": {
+  "B cell": {
+   "status": "fitted",
+   "r2": 0.921792117115547,
+   "dropped": "",
+   "guard_left_out": "",
+   "s_partner": 0.028405482140851143
+  },
+  "Endothelial": {
+   "status": "fitted",
+   "r2": 0.7402327472026715,
+   "dropped": "",
+   "guard_left_out": "",
+   "s_partner": 0.018273477427487243
+  },
+  "Fibroblast": {
+   "status": "fitted",
+   "r2": 0.9951966660367767,
+   "dropped": "",
+   "guard_left_out": "",
+   "s_partner": 0.01812987329419002
+  },
+  "Myeloid": {
+   "status": "fitted",
+   "r2": 0.9952950716500598,
+   "dropped": "",
+   "guard_left_out": "",
+   "s_partner": 0.05051490071254253
+  },
+  "NK": {
+   "status": "fitted",
+   "r2": 0.9408145896893375,
+   "dropped": "",
+   "guard_left_out": "T cell",
+   "s_partner": 0.030922047054853012
+  },
+  "T cell": {
+   "status": "fitted",
+   "r2": 0.9919175097718225,
+   "dropped": "",
+   "guard_left_out": "NK",
+   "s_partner": 0.035183714249634304
+  }
+ },
+ "by_tolerance": {
+  "0.5": {
+   "pairs": 1166549,
+   "isolated_matched": 13999,
+   "estimates": 32,
+   "F_below_0": 0,
+   "F_above_1": 0,
+   "F_values": 32,
+   "f_capped": 5928,
+   "f_capped_strata": [
+    "T cell 3"
+   ],
+   "guard_failed": [],
+   "sources": {
+    "B cell 0": "own",
+    "B cell 1": "own",
+    "B cell 2": "own",
+    "B cell 3": "own",
+    "B cell 4+": "own",
+    "Endothelial 0-1": "own",
+    "Endothelial 2": "own",
+    "Endothelial 3": "own",
+    "Endothelial 4+": "own",
+    "Fibroblast 0": "own",
+    "Fibroblast 1": "own",
+    "Fibroblast 2": "own",
+    "Fibroblast 3": "own",
+    "Fibroblast 4+": "own",
+    "Myeloid 0": "own",
+    "Myeloid 1": "own",
+    "Myeloid 2": "own",
+    "Myeloid 3": "own",
+    "Myeloid 4+": "own",
+    "NK 0-3": "own",
+    "NK 4+": "own",
+    "T cell 0": "own",
+    "T cell 1": "own",
+    "T cell 2": "own",
+    "T cell 3": "own",
+    "T cell 4+": "own"
+   },
+   "slide_F": 0.2544663710828322
+  },
+  "1.0": {
+   "pairs": 1222647,
+   "isolated_matched": 12502,
+   "estimates": 32,
+   "F_below_0": 0,
+   "F_above_1": 0,
+   "F_values": 32,
+   "f_capped": 5351,
+   "f_capped_strata": [
+    "T cell 3"
+   ],
+   "guard_failed": [],
+   "sources": {
+    "B cell 0": "own",
+    "B cell 1": "own",
+    "B cell 2": "own",
+    "B cell 3": "own",
+    "B cell 4+": "own",
+    "Endothelial 0-1": "own",
+    "Endothelial 2": "own",
+    "Endothelial 3": "own",
+    "Endothelial 4+": "own",
+    "Fibroblast 0": "own",
+    "Fibroblast 1": "own",
+    "Fibroblast 2": "own",
+    "Fibroblast 3": "own",
+    "Fibroblast 4+": "own",
+    "Myeloid 0": "own",
+    "Myeloid 1": "own",
+    "Myeloid 2": "own",
+    "Myeloid 3": "own",
+    "Myeloid 4+": "own",
+    "NK 0-3": "own",
+    "NK 4+": "own",
+    "T cell 0": "own",
+    "T cell 1": "own",
+    "T cell 2": "own",
+    "T cell 3": "own",
+    "T cell 4+": "own"
+   },
+   "slide_F": 0.25440121390856246
+  },
+  "2.0": {
+   "pairs": 1351150,
+   "isolated_matched": 10020,
+   "estimates": 31,
+   "F_below_0": 0,
+   "F_above_1": 0,
+   "F_values": 31,
+   "f_capped": 4262,
+   "f_capped_strata": [
+    "T cell 3"
+   ],
+   "guard_failed": [],
+   "sources": {
+    "B cell 0": "own",
+    "B cell 1": "own",
+    "B cell 2": "own",
+    "B cell 3": "own",
+    "B cell 4+": "own",
+    "Endothelial 0-1": "own",
+    "Endothelial 2": "own",
+    "Endothelial 3": "own",
+    "Endothelial 4+": "own",
+    "Fibroblast 0": "own",
+    "Fibroblast 1": "own",
+    "Fibroblast 2": "own",
+    "Fibroblast 3": "own",
+    "Fibroblast 4+": "own",
+    "Myeloid 0": "own",
+    "Myeloid 1": "own",
+    "Myeloid 2": "own",
+    "Myeloid 3": "own",
+    "Myeloid 4+": "own",
+    "NK 0+": "own",
+    "T cell 0": "own",
+    "T cell 1": "own",
+    "T cell 2": "own",
+    "T cell 3": "own",
+    "T cell 4+": "own"
+   },
+   "slide_F": 0.2542490944554852
+  }
+ },
+ "seconds": 555
+}

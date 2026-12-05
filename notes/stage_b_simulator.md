@@ -397,6 +397,53 @@ preview ran.
   which changes nothing on the slides, where every type's own share is above 0; one partner mix per slide and type
   serves all its strata, the isolated cells' included; and the draw check as written.
 
+**Step 1 on Alpine, 2026-12-04** (job 36850852, from a4f47ce's code pack; `results/phase1_cvae/mixing_calibration/`;
+the results README's entry of that day). Every check passed on both slides, and the outputs equal the Mac debugging
+run's apart from the last bits of floating point numbers, with every discrete result the same. These are the numbers
+round 2's draw reads.
+
+- **σ:** 0.2148 under round 2's rule on the genes with at least 1,000 transcripts on each slide, so round 2's σ is
+  0.215, Alpine's value to three digits. Round 1b and round 2 use it.
+- **The partner mix,** per slide and matched type (R² gene by gene over the type's other lineage genes). NK cells
+  were dropped from PSRGEN_051_023PA4 fibroblasts' fit by the weight line, as on the Mac:
+
+| Slide | Type | R² | Mix | Dropped by the weight line | Left out by the guard |
+|---|---|---|---|---|---|
+| 100153F1S | B cell | 0.922 | sublining fibroblasts 61%, myeloid 27%, T 7%, endothelial 5% | none | none |
+| 100153F1S | Endothelial | 0.740 | sublining fibroblasts 55%, B 22%, myeloid 11%, T 11% | none | none |
+| 100153F1S | Fibroblast | 0.995 | myeloid 75%, B 15%, T 5%, endothelial 5% | none | none |
+| 100153F1S | Myeloid | 0.995 | sublining fibroblasts 61%, lining fibroblasts 22%, B 13%, T 4% | none | none |
+| 100153F1S | NK | 0.941 | sublining fibroblasts 32%, endothelial 31%, myeloid 25%, B 12% | none | T cell |
+| 100153F1S | T cell | 0.992 | sublining fibroblasts 42%, myeloid 36%, B 14%, lining fibroblasts 6%, endothelial 2% | none | NK |
+| PSRGEN_051_023PA4 | B cell | 0.716 | sublining fibroblasts 68%, T 24%, myeloid 9% | none | none |
+| PSRGEN_051_023PA4 | Endothelial | 0.701 | sublining fibroblasts 94%, T 4%, myeloid 2%, B 1% | none | none |
+| PSRGEN_051_023PA4 | Fibroblast | 0.825 | myeloid 65%, endothelial 26%, T 7%, B 2% | NK (first fit 0.827) | none |
+| PSRGEN_051_023PA4 | Myeloid | 0.867 | sublining fibroblasts 93%, T 6%, B 1% | none | none |
+| PSRGEN_051_023PA4 | NK | 0.734 | sublining fibroblasts 74%, myeloid 17%, B 9% | none | T cell |
+| PSRGEN_051_023PA4 | T cell | 0.732 | sublining fibroblasts 79%, myeloid 18%, B 3% | none | NK |
+
+- **F by contact stratum** at 1 µm, after pooling (every estimate passes the guard and uses its own F, and no F_raw
+  falls outside 0 to 1 at any tolerance):
+
+| Slide | Type | F by contact stratum |
+|---|---|---|
+| 100153F1S | B cell | 0: 0.27, 1: 0.29, 2: 0.29, 3: 0.28, 4+: 0.21 |
+| 100153F1S | Endothelial | 0-1: 0.06, 2: 0.05, 3: 0.05, 4+: 0.06 |
+| 100153F1S | Fibroblast | 0: 0.07, 1: 0.13, 2: 0.16, 3: 0.19, 4+: 0.24 |
+| 100153F1S | Myeloid | 0: 0.17, 1: 0.23, 2: 0.28, 3: 0.31, 4+: 0.32 |
+| 100153F1S | NK | 0-3: 0.37, 4+: 0.38 |
+| 100153F1S | T cell | 0: 0.34, 1: 0.43, 2: 0.52, 3: 0.57, 4+: 0.46 |
+| PSRGEN_051_023PA4 | B cell | 0+: 0.36 |
+| PSRGEN_051_023PA4 | Endothelial | 0: 0.22, 1: 0.18, 2: 0.16, 3: 0.12, 4+: 0.07 |
+| PSRGEN_051_023PA4 | Fibroblast | 0: 0.01, 1: 0.04, 2: 0.10, 3: 0.15, 4+: 0.18 |
+| PSRGEN_051_023PA4 | Myeloid | 0: 0.32, 1: 0.37, 2: 0.42, 3: 0.46, 4+: 0.42 |
+| PSRGEN_051_023PA4 | NK | 0+: 0.30 |
+| PSRGEN_051_023PA4 | T cell | 0-2: 0.52, 3: 0.50, 4+: 0.38 |
+
+- **The cap at the ring share** binds one stratum, T cells touching 3 cells on 100153F1S (5,351 cells at 1 µm, whose
+  mean f is 0.553 against an F of 0.566; 5,928 at 0.5 µm and 4,262 at 2 µm), and none on PSRGEN_051_023PA4.
+- Step 2's code, the flag check and b come next, by the order below; the calibration is frozen after b's redo.
+
 **Step 4, false detections (the draw approved by me on 2026-12-04; the rate decided below).** After thinning,
 each gene in each cell gains a Poisson number of counts, with the slide's false detection rate per gene and cell as
 its mean, whatever the cell's RNA. That rate is `metrics_summary.csv`'s counts per control per cell, not its
@@ -474,7 +521,8 @@ them: generator streams for the mixing and the false detections, numbered after 
 
 **Order (mine, 2026-12-04; round 2's efficiencies and round 1b added after the Mac debugging numbers):**
 1. round 2's efficiencies and σ, the calibration with its partner mix, and the neighbor frequencies as information,
-   measured from the slides' files and AMP's reference and written here (Alpine's numbers, after any Mac debugging);
+   measured from the slides' files and AMP's reference and written here (Alpine's numbers, after any Mac debugging;
+   done on 2026-12-04, job 36850852, recorded above);
 2. the code for the mixing draw (the share, the partner's RNA, then round 1's thinning) and the code b needs (each
    held out cell's mixed share drawn from the calibration, and `phase1/guard_noise.py` reading real mixing bins
    instead of imitated ones);

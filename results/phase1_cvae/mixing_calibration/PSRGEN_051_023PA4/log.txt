@@ -1,0 +1,30 @@
+Alpine: computed from the slide's Xenium files, final labels and AMP's reference; nothing trained or predicted.
+arguments: {'name': 'PSRGEN_051_023PA4', 'xenium': '/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324', 'labels': '/scratch/alpine/sreynoso@xsede.org/processed_detection_based/zhang_jonsson/Xenium/stage_b_labels/PSRGEN_051_023PA4/imputed_totalvi.parquet', 'ref': '/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/ref_panel.h5ad', 'profile': '/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_PSRGEN_051_023PA4.npz', 'sigma_profiles': ['/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_100153F1S.npz', '/scratch/alpine/sreynoso@xsede.org/synatlas/phase1/profile_stageb_PSRGEN_051_023PA4.npz'], 'out': 'results/phase1_cvae/mixing_calibration/PSRGEN_051_023PA4', 'min_cells': 500, 'guard': 1.5}
+inputs: transcripts.parquet 81c3f389fea8…; cells.parquet e663b15c099b…; cell_boundaries.parquet 1e6c8a55481d…; cell_feature_matrix.h5 a1dd709eb52d…; labels 136de7f5d22a…; profile a4b7cc578092…; profile_json f245c7c2c582…; ref c48cef8601b3…
+279,529 cells; 5,009 model genes; 314,011 AMP cells; groups: B cell 1,692, Endothelial 57,089, Fibroblast 135,899, Myeloid 28,050, NK 223, T cell 9,534, Unassigned 34,079, left out 12,963 (431 without a label row)
+transcripts, by row group:
+  row group 20 of 181: 13,356,020 rows read, 9,390,199 kept, 12 s
+  row group 40 of 181: 32,192,294 rows read, 22,687,108 kept, 22 s
+  row group 60 of 181: 49,552,007 rows read, 34,986,449 kept, 31 s
+  row group 80 of 181: 64,263,608 rows read, 45,160,642 kept, 41 s
+  row group 100 of 181: 78,666,505 rows read, 55,135,691 kept, 49 s
+  row group 120 of 181: 90,452,968 rows read, 62,906,713 kept, 58 s
+  row group 140 of 181: 104,588,790 rows read, 72,657,504 kept, 67 s
+  row group 160 of 181: 122,316,485 rows read, 84,769,996 kept, 76 s
+  row group 180 of 181: 135,516,289 rows read, 93,624,178 kept, 85 s
+  row group 181 of 181: 135,886,166 rows read, 93,891,463 kept, 86 s
+transcripts: 135,886,166 rows, 93,891,463 kept, 23,450,451 unassigned; off the nucleus at distance 0: 389,146 (4.14e-03), placed in ring1; beyond 5 µm: 26,106
+touching:
+  26,488,890 boundary points; 504,218 cell pairs within 2.0 µm; 78 s
+checks passed: labels_in_cells, set_genes, profile_genes, fibroblast_states, transcript_cells, kept_equal_transcript_counts, compartments_add_up, nucleus_distance, profile_cells, boundaries, touching
+AMP's side: 22 genes leave a type's other lineage set; round 2's efficiency drops a type for 2,616 genes; σ under it 0.2148 (genes with 1,000 transcripts on each slide); AMP cells short of their target 213; fibroblast groups 25,862 lining and 53,693 sublining cells; 107 s
+partner mix, B cell: R² 0.716; Fibroblast sublining 0.68, Myeloid 0.09, T cell 0.24
+partner mix, Endothelial: R² 0.701; B cell 0.01, Fibroblast sublining 0.94, Myeloid 0.02, T cell 0.04
+partner mix, Fibroblast: R² 0.825 (first fit 0.827; dropped by the weight line: NK (round 1)); B cell 0.02, Endothelial 0.26, Myeloid 0.65, T cell 0.07
+partner mix, Myeloid: R² 0.867; B cell 0.01, Fibroblast sublining 0.93, T cell 0.06
+partner mix, NK: R² 0.734; B cell 0.09, Fibroblast sublining 0.74, Myeloid 0.17; left out by the guard: T cell
+partner mix, T cell: R² 0.732; B cell 0.03, Fibroblast sublining 0.79, Myeloid 0.18; left out by the guard: NK
+tolerance 0.5 µm: 436,715 touching pairs; F below 0 in 0 and above 1 in 0 of 26 estimates (set to 0 and 1); f capped at the ring share for 0 cells in 0 strata; guard failed: none
+tolerance 1.0 µm: 457,422 touching pairs; F below 0 in 0 and above 1 in 0 of 26 estimates (set to 0 and 1); f capped at the ring share for 0 cells in 0 strata; guard failed: none
+tolerance 2.0 µm: 504,218 touching pairs; F below 0 in 0 and above 1 in 0 of 25 estimates (set to 0 and 1); f capped at the ring share for 0 cells in 0 strata; guard failed: none
+wrote results/phase1_cvae/mixing_calibration/PSRGEN_051_023PA4 in 354 s

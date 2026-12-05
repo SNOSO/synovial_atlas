@@ -1,0 +1,99 @@
+{
+ "labels_in_cells": {
+  "outside": 0,
+  "ok": true
+ },
+ "set_genes": {
+  "missing": [],
+  "in_two_sets": [],
+  "lineages_named": true,
+  "ok": true
+ },
+ "profile_genes": {
+  "profile_is_reference_order": true,
+  "sigma_profiles_same_genes": true,
+  "amp_types": [
+   "B cell",
+   "Endothelial",
+   "Fibroblast",
+   "Myeloid",
+   "NK",
+   "T cell"
+  ],
+  "ok": true
+ },
+ "fibroblast_states": {
+  "states": {
+   "F-0: PRG4+ CLIC5+ lining": 21076,
+   "F-1: PRG4+ lining": 4786,
+   "F-2: CD34+ sublining": 9958,
+   "F-3: POSTN+ sublining": 9780,
+   "F-4: DKK3+ sublining": 4937,
+   "F-5: CD74-hi sublining": 5245,
+   "F-6: CXCL12+ SFRP1+ sublining": 15854,
+   "F-7: NOTCH3+ sublining": 4499,
+   "F-8: RSPO3+ intermediate": 1684,
+   "Mu-0: Mural": 1736
+  },
+  "lining_present": [
+   "F-0: PRG4+ CLIC5+ lining",
+   "F-1: PRG4+ lining"
+  ],
+  "ok": true
+ },
+ "transcript_cells": {
+  "unknown_cells": 0,
+  "ok": true
+ },
+ "kept_equal_transcript_counts": {
+  "cells_differing": 0,
+  "kept": 299995526,
+  "transcript_counts": 299995526,
+  "ok": true
+ },
+ "compartments_add_up": {
+  "cells_differing": 0,
+  "set_genes_differing": 0,
+  "ok": true
+ },
+ "nucleus_distance": {
+  "nuclear_off_zero": 0,
+  "edge_off_nucleus_at_zero": 1105362,
+  "edge_share": 0.0036845949495926816,
+  "beyond_5um": 72727,
+  "ok": true
+ },
+ "profile_cells": {
+  "mine": {
+   "B cell": 132857,
+   "Endothelial": 38726,
+   "Fibroblast": 142672,
+   "Myeloid": 142479,
+   "NK": 2591,
+   "T cell": 52326,
+   "Unassigned": 33239
+  },
+  "profile": {
+   "B cell": 132857,
+   "Endothelial": 38726,
+   "Fibroblast": 142672,
+   "Myeloid": 142479,
+   "NK": 2591,
+   "T cell": 52326,
+   "Unassigned": 33239
+  },
+  "ok": true
+ },
+ "boundaries": {
+  "unknown": 0,
+  "runs_ok": true,
+  "cells_with_boundary": 566756,
+  "ok": true
+ },
+ "touching": {
+  "pairs": 1351150,
+  "self_pairs": 0,
+  "ordered": true,
+  "ok": true
+ }
+}
