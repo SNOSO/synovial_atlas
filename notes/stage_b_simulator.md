@@ -211,6 +211,9 @@ type.
 - **Checks first, as for stage A:** each thinned fold's `gap.json` and thinning report.
 - **Reporting:** beside stage A's stress test, comparison by comparison, and also on the 43 held out donors that are
   never inner donors, as information (decision 7).
+- **Goal 5's no mixing copy** (main README, goal 5, addition d): round 2's model also predicts the held out cells
+  from the same degraded draw with the mixing step off. It is a second prediction for our model only, since the no
+  collapse rule compares the model with itself; totalVI gets no such copy.
 
 ## Round 2: neighbor mixing and false detections, set before it runs
 
@@ -231,11 +234,12 @@ type.
 Started on 2026-12-04 at my request, as text only. It fills in the bullets above, which stay as they were
 set, apart from the false detection rate (step 4 below). I decided its open choices on 2026-12-04, before any
 round 2 number (marked **Decided by me**), and approved its proposals the same day, apart from the generator
-streams, which are still proposed.
+streams, which I approved later that day with the draw check that needs them (below).
 
 **The draw.** Round 2 keeps round 1's draw whole (the slide, the depth target within matched types with Unassigned
 targets at u, the efficiency with σ = 0.22, the thinning) and adds the architecture document's steps 2 and 4 around
-it, in that document's order:
+it, in that document's order (since 2026-12-04, with round 2's own efficiencies and σ,
+as decided after the Mac debugging numbers below):
 1. keep the 5,009 genes;
 2. mix in a neighbor's RNA (new);
 3. thin, as round 1;
@@ -246,11 +250,13 @@ README, goal 5: "the share of its RNA mixed in from a neighbor").
 
 **Step 2, mixing (approved by me on 2026-12-04).**
 - With the drawn slide, the cell takes a mixed share f from that slide's calibrated distribution for its matched
-  type. f is 0 for the share of cells the calibration finds unmixed. The architecture document ties the fraction to
-  contact; CITE-seq cells have no neighbors, so the slide's distribution of f within the type stands in for it.
+  type. f is 0 for the share of cells the calibration finds unmixed (since the whole cell estimate below, no cell's f
+  is 0). The architecture document ties the fraction to contact; CITE-seq cells have no neighbors, so the slide's
+  distribution of f within the type stands in for it.
 - The partner's type is drawn from neighbor frequencies: per slide, among the cells touching cells of the cell's
   matched type, the share of each type. This takes the place of the architecture document's neighborhood enrichment,
-  which gives z scores against permuted labels, not probabilities.
+  which gives z scores against permuted labels, not probabilities. (Replaced on 2026-12-04 by the adopted partner
+  mix, below.)
 - The partner is a cell of that type from the same donor and the same split: training cells in training, the inner
   donor's own cells for its stopping and scoring draws, the held out donor's own cells for goal 5's data. So no RNA
   crosses donors or splits. A donor without cells of the drawn type draws again among the types it has.
@@ -258,8 +264,8 @@ README, goal 5: "the share of its RNA mixed in from a neighbor").
   added. The cell keeps its depth, and round 1's thinning then brings the mixture to its target. A partner shallower
   than its share gives all its counts, as round 1's thinning does.
 
-**Calibrating the mixed share.** From the slides' own files (each slide's Xenium output folder,
-`output-XETG00230__0086328__100153F1S__20260523__202324` and
+**Calibrating the mixed share** (replaced on 2026-12-04 by the whole cell estimate below). From the slides' own
+files (each slide's Xenium output folder, `output-XETG00230__0086328__100153F1S__20260523__202324` and
 `output-XETG00230__0086325__PSRGEN_051_023PA4__20260523__202324`), with the two measures the architecture document
 names:
 - *Nuclear against ring transcripts.* Every cell on both slides was segmented by nucleus expansion of 5.0 µm
@@ -284,6 +290,112 @@ beside the labels): stromal subclusters that carry macrophage RNA (myeloid genes
 lining on both slides, 17,431 cells on 100153F1S and 6,307 on PSRGEN_051_023PA4, with one level and one pair of
 lineages. Not v2, the unadopted proposal (`phase2/mixed_flags.py --rules v2`), which reads any lineage's genes at
 two levels and flags nine subclusters on 100153F1S (60,867 cells) but only the lining on PSRGEN_051_023PA4.
+
+**Decided by me on 2026-12-04, after the Mac debugging numbers, before the Alpine run and before b.** The first
+calibration's Mac debugging run and two diagnostics (`work/phase1/debug_mixing_calibration/`,
+`work/phase1/debug_mixing_diagnostics/`) showed that the ring's other lineage genes are mostly contamination, not
+the cell's own RNA. In the cells touching no cell they are other types' markers (CXCL12, PRG4, DPT and CCDC80 in
+lymphocytes and myeloid cells; CD14, CD68 and CYBB in fibroblasts), at levels the type itself expresses only a
+little, and they persist with no segmented cell within 20 µm. A cell's own markers are richer in its ring than in
+its nucleus (fibroblasts' 1.4 to 1.6 times), so a neighbor's nucleus understates what it spills. The nuclear against
+ring measure with the isolated cells' baseline therefore removed real foreign RNA and missed part of the rest. It is
+replaced by the following, and the first design's text above stays as it was written. The details I first left as
+proposals were approved by me the same day, before I had seen the whole cell estimate's numbers.
+
+- **Other lineage genes, from AMP alone.** A set gene leaves type T's other lineage set when its share in T's AMP
+  cells (pooled over the type's cells, as the profiles compute shares) is at least 10% of its share in its marker
+  type's AMP cells. Computed on the Mac from all of AMP's reference cells (Alpine's run writes the list again):
+  B cells lose CD55, CYBB, SPI1, PECAM1 and ITGAM; endothelial cells CD34, POSTN, CD55, DKK3, CXCL12, FAP, PRDM1
+  and HTRA1; fibroblasts CD68; myeloid cells CD55, PRDM1 and PECAM1; NK cells ITGAM, CD55 and PRDM1; T cells PRDM1
+  and CD55.
+- **Round 2's efficiencies.** A type counts toward gene g's efficiency only if its AMP share of g (pooled, as above)
+  is at least 10% of g's highest type's, with round 1's weights among those types. On the Mac, 2,616 of the 5,009
+  genes lose at least one type, and 545 keep only one. σ by σ's rule under them: 0.215 on the genes with at least
+  1,000 transcripts on each slide (Mac debugging; round 1's, on Alpine, was 0.224). Alpine's run of the calibration
+  computes it again, and round 2's σ is Alpine's value to three digits. The held out stress test's thinning stays as
+  written.
+- **Round 1b.** Round 1 retrained with round 2's efficiencies and σ and no mixing (run name
+  `cvae_fixbg_combc_sim1b_d24_w256_own0.1`). Round 2 is scored against round 1b, not round 1.
+- **The whole cell estimate,** per slide, matched type T and contact stratum: the cells touching no cell as their
+  own stratum, then contact 1, 2, 3, and 4 or more, a stratum with fewer than 500 cells pooled into the next (the
+  isolated cells' included). F = (s_slide − s_amp) / (s_partner − s_amp), where:
+  - s_slide is the share of T's other lineage genes among the stratum's whole cell transcripts on the model's genes;
+  - s_amp is the same share in AMP's T cells drawn to the slide with round 2's efficiencies and no mixing: round 1's
+    draw taken at its expected counts, without the jitter, and with every cell's target from its matched type, so
+    AMP's expected shares leave out the draw's Unassigned branch (targets from the slide's Unassigned cells with
+    chance u);
+  - s_partner is the same share in AMP's cells of the partner types, drawn the same way, weighted by the matched
+    types among the cells the stratum's cells touch; for the cells touching none, by the matched types of the cells
+    within 20 µm. (These weights were replaced the same day by the partner mix from the excess, below.)
+  - Carried over from the first rules: an estimate is used when s_partner is at least 1.5 times s_amp.
+    Otherwise the type's strata are pooled into one estimate, and if that fails too, the type takes the slide's F,
+    the cell weighted mean of the estimates that pass. F below 0 is set to 0 and above 1 to 1, and their numbers are
+    reported.
+- **Each stratum's F across its cells,** by ring geometry with equal bin weights: f_i is proportional to the cell's
+  share of its transcripts in the ring, scaled so that the stratum's mean f is F. An f_i above 1 is set to 1, and
+  their number is reported. (The cap at 1 was replaced the same day by the cap at the ring share, below.)
+- **The flag check** stays as decided, on the mixing draw.
+
+**Decided by me on 2026-12-04, after the v2 run's Mac debugging numbers, before the lineage state preview, the Alpine
+run and b.** The v2 run (`work/phase1/debug_mixing_calibration_v2/`) and its check
+(`work/phase1/debug_mixing_excess_check/`) showed that the touching neighbors don't match the lineages that make up
+each type's excess, so s_partner no longer weights the partner types by touching. All of this was written before the
+preview ran.
+
+- **The partner mix from the excess.** Per slide and matched type T, over T's other lineage genes, the excess e_g is
+  the slide's whole cell share of gene g in T's cells less s_amp's share of g. It is decomposed by non-negative least
+  squares over the partner groups' AMP expected shares less T's: e_g ≈ Σ_k c_k (a_k,g − a_T,g), each c_k ≥ 0,
+  unweighted over the genes. The mix is w_k = c_k / Σ_k c_k, and s_partner is Σ_k w_k s_k, s_k being group k's AMP
+  expected share of T's other lineage genes. F per stratum is otherwise as above: the guard, the pooling, the
+  clipping and the spread by ring share.
+- **The partner groups** are the matched types other than T, with fibroblasts split by AMP's state labels
+  (`cluster_name`) into lining (F-0: PRG4+ CLIC5+ lining and F-1: PRG4+ lining) and sublining (every other fibroblast
+  state: F-2 to F-7, F-8: RSPO3+ intermediate and Mu-0: Mural). A group takes part only if its AMP expected share of
+  T's other lineage genes is at least 1.5 times T's own: the guard, per partner group.
+- **Adopted only if both lines hold for every type on both slides:** the fit's R² (1 − the residual sum of squares
+  over the excess's sum of squares, gene by gene over T's other lineage genes) is at least 0.7; and no partner group
+  takes more than 10% of a type's mix when its own lineage's genes carry under 5% of that type's excess. A group's
+  own lineage's genes are the sets that name its lineage: B and plasma for B cells, T for T and NK cells, myeloid,
+  endothelial, and fibroblast for both fibroblast groups. (Changed after the preview, below.)
+- **The fallback,** if the preview fails either line: the same decomposition, with each type's excess and the
+  partners' expected shares summed by gene set before fitting (the six sets), over the six matched types with
+  fibroblasts whole, since lining and sublining can't be told apart once genes are summed by set; the same guard. Its
+  fit (R² by set and by gene) and mix are reported beside the preview's. (Not used, after the change below.)
+- **The draw** takes the partner's type, or fibroblast group, from the adopted mix, per slide and matched type, in
+  place of the neighbor frequencies, which are reported as information. The partner is a cell of that type or group
+  from the same donor and split, as above.
+- **The cap on f.** Each cell's f is capped at its ring share, its nuclear transcripts taken as its own, in place of
+  the cap at 1. With equal bin weights a cell's f is F times its ring share over its stratum's mean ring share, so
+  the cap binds every cell of a stratum whose F exceeds that mean, and no cell of the others. The strata and cells it
+  binds are reported.
+- **Goal 5's "none" mixing bin.** Every cell gets some f, so the bin is empty. The no collapse rule's "value without
+  mixing" reads as the same held out cells in the same degraded draw with the mixing step off, and b's redo has three
+  mixing bins per slide: up to 10%, 10% to 25% and over 25% (main README, goal 5, addition d).
+
+**Changed by me on 2026-12-04, after the lineage state preview** (Mac debugging,
+`work/phase1/debug_mixing_states_preview/`), a change to the rule written before it, above:
+
+- **The rule as written before the preview:** the lineage state version is adopted only if every type's fit R² is at
+  least 0.7 and no partner group takes more than 10% of a type's mix when its own lineage's genes carry under 5% of
+  that type's excess; otherwise the fallback, summed by gene set over the six matched types, is.
+- **The preview's result:** every slide and type's R² was 0.701 to 0.995, but one fit failed the weight line: NK
+  cells took 27% of PSRGEN_051_023PA4 fibroblasts' mix, with the T genes 4.4% of their excess and 223 NK cells on the
+  slide. By the rule, the fallback applied.
+- **The reason for the change:** the fallback fails both lines worse, with R² by gene under 0.7 in 8 of 12 fits and
+  four weight flags.
+- **The change:** the lineage state version is adopted, and in every fit a partner group that fails the weight line
+  is dropped from that fit and the fit redone, until no group fails. The fallback isn't used. On the Mac this drops
+  NK cells from PSRGEN_051_023PA4 fibroblasts' fit, whose refit R² is 0.825, and no other fit drops a group. Alpine's
+  run of the calibration computes the fits again, and its dropped groups and R² are the ones recorded.
+- **The draw** takes its partner types from this mix, as above. When the draw code is written, a check confirms that
+  switching the mixing step off leaves the thinning and false detection draws unchanged: the slide, the Unassigned
+  branch, the jitter and the false detections come out the same, and the thinning draws from the same generator
+  stream. Its kept counts can't be the same, since the mixing changes the counts it thins. This needs the mixing and
+  the false detections on their own generator streams, which I approved the same day for this check.
+- **Approved by me the same day, after this change was written:** the fit is redone until no group fails; the guard
+  per group asks that a group's share be above T's own as well as at least 1.5 times it, as the stratum guard does,
+  which changes nothing on the slides, where every type's own share is above 0; one partner mix per slide and type
+  serves all its strata, the isolated cells' included; and the draw check as written.
 
 **Step 4, false detections (the draw approved by me on 2026-12-04; the rate decided below).** After thinning,
 each gene in each cell gains a Poisson number of counts, with the slide's false detection rate per gene and cell as
@@ -331,7 +443,8 @@ mixing and false detections included); not against stage A's model, which round 
 model stopped on its own version of these donors' RNA, round 1 on thinned RNA and round 2 on degraded RNA, so the
 plain thinned comparison leans a little toward round 1 and the fully degraded one toward round 2, as round 1's
 comparisons leaned. Round 2 minus round 1 at full depth is reported too, as information, as round 1 reported its
-full depth comparison.
+full depth comparison. Changed by me on 2026-12-04, after the Mac debugging numbers: round 2 is scored against round
+1b instead (above), on the same RNA and with the same leans, since round 1b stops on thinned RNA as round 1 did.
 
 **Decided by me on 2026-12-04: no totalVI comparison on the inner donors.** Only `inner_e1000` could have been
 compared there: phase 1's totalVI trained on these donors' cells, and `inner_e1000` used them only to stop, as our
@@ -346,20 +459,22 @@ data, their RNA degraded by round 2's simulator with totalVI given the same RNA,
 
 **Goal 5's addition b.** The guard check is redone with the real mixing, on stage A's thinned held out predictions,
 each cell put in a mixing bin by a share drawn from round 2's calibration with its own seed. It comes after the
-calibration is written here and before round 2's model meets the held out donors (main README, goal 5).
+calibration is written here and before round 2's model meets the held out donors (main README, goal 5). Since no
+cell's mixed share is 0, it has three mixing bins per slide: up to 10%, 10% to 25% and over 25%.
 
 **Decided by me on 2026-12-04: b runs right after the calibration is written, before round 2 trains**, so the
 guard is settled before any round 2 number exists. The calibration is then frozen: a later change is recorded as
 made after development results, and b is redone. b needs no round 2 model.
 
 **What stays as in round 1:** d 24 centered's setting (d 24, width 256, λ = 0.1, the centered combined term, seed
-0), five folds, stopping on the inner validation donors, degraded copies only, and the protein side untouched. The
-run name, approved by me on 2026-12-04: `cvae_fixbg_combc_sim2_d24_w256_own0.1`. Proposed: generator streams
-for the mixing and the false detections, numbered after round 1's.
+0), five folds, stopping on the inner validation donors, degraded copies only, and the protein side untouched; the
+efficiencies and σ change, as decided after the Mac debugging numbers above. The run name, approved by me on
+2026-12-04: `cvae_fixbg_combc_sim2_d24_w256_own0.1`. Approved by me the same day, with the draw check that needs
+them: generator streams for the mixing and the false detections, numbered after round 1's.
 
-**Order (mine, 2026-12-04):**
-1. the calibration and the neighbor frequencies, measured from the slides' files and written here (Alpine's numbers,
-   after any Mac debugging);
+**Order (mine, 2026-12-04; round 2's efficiencies and round 1b added after the Mac debugging numbers):**
+1. round 2's efficiencies and σ, the calibration with its partner mix, and the neighbor frequencies as information,
+   measured from the slides' files and AMP's reference and written here (Alpine's numbers, after any Mac debugging);
 2. the code for the mixing draw (the share, the partner's RNA, then round 1's thinning) and the code b needs (each
    held out cell's mixed share drawn from the calibration, and `phase1/guard_noise.py` reading real mixing bins
    instead of imitated ones);
@@ -367,29 +482,30 @@ for the mixing and the false detections, numbered after round 1's.
 4. b's redo, after which the calibration is frozen;
 5. the rest of the code: the false detections and the realism check;
 6. the realism check on round 1's draws, as information, and on round 2's draws before training;
-7. training on Alpine;
-8. scoring on the inner donors, against round 1;
+7. training on Alpine: round 1b and round 2;
+8. scoring on the inner donors, round 2 against round 1b;
 9. the held out stress test and goal 5.
 
 ### What round 2's result would mean (written on 2026-12-04, before round 2 runs)
 
-A comparison reads "above 0", "below 0" or "no clear difference" as in round 1's section. Round 2 minus round 1 is
-read on plain thinned RNA and on fully degraded RNA, each slide separately.
+A comparison reads "above 0", "below 0" or "no clear difference" as in round 1's section. Round 2 minus round 1b
+(round 1 until the decision after the Mac debugging numbers) is read on plain thinned RNA and on fully degraded RNA,
+each slide separately.
 
-- **Plain thinned below 0 on either slide:** round 2 is clearly behind round 1 on the RNA stage B's test scores.
+- **Plain thinned below 0 on either slide:** round 2 is clearly behind round 1b on the RNA stage B's test scores.
   Decided by me on 2026-12-04: this is a decision point before the held out stress test. The next step is my
-  decision, made before round 2's model meets the held out donors, and no parameter of round 2 is refit on
-  these donors. It would choose between: round 2 takes the test anyway (decision 4); round 1 takes it instead, a
-  change to decision 4 recorded as made after development results; or the mixing is revised, the calibration
-  unfrozen, recorded the same way, and b redone.
+  decision, made before round 2's model meets the held out donors, and no parameter of round 2 is refit on these
+  donors. It would choose between: round 2 takes the test anyway (decision 4); round 1b takes it instead (the option
+  first written with round 1), a change to decision 4 recorded as made after development results; or the mixing is
+  revised, the calibration unfrozen, recorded the same way, and b redone.
 - **Plain thinned not below 0 on either slide:** round 2's model takes the held out stress test (decision 4), and
   the fully degraded comparisons say what the new steps did:
   - above 0 on both slides: mixing and false detections help on RNA like Xenium's, with no clear cost on the depth
     only RNA the test scores;
   - above 0 on one slide only: they help at one slide's depth and mixing, and the slide by slide results show where;
   - not above 0 on either slide: they don't measurably help even on RNA that has them, and round 2 is no worse than
-    round 1 on depth only RNA.
-- **Full depth**, round 2 minus round 1, is reported beside them as information.
+    round 1b on depth only RNA.
+- **Full depth**, round 2 minus round 1b, is reported beside them as information.
 
 ## Decisions
 
