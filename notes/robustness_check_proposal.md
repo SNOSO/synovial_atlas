@@ -89,8 +89,9 @@ details were settled on 4 December, the last ones before the cluster's numbers f
   version. One reading decides, chosen before the cluster's numbers: both slides' sixteen bins, with the mixing bins
   imitated at the sizes of the depth bins. If such a model fails there more than one time in five, every bin's guard
   becomes the limit it clears everywhere four times in five, rounded the same way; otherwise the guard stays at
-  −0.04. On the laptop, as debugging, this reading gave 19%, just under one time in five. The readings with mixing
-  bins rest on imitated bins and are redone with the real mixing, as above.
+  −0.04. On the laptop, as debugging, this reading gave 19%, just under one time in five. The cluster's run on
+  4 December gave exactly the same numbers, so the guard stays at −0.04. The readings with mixing bins rest on
+  imitated bins and are redone with the real mixing, as above.
 - Stage B's main pass line must be met against both versions of totalVI.
 - Agreement with COMET by depth and by the mixed flag is described only, with no rule (decided on 4 December; main
   README, goal 5).

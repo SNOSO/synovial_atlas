@@ -1,0 +1,4 @@
+/projects/sreynoso@xsede.org/software/anaconda/envs/RAINDROP/lib/python3.11/site-packages/torch/cuda/__init__.py:654: UserWarning: Can't initialize NVML
+  warnings.warn("Can't initialize NVML")
+/projects/sreynoso@xsede.org/synovial_atlas/phase1/guard_noise.py:246: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(lambda g: g.loc[g.limit_80.idxmin(), ["baseline", "limit_80", "limit_80_rounded",

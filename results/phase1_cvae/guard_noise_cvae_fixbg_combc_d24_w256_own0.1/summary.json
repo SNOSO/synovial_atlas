@@ -1,0 +1,84 @@
+{
+ "guard": -0.04,
+ "power": 0.8,
+ "step": 0.005,
+ "n_boot": 1000,
+ "donors": 70,
+ "check_largest_difference": 1.3877787807814457e-17,
+ "intervals_checked": 14,
+ "noisier_baseline_decides": [
+  {
+   "slides": "100153F1S",
+   "family": "four depth bins",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.029512994797596157,
+   "limit_80_rounded": -0.03,
+   "fail_at_guard": 0.062
+  },
+  {
+   "slides": "100153F1S",
+   "family": "eight, equal mixing",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.029841867125749502,
+   "limit_80_rounded": -0.03,
+   "fail_at_guard": 0.063
+  },
+  {
+   "slides": "100153F1S",
+   "family": "eight, bracket mixing",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.030231097624025618,
+   "limit_80_rounded": -0.035,
+   "fail_at_guard": 0.065
+  },
+  {
+   "slides": "PSRGEN_051_023PA4",
+   "family": "four depth bins",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.029586370024831096,
+   "limit_80_rounded": -0.03,
+   "fail_at_guard": 0.064
+  },
+  {
+   "slides": "PSRGEN_051_023PA4",
+   "family": "eight, equal mixing",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.031048872847511105,
+   "limit_80_rounded": -0.035,
+   "fail_at_guard": 0.069
+  },
+  {
+   "slides": "PSRGEN_051_023PA4",
+   "family": "eight, bracket mixing",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.031048872847511105,
+   "limit_80_rounded": -0.035,
+   "fail_at_guard": 0.071
+  },
+  {
+   "slides": "both slides",
+   "family": "eight depth bins",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.035422051959002755,
+   "limit_80_rounded": -0.04,
+   "fail_at_guard": 0.12
+  },
+  {
+   "slides": "both slides",
+   "family": "sixteen, equal mixing",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.03588532282487494,
+   "limit_80_rounded": -0.04,
+   "fail_at_guard": 0.126
+  },
+  {
+   "slides": "both slides",
+   "family": "sixteen, bracket mixing",
+   "baseline": "phase 1's totalVI",
+   "limit_80": -0.036114075310493224,
+   "limit_80_rounded": -0.04,
+   "fail_at_guard": 0.128
+  }
+ ],
+ "label": "Alpine"
+}
